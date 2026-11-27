@@ -5,11 +5,13 @@
 //!     --label "Serie A 2017-18" --out L0-match/reference/serie-a-2017-18.json
 //! ds-reference compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..71
 //! ds-reference scene --seeds 43..43
+//! ds-reference sql --db archive.sqlite --seeds 42..101
 //! ```
 
+use std::path::Path;
 use std::process::ExitCode;
 
-use ds_reference::{Metric, Summary, engine, round3, summarise, wyscout};
+use ds_reference::{Metric, Summary, engine, round3, sql, summarise, wyscout};
 
 const HELP: &str = "\
 ds-reference — real football beside the engine
@@ -25,6 +27,9 @@ USAGE:
         matches look like: teleports, the free ball, the keeper's mates in
         his area, the half the ball is in, the passes' direction, the
         forwards ahead of the ball, the ball behind its carrier.
+    ds-reference sql --db <PATH> [--seeds A..B]
+        Build a SQLite archive from the engine's events on the seeds
+        (default 42..71). Refuses to overwrite an existing file.
     ds-reference --help
 ";
 
@@ -51,11 +56,27 @@ fn run() -> Result<(), String> {
         Some("wyscout") => run_wyscout(&args),
         Some("compare") => run_compare(&args),
         Some("scene") => run_scene(&args),
+        Some("sql") => run_sql(&args),
         _ => {
             print!("{HELP}");
             Ok(())
         }
     }
+}
+
+fn run_sql(args: &[String]) -> Result<(), String> {
+    let path = value(args, "--db").ok_or("--db is required")?;
+    if Path::new(path).exists() {
+        return Err(format!("{path}: exists; refusing to overwrite"));
+    }
+    let (first, last) = parse_seeds(value(args, "--seeds").unwrap_or("42..71"))?;
+    let mut conn = rusqlite::Connection::open(path).map_err(|e| format!("{path}: {e}"))?;
+    let written = sql::build(&mut conn, first, last)?;
+    println!(
+        "{path}: engine {} — {written} matches, seeds {first}..{last}",
+        ds_match::SIM_VERSION
+    );
+    Ok(())
 }
 
 fn run_scene(args: &[String]) -> Result<(), String> {

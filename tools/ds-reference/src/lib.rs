@@ -7,13 +7,15 @@
 //!
 //! - [`wyscout`] reads the public Wyscout soccer-logs (Pappalardo et al.,
 //!   2019, CC BY 4.0) and gives the per-match average of each [`Metric`];
-//! - [`engine`] plays matches with the engine and gives the same averages.
+//! - [`engine`] plays matches with the engine and gives the same averages;
+//! - [`sql`] archives the engine's events as a rebuildable SQLite projection.
 //!
 //! The raw data never enters the repository: only the averages, with
 //! their source, in `L0-match/reference/`.
 
 pub mod engine;
 pub mod scene;
+pub mod sql;
 pub mod wyscout;
 
 use serde::Serialize;
