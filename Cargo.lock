@@ -1017,6 +1017,7 @@ dependencies = [
  "ds-core",
  "ds-fixtures",
  "ds-match",
+ "ds-model",
  "ds-stats",
  "rusqlite",
  "serde",

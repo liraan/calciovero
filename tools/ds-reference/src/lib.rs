@@ -8,7 +8,9 @@
 //! - [`wyscout`] reads the public Wyscout soccer-logs (Pappalardo et al.,
 //!   2019, CC BY 4.0) and gives the per-match average of each [`Metric`];
 //! - [`engine`] plays matches with the engine and gives the same averages;
-//! - [`sql`] archives the engine's events as a rebuildable SQLite projection.
+//! - [`sql`] archives finished matches (`MatchSave`) as a rebuildable SQLite
+//!   projection: the seed is provenance, not the identity of a played match,
+//!   and determinism is a design tool, not a game rule.
 //!
 //! The raw data never enters the repository: only the averages, with
 //! their source, in `L0-match/reference/`.
