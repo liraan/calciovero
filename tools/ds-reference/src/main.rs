@@ -28,9 +28,10 @@ USAGE:
         his area, the half the ball is in, the passes' direction, the
         forwards ahead of the ball, the ball behind its carrier.
     ds-reference sql --db <PATH> --save <PATH> [--save <PATH> ...]
-        Build a SQLite archive from finished matches (MatchSave JSON). The
-        seed stays provenance; the match is the events as they were played.
-        Refuses to overwrite an existing file.
+        Build a SQLite archive from finished matches (MatchSave JSON): per
+        match and per player counts, both rebuilt from the archived events
+        and labelled with the ADR-116 source contract. The seed stays
+        provenance. Refuses to overwrite an existing file.
     ds-reference --help
 ";
 
