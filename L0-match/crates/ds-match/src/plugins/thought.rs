@@ -317,34 +317,14 @@ impl MatchState {
         // by the taker ends it.
         // A dead ball is kicked unchallenged: nobody presses it (Laws 13-14).
         let dead_ball = self.restart_pass.is_some();
-        // The pressure on his kick, `[0, 1]`: the nearest outfield opponent,
-        // the one the shooter and the passer reckon with
-        // (`shot_choice.json` `kick_pressure_radius_cm`). Their keeper does
-        // not press the kicker; a dead ball is kicked unchallenged.
+        // The pressure on his kick, `[0, 100]`, from the kicker (SIM 197):
+        // the same reading the shot meets and the passer reckons with.
         let kick_pressure = {
-            // From the kicker, as he reckons it and as the shot's difficulty
-            // reads it (SIM 197; before, from the ball, a step ahead of his
-            // foot: he reckoned one pressure and the kick met another).
             let at = self
                 .spatial
                 .agent(attacker)
                 .map_or_else(|| self.spatial.ball(), |a| a.position);
-            let r = ctx
-                .hidden
-                .shot_choice_balance()
-                .kick_pressure_radius_cm
-                .max(1);
-            opponents
-                .iter()
-                .skip(1)
-                .filter(|_| !dead_ball)
-                .filter_map(|o| {
-                    self.spatial
-                        .agent(*o)
-                        .map(|a| distance_squared(a.position, at).isqrt())
-                })
-                .min()
-                .map_or(0, |d| (r - d).max(0) * 100 / r)
+            self.kick_pressure_on(ctx, &opponents, at, dead_ball)
         };
         // The ball leaves the keeper's hands as he plays it.
         let from_hands = self.in_hands.take() == Some(attacker);
@@ -1163,6 +1143,38 @@ impl MatchState {
             .ticks
     }
 
+    /// The pressure on a kick: the nearest opponent who is not in goal.
+    /// Law 3 (SIM 232): the gloves are the fact, not the squad's first slot;
+    /// after a send-off in play that slot is an outfield man who does press.
+    /// A dead ball is kicked unchallenged (Laws 13-14).
+    fn kick_pressure_on(
+        &self,
+        ctx: &MatchContext<'_>,
+        opponents: &[PlayerId],
+        at: (i32, i32),
+        dead_ball: bool,
+    ) -> i64 {
+        if dead_ball {
+            return 0;
+        }
+        let keeper = Some(self.spatial.goalkeeper(self.possession == Possession::Away));
+        let r = ctx
+            .hidden
+            .shot_choice_balance()
+            .kick_pressure_radius_cm
+            .max(1);
+        opponents
+            .iter()
+            .filter(|o| Some(**o) != keeper)
+            .filter_map(|o| {
+                self.spatial
+                    .agent(*o)
+                    .map(|a| distance_squared(a.position, at).isqrt())
+            })
+            .min()
+            .map_or(0, |d| (r - d).max(0) * 100 / r)
+    }
+
     /// The shot (ADR-051, the family "the kick"): from his feet, at the
     /// goal he attacks, with the pressure on him and his run. `run`, when
     /// given, is the speed of the ball he strikes first time (ADR-064),
@@ -1189,30 +1201,11 @@ impl MatchState {
             ),
             Possession::Away => (0, pitch_cm(ctx).1 / 2, self.obstacle_balance.goal_height_cm),
         };
-        // Difficulty: the pressure on the kick, the same the shooter
-        // reckons with (`shot_choice.json` `kick_pressure_radius_cm`):
-        // 0 cm -> 100, the radius -> 0. Their
-        // keeper on his line does not press the kicker (before
-        // `SIM_VERSION` 74 he did, and a penalty was a kick under
-        // pressure).
-        let difficulty = opponents
-            .iter()
-            .skip(1)
-            .filter(|_| !dead_ball)
-            .filter_map(|o| {
-                self.spatial
-                    .agent(*o)
-                    .map(|a| distance_squared(a.position, (from.0, from.1)).isqrt())
-            })
-            .min()
-            .map_or(0, |d| {
-                let r = ctx
-                    .hidden
-                    .shot_choice_balance()
-                    .kick_pressure_radius_cm
-                    .max(1);
-                i32::try_from(((r - d).max(0) * 100) / r).unwrap_or(0)
-            });
+        // Difficulty: the same pressure the shooter reckoned with (SIM 232),
+        // 0 cm -> 100, the radius -> 0. His penalty is not under pressure.
+        let difficulty =
+            i32::try_from(self.kick_pressure_on(ctx, opponents, (from.0, from.1), dead_ball))
+                .unwrap_or(0);
         let ctx_shot = ds_orchestrator::ShotContext {
             shooter: attacker,
             foot: self.spatial.ball_foot(),
@@ -1433,6 +1426,44 @@ mod tests {
     fn the_plugin_has_its_card() {
         assert!(super::Thought.card().is_valid());
         assert_eq!(super::Thought.card().name, "thought");
+    }
+
+    /// Law 3 twin (DD-105/SIM 232): the kicker and both opponents stand in
+    /// the same places; only the man holding the gloves changes. Pressure
+    /// follows the gloves, not the first entry of the squad.
+    #[test]
+    fn the_kicking_pressure_follows_the_gloves_not_the_slot() {
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let kicker = m.home.players[6].id;
+        let far = m.away.players[0].id;
+        let near = m.away.players[1].id;
+        let length = i32::from(m.pitch.length_m) * 100;
+        let centre = i32::from(m.pitch.width_m) * 100 / 2;
+        let at = (length / 2, centre);
+        let pressure = |gloves_to_near: bool| {
+            let mut hidden = GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: crate::context::MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            s.possession = Possession::Home;
+            s.spatial.set_position(kicker, at);
+            s.spatial.set_position(far, (length, centre));
+            s.spatial.set_position(near, (at.0 - 120, at.1));
+            if gloves_to_near {
+                s.spatial.give_gloves(false, near);
+            }
+            s.kick_pressure_on(&ctx, &[far, near], at, false)
+        };
+        assert_ne!(
+            pressure(false),
+            pressure(true),
+            "the same kicker met different pressure only because the gloves moved"
+        );
     }
 
     /// SIM 169: the same player, the same latency still running, the same

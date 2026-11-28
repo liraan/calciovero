@@ -9,6 +9,24 @@ It is separate from [`CHANGELOG.md`](../CHANGELOG.md) (which tracks documentatio
 ---
 
 
+## 232 — the kick's pressure follows the gloves (DD-105)
+
+Two readers SIM 230 missed: `decide` (the pressure the passer reckons
+with) and `play_shot` (the difficulty the kick meets) still left out
+`opponents.iter().skip(1)` as the keeper, who on his line does not press.
+Since SIM 228 the gloves can pass in play, so that slot is an outfield
+man who does press and the man now in goal was counted instead. With LUNA
+the dito is the man with the gloves near the foot; the luna is the same
+kicker who feels whoever is on him and chooses how to kick — the pressure
+he reckons is the pressure he meets. Both readers now leave out
+`spatial.goalkeeper(...)`, the man holding the gloves now, through one
+shared helper; no number, radius, option or event added, nothing fitted
+to a band (A5-bis). Twin: `the_kicking_pressure_follows_the_gloves_not_the_slot`,
+same kicker and opponents in the same places, only the gloves change;
+with the old skip the two pressures were identical. No golden seed
+changes keeper in play: hashes and seeds unchanged, only the version
+comments move. The measurement is in `L0-CALIBRATION.md` §232.
+
 ## 231 — a dead ball is kicked, not carried (DD-104, ADR-124)
 
 T17 of the audit: `PerceivedScene` knew only `penalty_kick` and `throw_in`, so
