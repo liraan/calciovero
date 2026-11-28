@@ -64,6 +64,11 @@ pub struct TickRecord {
     pub ball: BallFrame,
     /// Who has the ball at his feet, if anyone.
     pub carrier: Option<PlayerId>,
+    /// Who has the gloves at this tick (SIM 238, finding #9). Optional so
+    /// older records stay readable; a missing value means the formation's
+    /// usual slots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goalkeepers: Option<(PlayerId, PlayerId)>,
     /// The twenty-two, ordered by id.
     pub agents: Vec<AgentFrame>,
     /// The score after this tick.

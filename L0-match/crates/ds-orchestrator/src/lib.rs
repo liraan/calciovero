@@ -85,7 +85,8 @@ pub struct GroundTruth {
     /// The phrase each player last recognised, and the tick he first saw it
     /// (ADR-099 Form B). Recognition is the actor's read, so its state lives
     /// here; the engine only receives the tick a phrase became available.
-    recognition: std::collections::BTreeMap<PlayerId, (crate::offball::OffBallAct, u64)>,
+    recognition:
+        std::collections::BTreeMap<PlayerId, (crate::offball::OffBallAct, Option<PlayerId>, u64)>,
 }
 
 /// A man who can meet a ball in the air (ADR-117).
@@ -159,9 +160,12 @@ impl GroundTruth {
         world_seed: u64,
         match_: &ds_model::Match,
         keys: &[(ds_core::ids::PlayerId, ds_core::ids::PlayerId)],
+        identity_roles: &[(ds_core::ids::PlayerId, String)],
     ) -> Self {
         let mut g = Self::for_match(world_seed, match_);
         g.vault.register_keys(keys.iter().copied());
+        g.vault
+            .register_identity_roles(identity_roles.iter().cloned());
         g
     }
 
@@ -209,6 +213,13 @@ impl GroundTruth {
                 let triples: Vec<(f64, f64, f64)> = profile
                     .iter()
                     .filter_map(|(n, m, s)| {
+                        // A proneness to injury is a liability of the body,
+                        // not an ability of the role: `contact_force_milli`
+                        // already consumes it (DD-115). It must not score a
+                        // surplus in `role_fit` (SIM 238, #8).
+                        if n == "injury_proneness" {
+                            return None;
+                        }
                         let v = self.characteristic(p, n)?;
                         let seen = tired
                             .iter()
@@ -615,7 +626,8 @@ impl GroundTruth {
             law.goal_height_cm,
         );
 
-        // shot_type: geometric, derived from the shot position. Unchanged.
+        // ShotType is a choice, not an outcome (outcome.rs:33-40): read the
+        // aim, not the point the ball reached after the miss (SIM 238, #12).
         let dist_cm = (ctx.to.0 - ctx.from.0).abs();
         let shot_type = if ctx.is_header {
             ShotType::Header
@@ -624,7 +636,8 @@ impl GroundTruth {
             ShotType::Lob
         } else if dist_cm > 2000 {
             ShotType::Power
-        } else if (to.1 - ctx.to.1).abs() > law.goal_half_width_cm / 2 {
+        } else if (ctx.aim_y - f64::from(ctx.to.1)).abs() > f64::from(law.goal_half_width_cm) / 2.0
+        {
             ShotType::Placed
         } else {
             ShotType::Normal

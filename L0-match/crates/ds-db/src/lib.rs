@@ -44,6 +44,9 @@ pub struct Vault {
     /// Each player's role, for his profile (`balance/profiles.json`).
     /// A player with no registered role is derived uniformly.
     roles: BTreeMap<PlayerId, String>,
+    /// The role of the real man, from L1's roster (DD-114). A match place
+    /// has a tactical role; the identity keeps his own profile.
+    identity_roles: BTreeMap<PlayerId, String>,
     /// The identity each place of the match stands for (L1, ADR-113 §6): a
     /// player keeps his characteristics in every match of a season, at
     /// home or away, whatever place the match gives him. A place with no
@@ -60,6 +63,7 @@ impl Vault {
             identity,
             latents: BTreeMap::new(),
             roles: BTreeMap::new(),
+            identity_roles: BTreeMap::new(),
             keys: BTreeMap::new(),
             profiles: None,
         }
@@ -70,6 +74,15 @@ impl Vault {
     /// Must be called before the first read of those players.
     pub fn register_roles(&mut self, roles: impl IntoIterator<Item = (PlayerId, String)>) {
         self.roles.extend(roles);
+        if self.profiles.is_none() {
+            self.profiles = Some(profiles::Profiles::load());
+        }
+    }
+
+    /// Registers the role of the real man (L1 roster), keyed by his identity:
+    /// the match place keeps its tactical role, but his profile is his own.
+    pub fn register_identity_roles(&mut self, roles: impl IntoIterator<Item = (PlayerId, String)>) {
+        self.identity_roles.extend(roles);
         if self.profiles.is_none() {
             self.profiles = Some(profiles::Profiles::load());
         }
@@ -111,8 +124,9 @@ impl Vault {
         *self.latents.entry(player).or_insert_with(|| {
             let seed = self.identity.world_seed;
             let key = self.keys.get(&player).copied().unwrap_or(player);
-            self.roles
-                .get(&player)
+            self.identity_roles
+                .get(&key)
+                .or_else(|| self.roles.get(&player))
                 .zip(self.profiles.as_ref())
                 .and_then(|(role, p)| p.latents(seed, key, role))
                 .unwrap_or_else(|| PlayerLatents::from_key(seed, key))

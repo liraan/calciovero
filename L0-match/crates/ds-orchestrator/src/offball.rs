@@ -142,6 +142,10 @@ pub enum Place {
 pub struct OffBallScene {
     /// Who chooses.
     pub actor: PlayerId,
+    /// The man this reading is about, when there is one (DD-113): the
+    /// carrier for a press, the man to mark for a cover. The recognition
+    /// tick belongs to this scene, not to the bare act.
+    pub target_id: Option<PlayerId>,
     /// Outfield player or goalkeeper.
     pub place: Place,
     /// A loose ball he sees, if any.
@@ -368,14 +372,18 @@ impl crate::GroundTruth {
         let act = self.choose_act(s);
         let available_at = if second_read(act, s) {
             match self.recognition.get(&s.actor) {
-                Some((seen, first)) if *seen == act && *first < tick => *first,
+                Some((seen, target, first))
+                    if *seen == act && *target == s.target_id && *first < tick =>
+                {
+                    *first
+                }
                 _ => {
-                    self.recognition.insert(s.actor, (act, tick));
+                    self.recognition.insert(s.actor, (act, s.target_id, tick));
                     tick.saturating_add(1)
                 }
             }
         } else {
-            self.recognition.insert(s.actor, (act, tick));
+            self.recognition.insert(s.actor, (act, s.target_id, tick));
             tick
         };
         (act, available_at)
@@ -847,6 +855,7 @@ mod tests {
 
     fn scene() -> OffBallScene {
         OffBallScene {
+            target_id: None,
             actor: PlayerId::new(6, 0),
             place: Place::Outfield,
             loose_ball: None,
@@ -945,6 +954,7 @@ mod tests {
             .map(|slot| PlayerId::new(slot, 0))
             .find(|&actor| {
                 let s = OffBallScene {
+                    target_id: None,
                     actor,
                     loose_ball: at(1000, 1),
                     ..scene()
@@ -956,11 +966,13 @@ mod tests {
             })
             .expect("a second reader of a loose ball");
         let first = OffBallScene {
+            target_id: None,
             actor: second,
             loose_ball: at(1000, 0),
             ..scene()
         };
         let later = OffBallScene {
+            target_id: None,
             loose_ball: at(1000, 1),
             ..first
         };
@@ -971,12 +983,51 @@ mod tests {
         assert_eq!(g.choose_off_ball(&later, 21), (OffBallAct::GoToBall, 20));
     }
 
+    /// DD-113: the same act on another man is another scene. Before, the
+    /// recognition tick was keyed only by the actor and the act, so the
+    /// second man answered instantly on every new carrier.
+    #[test]
+    fn a_new_target_gets_a_new_recognition_tick() {
+        let actor = (1..=200_u32)
+            .map(|slot| PlayerId::new(slot, 0))
+            .find(|&a| {
+                GroundTruth::new(42, MatchId::new(1, 0))
+                    .choose_off_ball(
+                        &OffBallScene {
+                            target_id: None,
+                            actor: a,
+                            loose_ball: at(1000, 1),
+                            ..scene()
+                        },
+                        0,
+                    )
+                    .0
+                    == OffBallAct::GoToBall
+            })
+            .expect("a second reader of a loose ball");
+        let first = OffBallScene {
+            target_id: Some(PlayerId::new(90, 0)),
+            actor,
+            loose_ball: at(1000, 1),
+            ..scene()
+        };
+        let other = OffBallScene {
+            target_id: Some(PlayerId::new(91, 0)),
+            ..first
+        };
+        let mut g = GroundTruth::new(42, MatchId::new(1, 0));
+        assert_eq!(g.choose_off_ball(&first, 10), (OffBallAct::GoToBall, 11));
+        assert_eq!(g.choose_off_ball(&first, 11), (OffBallAct::GoToBall, 10));
+        assert_eq!(g.choose_off_ball(&other, 20), (OffBallAct::GoToBall, 21));
+    }
+
     /// The first aim is the ball (ADR-052 note, 2026-11-14): the nearest of
     /// his side goes for a loose ball however far it is (before, beyond
     /// about 35 m he held his place) (P1).
     #[test]
     fn the_nearest_goes_for_a_loose_ball_at_any_distance() {
         let far = OffBallScene {
+            target_id: None,
             loose_ball: at(6000, 0),
             ..scene()
         };
@@ -1042,6 +1093,7 @@ mod tests {
     #[test]
     fn the_second_reaches_the_near_ball_and_holds_for_the_far_one() {
         let second = |distance_cm| OffBallScene {
+            target_id: None,
             loose_ball: at(distance_cm, 1),
             loose_rival_cm: Some(1500),
             ..scene()
@@ -1055,11 +1107,13 @@ mod tests {
     #[test]
     fn the_nearest_goes_the_others_hold() {
         let near = OffBallScene {
+            target_id: None,
             loose_ball: at(500, 0),
             ..scene()
         };
         assert_eq!(choose(&near), OffBallAct::GoToBall);
         let third = OffBallScene {
+            target_id: None,
             loose_ball: at(500, 2),
             ..near
         };
@@ -1073,12 +1127,14 @@ mod tests {
     #[test]
     fn a_teammate_he_knows_yields_the_loose_ball() {
         let knows = OffBallScene {
+            target_id: None,
             loose_ball: at(500, 1),
             partner_intesa: 0.8,
             ..scene()
         };
         assert_eq!(choose(&knows), OffBallAct::Hold);
         let strangers = OffBallScene {
+            target_id: None,
             loose_ball: at(500, 1),
             partner_intesa: 0.1,
             ..scene()
@@ -1094,12 +1150,14 @@ mod tests {
     #[test]
     fn in_reach_he_challenges() {
         let reach = OffBallScene {
+            target_id: None,
             carrier: at(80, 0),
             carrier_in_reach: true,
             ..scene()
         };
         assert_eq!(choose(&reach), OffBallAct::Challenge);
         let far = OffBallScene {
+            target_id: None,
             carrier: at(5000, 0),
             ..scene()
         };
@@ -1130,11 +1188,13 @@ mod tests {
     #[test]
     fn a_marked_player_near_the_ball_offers() {
         let marked = OffBallScene {
+            target_id: None,
             with_mate: mate(true, None, 0),
             ..scene()
         };
         assert_eq!(choose(&marked), OffBallAct::Offer);
         let free = OffBallScene {
+            target_id: None,
             with_mate: mate(false, None, 0),
             ..scene()
         };
@@ -1150,6 +1210,7 @@ mod tests {
             (1..=10)
                 .filter(|slot| {
                     let s = OffBallScene {
+                        target_id: None,
                         actor: PlayerId::new(*slot, 0),
                         with_mate: mate(false, Some(300), room_cm),
                         ..scene()
@@ -1168,11 +1229,13 @@ mod tests {
     #[test]
     fn the_nearest_marks_the_man() {
         let near = OffBallScene {
+            target_id: None,
             to_mark: at(300, 0),
             ..scene()
         };
         assert_eq!(choose(&near), OffBallAct::Mark);
         let third = OffBallScene {
+            target_id: None,
             to_mark: at(300, 2),
             ..scene()
         };
@@ -1181,6 +1244,7 @@ mod tests {
 
     fn defending(th: Threats) -> OffBallScene {
         OffBallScene {
+            target_id: None,
             carrier: at(2500, 1),
             threats: Some(th),
             ..scene()
@@ -1202,12 +1266,14 @@ mod tests {
     #[test]
     fn nobody_chases_a_dead_ball() {
         let pressing = OffBallScene {
+            target_id: None,
             carrier: at(400, 0),
             threats: Some(QUIET),
             ..scene()
         };
         assert_eq!(choose(&pressing), OffBallAct::Press);
         let dead = OffBallScene {
+            target_id: None,
             dead_ball: true,
             asked: Some(OffBallAct::Press),
             ..pressing
@@ -1215,6 +1281,7 @@ mod tests {
         assert_eq!(choose(&dead), OffBallAct::Hold, "even when asked");
 
         let tackling = OffBallScene {
+            target_id: None,
             carrier: at(100, 0),
             carrier_in_reach: true,
             threats: Some(Threats { held: 0.0, ..QUIET }),
@@ -1222,17 +1289,20 @@ mod tests {
         };
         assert_eq!(choose(&tackling), OffBallAct::Challenge);
         let dead = OffBallScene {
+            target_id: None,
             dead_ball: true,
             ..tackling
         };
         assert_eq!(choose(&dead), OffBallAct::Hold);
 
         let loose = OffBallScene {
+            target_id: None,
             loose_ball: at(500, 0),
             ..scene()
         };
         assert_eq!(choose(&loose), OffBallAct::GoToBall);
         let dead = OffBallScene {
+            target_id: None,
             dead_ball: true,
             ..loose
         };
@@ -1259,6 +1329,7 @@ mod tests {
     #[test]
     fn on_the_pass_the_defender_steps_to_the_man_it_goes_to() {
         let coming = OffBallScene {
+            target_id: None,
             carrier: at(600, 0),
             threats: Some(QUIET),
             carrier_to_come: true,
@@ -1266,6 +1337,7 @@ mod tests {
         };
         assert_eq!(choose(&coming), OffBallAct::Press);
         let unseen = OffBallScene {
+            target_id: None,
             carrier: None,
             threats: None,
             ..coming
@@ -1273,6 +1345,7 @@ mod tests {
         assert_eq!(choose(&unseen), OffBallAct::Hold);
         // The ball comes first: the man the pass is in reach of goes to it.
         let cut = OffBallScene {
+            target_id: None,
             loose_ball: at(200, 0),
             ..coming
         };
@@ -1288,6 +1361,7 @@ mod tests {
     #[test]
     fn the_second_man_doubles_up_only_when_the_first_may_not_get_there() {
         let second = |first_cm: i64| OffBallScene {
+            target_id: None,
             carrier: Some(Target {
                 distance_cm: 600,
                 rank: 1,
@@ -1309,6 +1383,7 @@ mod tests {
     #[test]
     fn near_the_lane_he_steps_into_it() {
         let lane = OffBallScene {
+            target_id: None,
             to_mark: at(2500, 0),
             ..defending(Threats {
                 man: 4.0,
@@ -1339,6 +1414,7 @@ mod tests {
             }
         }
         let s = |slot: u32| OffBallScene {
+            target_id: None,
             actor: PlayerId::new(slot, 0),
             carrier: at(400, 0),
             threats: Some(Threats {
@@ -1356,6 +1432,7 @@ mod tests {
     #[test]
     fn the_keeper_stays_in_his_area() {
         let gk = OffBallScene {
+            target_id: None,
             actor: PlayerId::new(0, 0),
             place: Place::Keeper {
                 ball_in_area: false,
@@ -1363,16 +1440,19 @@ mod tests {
             ..scene()
         };
         let press = OffBallScene {
+            target_id: None,
             carrier: at(300, 0),
             ..gk
         };
         assert_eq!(choose(&press), OffBallAct::Hold);
         let out = OffBallScene {
+            target_id: None,
             loose_ball: at(600, 0),
             ..gk
         };
         assert_eq!(choose(&out), OffBallAct::Hold, "outside his area");
         let inside = OffBallScene {
+            target_id: None,
             place: Place::Keeper { ball_in_area: true },
             ..out
         };

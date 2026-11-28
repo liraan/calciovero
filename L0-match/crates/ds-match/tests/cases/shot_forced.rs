@@ -13,7 +13,7 @@
 //! pressure, wider under more pressure).
 
 use ds_core::ids::{MatchId, PlayerId};
-use ds_orchestrator::{GroundTruth, ShotContext};
+use ds_orchestrator::{GroundTruth, ShotContext, ShotType};
 
 const fn shooter(slot: u32) -> PlayerId {
     PlayerId::new(slot, 0)
@@ -73,6 +73,25 @@ fn resolve_shot_returns_new_payload() {
         let h = 244;
         (outcome.to.1 - 3400).abs() < half_w && (0..h).contains(&outcome.to.2)
     });
+}
+
+/// SIM 238, finding #12: `ShotType` is the chosen aim, not where the ball
+/// ended after the miss. The same aim stays `Placed` under two errors; a
+/// central aim with the same error stays `Normal`.
+#[test]
+fn the_shot_type_follows_the_aim_not_the_miss() {
+    let mut gt = GroundTruth::new(42, MatchId::new(1, 0));
+    let mut placed = ctx_at(3400, 0);
+    placed.aim_y = 3800.0;
+    let mut placed_pressured = ctx_at(3400, 100);
+    placed_pressured.aim_y = 3800.0;
+    let central = ctx_at(3400, 100);
+    assert_eq!(gt.resolve_shot(&placed).shot_type, ShotType::Placed);
+    assert_eq!(
+        gt.resolve_shot(&placed_pressured).shot_type,
+        ShotType::Placed
+    );
+    assert_eq!(gt.resolve_shot(&central).shot_type, ShotType::Normal);
 }
 
 #[test]

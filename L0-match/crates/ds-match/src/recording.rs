@@ -40,7 +40,7 @@ use crate::spatial::BallState;
 /// v1 (2026-11-16, ADR-065): the fields of `TickRecord` at SIM 137.
 /// v2: each agent's `gaze` (ADR-034), packed after his heading; a v1 record
 /// is read with the gaze at the heading.
-pub const RECORD_FORMAT_VERSION: u32 = 2;
+pub const RECORD_FORMAT_VERSION: u32 = 3;
 
 /// The physics a match was played with, for the views.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -338,6 +338,11 @@ fn pack_columns(ticks: &[TickRecord]) -> Vec<u8> {
     tick_column(&mut w, ticks, 1, |t| state_code(t.ball.state));
     tick_column(&mut w, ticks, 1, |t| id_code(t.carrier).0);
     tick_column(&mut w, ticks, 1, |t| id_code(t.carrier).1);
+    // v3: the gloves, so a report can read the man in goal after a send-off.
+    tick_column(&mut w, ticks, 1, |t| id_code(t.goalkeepers.map(|g| g.0)).0);
+    tick_column(&mut w, ticks, 1, |t| id_code(t.goalkeepers.map(|g| g.0)).1);
+    tick_column(&mut w, ticks, 1, |t| id_code(t.goalkeepers.map(|g| g.1)).0);
+    tick_column(&mut w, ticks, 1, |t| id_code(t.goalkeepers.map(|g| g.1)).1);
     tick_column(&mut w, ticks, 1, |t| i64::from(t.score.home));
     tick_column(&mut w, ticks, 1, |t| i64::from(t.score.away));
     tick_column(&mut w, ticks, 1, |t| as_i64(t.events.start));
@@ -365,6 +370,16 @@ fn unpack_columns(bytes: &[u8], n: usize, format: u32) -> Result<Vec<TickRecord>
     let state = read_tick_column(&mut r, n, 1)?;
     let cslot = read_tick_column(&mut r, n, 1)?;
     let cgen = read_tick_column(&mut r, n, 1)?;
+    let (ghslot, ghgen, gaslot, gagen) = if format >= 3 {
+        (
+            read_tick_column(&mut r, n, 1)?,
+            read_tick_column(&mut r, n, 1)?,
+            read_tick_column(&mut r, n, 1)?,
+            read_tick_column(&mut r, n, 1)?,
+        )
+    } else {
+        (vec![0; n], vec![0; n], vec![0; n], vec![0; n])
+    };
     let home = read_tick_column(&mut r, n, 1)?;
     let away = read_tick_column(&mut r, n, 1)?;
     let ev0 = read_tick_column(&mut r, n, 1)?;
@@ -413,6 +428,11 @@ fn unpack_columns(bytes: &[u8], n: usize, format: u32) -> Result<Vec<TickRecord>
                     state: state_of(state[k])?,
                 },
                 carrier: id_of(cslot[k], cgen[k])?,
+                goalkeepers: if format >= 3 {
+                    id_of(ghslot[k], ghgen[k])?.zip(id_of(gaslot[k], gagen[k])?)
+                } else {
+                    None
+                },
                 agents,
                 score: Score {
                     home: narrow(home[k])?,

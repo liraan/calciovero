@@ -113,6 +113,10 @@ fn side(
     Ok((squad, keys))
 }
 
+/// What `build` returns: the match, the place→identity keys and the real
+/// men's roles (DD-114).
+pub type BuiltMatch = (Match, Vec<(PlayerId, PlayerId)>, Vec<(PlayerId, String)>);
+
 /// The match of the calendar `f` as the engine plays it: the two sides as
 /// their coaches lined them up, from the bodies at the kick-off, and the
 /// identity each place stands for (the keys of `simulate_keyed`).
@@ -126,9 +130,16 @@ pub fn build(
     f: &Fixture,
     lineups: (&Lineup, &Lineup),
     start: &Start,
-) -> Result<(Match, Vec<(PlayerId, PlayerId)>), PluginError> {
+) -> Result<BuiltMatch, PluginError> {
     let home_squad = ds_roster::make_squad(pack, world_seed, f.home);
     let away_squad = ds_roster::make_squad(pack, world_seed, f.away);
+    // DD-114: the real man's role travels with him; the match place keeps
+    // only its tactical role. The vault derives his latents from this.
+    let identity_roles = home_squad
+        .iter()
+        .chain(away_squad.iter())
+        .map(|p| (PlayerId::new(p.id, 0), p.role.clone()))
+        .collect();
     let (home, mut keys) = side(&home_squad, lineups.0, 0, start)?;
     let (away, away_keys) = side(&away_squad, lineups.1, 100, start)?;
     keys.extend(away_keys);
@@ -141,7 +152,7 @@ pub fn build(
         MatchSeed::from_raw(world_seed),
         MatchRules::default(),
     );
-    Ok((m, keys))
+    Ok((m, keys, identity_roles))
 }
 
 /// The matches of the calendar on `day`, from the events told.
@@ -202,8 +213,14 @@ pub fn play(
     lineups: (&Lineup, &Lineup),
     start: &Start,
 ) -> Result<Played, PluginError> {
-    let (m, keys) = build(pack, world_seed, f, lineups, start)?;
-    let r = ds_match::simulate_keyed(&m, world_seed, &keys, ds_match::MatchConfig::default());
+    let (m, keys, identity_roles) = build(pack, world_seed, f, lineups, start)?;
+    let r = ds_match::simulate_keyed(
+        &m,
+        world_seed,
+        &keys,
+        &identity_roles,
+        ds_match::MatchConfig::default(),
+    );
     let bodies = r
         .bodies
         .iter()

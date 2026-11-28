@@ -256,11 +256,13 @@ impl MatchState {
             }
         }
         let nearest = nearest_in_squad(&self.spatial, squad, restart.spot);
-        let keeper = squad
-            .players
-            .first()
-            .map(|p| p.id)
-            .filter(|id| self.spatial.agent(*id).is_some());
+        // The goal kick belongs to the man with the gloves, not to the
+        // formation's first slot after a send-off in play (SIM 238, #5).
+        let keeper = Some(
+            self.spatial
+                .goalkeeper(restart.side == crate::rules::Side::Home),
+        )
+        .filter(|id| self.spatial.agent(*id).is_some());
         let within = |id: PlayerId| {
             self.spatial
                 .agent(id)

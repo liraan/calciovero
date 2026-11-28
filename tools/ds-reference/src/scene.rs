@@ -74,7 +74,7 @@ const fn home(id: PlayerId) -> bool {
     id.slot() < 100
 }
 
-const fn keeper(id: PlayerId) -> bool {
+const fn slot_keeper(id: PlayerId) -> bool {
     id.slot() % 100 == 0
 }
 
@@ -98,6 +98,12 @@ pub fn measure(
     let mut dead = false;
     for pair in record.windows(2) {
         let (before, now) = (&pair[0], &pair[1]);
+        // The gloves are a fact of the tick (SIM 238, finding #9), not the
+        // first slot of the formation after a send-off.
+        let keeper = |id: PlayerId| match now.goalkeepers {
+            Some((home, away)) => id == home || id == away,
+            None => slot_keeper(id),
+        };
         if events[before.events.clone()].iter().any(|e| {
             matches!(
                 e.event_type,
@@ -238,7 +244,17 @@ pub fn measure(
         }
         // A completed pass: the ball from one man to a teammate.
         if let Some((from, from_at)) = last_carrier {
-            if from != carrier && home(from) == mine && before.carrier != Some(carrier) {
+            // A change of carrier is a completed pass only when the tick
+            // tells a Pass; a clearance collected by a mate or a rebound
+            // is a different act (SIM 238, finding #10).
+            let passed = events[now.events.clone()].iter().any(|e| {
+                e.event_type == EventType::Pass
+                    && e.fields
+                        .get("complete")
+                        .and_then(serde_json::Value::as_bool)
+                        == Some(true)
+            });
+            if passed && from != carrier && home(from) == mine && before.carrier != Some(carrier) {
                 let (dx, dy) = (
                     f64::from((me.position.0 - from_at.0) * forward),
                     f64::from(me.position.1 - from_at.1),

@@ -18,9 +18,9 @@ const N: u64 = 10;
 /// First seed of the range.
 const SEED_START: u64 = 42;
 
-/// The expected hash of the concatenated state hashes, at `SIM_VERSION` 236.
+/// The expected hash of the concatenated state hashes, at `SIM_VERSION` 237.
 /// Regenerate when `SIM_VERSION` changes.
-const EXPECTED: &str = "a15ef123ed26ba2310c07a0bf4fb9c1c7a8ea46daf1a7abd9a7d6c8170003a7a0fd83e3c9e538c9d9c154e2a9610476310cf55db6ce1d9165b1da2b4bdc46370b836645b65f6bd43c18e681c6cc789f64ef828801e9e1989abea3da879f3bf22d987a7a2aa368dd84ae2ae421ab4b8b28492fb6459dea88bdbcc7c526bac4d7a459a3aac80d20724e220fc68a64570564240fb107cd1a6bb819fc772925893f14dd2b117526ea612c5d0f6ce3719005c595d3887f04c112ce70be92ed6493fdde255a40cab168a5088f4583bd3c36d28af8fcda89118fbc4f19dbe50a978c372278e3bd586b5721fdf652e8a51362b88040bdbdd4e392b3770950ddfc1d98a285b75eaf562c100d1e483fb0595a88a254d1d971ebf25e0c0035fc78257a151ef20b858ac42c5977cf7bf0115ea8a452459610218942519f194e59d8c4aa4d34b";
+const EXPECTED: &str = "f7661be21970b2de46ce04875d1ad0b13ff4ae7f7681c0dfa0f0f76f4ed13e1692498ffdf9793c6cc105a594ce6d3d7fa94deb4f5ff57d4e7d6d660a255abfd9162e04837a9a2846cececa755440f08f84997efc356ac54077bf4598a32e1f7f6c60b840f82ad217eecea82d86b0d15aff2c958e1687a0101648f8ce170073eda90dfd60105633b1e5e4cd3a85cfb784afab4ca1f74a959689872b3f567aeba81106cd48b94a1a6f20f3ce6f321832c3398adea0a986abfdb9c5fc1d76b1f7c480dd2ede58f27e3ff46c4fd29b57414571ad73b6732cb1a1f6d5bb49626f9019ea4eec9e51d89f983f5b3885b61f9f24d56474933315dad320e1ad09e10b22e058b6afca7dd366f9ac809e2524d93489634deccd5ea65e7eb320e6cc9248938993f1cb7cec1079176da11c1a5a68d7cec372ca3ec13659752711d1f004d0d259";
 
 #[test]
 fn golden_l0_is_deterministic() {
@@ -48,7 +48,7 @@ fn golden_l0_is_deterministic() {
 /// The expected hash with a fixed instruction stream (ADR-059): the home
 /// coach asks for a high, wide block at the 30th minute, the away coach for
 /// a low, narrow one at the 60th. Regenerate when `SIM_VERSION` changes.
-const EXPECTED_INSTRUCTED: &str = "35cef960f66a78bafd94edacb564b35033d24cc690a450b911e20d05736ed83d31157d0679b0617b48465c3ee81bf6246a6a2b51c05419dd73f5ffb03364ae3d63b87a6833b91ddce36f3175c7b7c1dc7beff7ac670d797ea187125b9fa21d91a450cc06146ebbd277bd623a4a14fda2fc6ff75d6296839bd5e90868d1e3d7354345c355954dcdb00bbccc3d3fcae516e6b914e1d1a24bf3492b06f65c3730873dcb4ef098d1a9f72cc9c2a5aa35f535d5c872c3adb55d85bf1b7e4ba27f0a48f5239510ce07259e53e715915f88282857c0d9d00662250ed7c400b42ef532d2b2893474a0ce7762b828b8ab284e60572f3148a65bd11b73f63f82fbddff7fa885585016814b2f96e463d52151772a7d7971dd7409672aa7872331e229a630ce125d1a2e9528bd537053466cb12e3de2373b9ffda10551b9d526eb8192d3d583";
+const EXPECTED_INSTRUCTED: &str = "b55d4af024abbd65bc3299dcda6bf1a27cd41a5540270c14076c763103ae5b0dff2c2c1a99e20056aa32c785b66ca220218ce60a8161f0c2f585b5f1a350ab47425b0dcb2fe2caba0a79975d0410e65201c51add675af437265ebc3e47eff6f20b050d233201a6418524dee96b751e765390e0f6d02d893d4303d87b6de980da0bdd24c500af3d6ec43075da6af92c0d2fc77b3ff16a1f0b7afc448391d3a377b9d91341dd41a35634f78c3c4a16c7cb3a147290feb99a0391244152a79b06624864dbc46dbbf621ff0053df40482972654833a34d6e2c2e3667b1dac23b4cb3f117d39ffabea6685d8917c56de3a2ed3b6c71ac5b2a6c5d9e527db2946ca44a37ccc417ec00b7fc1b2749aa3dd1da31accc65cf226ded4928575df7ff4c62eda02428b3ba73fcc511024015d9dff1d25bf9a1de5a3a6461257168d9f55cf3b8";
 
 #[test]
 fn golden_l0_with_instructions_is_deterministic() {
@@ -84,7 +84,7 @@ fn golden_l0_with_instructions_is_deterministic() {
 /// penalties (Laws 7 and 10, plan L0-CLOSE 10h): the first seed from 42
 /// whose cup match is level after 120 minutes, decided by the shoot-out;
 /// the seed is part of what is hashed. SIM 236.
-const EXPECTED_CUP: &str = "76:2844fb2fb5a85fd860dba38e568d2b8669f0610575ec227939246f1d2f9974d6";
+const EXPECTED_CUP: &str = "74:e01f37ddb53615290d5498ef9e1e2e6884457220c7929976f7556100216318a7";
 
 fn play_cup(seed: u64) -> ds_match::MatchResult {
     let mut m = match_fixture(seed).expect("fixture");
@@ -126,6 +126,12 @@ fn cup_seed_scan() {
         |r| r.shootout.is_some(),
     )
     .expect("a cup match goes to penalties");
+    let mut hash = format!("{seed}:");
+    for b in result.state_hash.as_bytes() {
+        use std::fmt::Write as _;
+        let _ = write!(hash, "{b:02x}");
+    }
+    eprintln!("cup seed {seed} hash {hash}");
     assert_eq!(seed, CUP_SHOOTOUT_SEED, "update the constant");
     assert!(result.shootout.is_some());
 }

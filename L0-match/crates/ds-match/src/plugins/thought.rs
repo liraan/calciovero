@@ -771,6 +771,11 @@ impl MatchState {
                 // it is the carrier to come, for both sides.
                 let sees_coming =
                     coming.filter(|(r, _)| *r == id || self.perceived(id, *r).is_some());
+                // DD-113: the recognition tick belongs to this man, not to
+                // the bare act: keep the identity of the carrier to come.
+                let coming_opponent = sees_coming
+                    .filter(|(r, _)| other.players.iter().any(|q| q.id == *r))
+                    .map(|(r, _)| r);
                 let to_come_mate = sees_coming
                     .filter(|(r, _)| squad.players.iter().any(|q| q.id == *r))
                     .map(|(_, at)| at);
@@ -943,6 +948,7 @@ impl MatchState {
                     0.0
                 };
                 let scene = ds_orchestrator::OffBallScene {
+                    target_id: carrier_opponent.or(coming_opponent),
                     actor: id,
                     // His own task first; else what the team's orders ask
                     // (ADR-070).

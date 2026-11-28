@@ -60,6 +60,7 @@ pub fn simulate_keyed(
     match_: &Match,
     world_seed: u64,
     keys: &[(ds_core::ids::PlayerId, ds_core::ids::PlayerId)],
+    identity_roles: &[(ds_core::ids::PlayerId, String)],
     config: MatchConfig,
 ) -> MatchResult {
     assert_eq!(
@@ -67,7 +68,7 @@ pub fn simulate_keyed(
         crate::context::TICKS_PER_SECOND,
         "the balance is written per tick at ten ticks a second (ADR-069)"
     );
-    let mut hidden = GroundTruth::for_match_keyed(world_seed, match_, keys);
+    let mut hidden = GroundTruth::for_match_keyed(world_seed, match_, keys, identity_roles);
     let mut chain = EventChain::new();
     let ctx = MatchContext {
         match_,
@@ -122,6 +123,7 @@ pub fn simulate_keyed_recorded(
     match_: &Match,
     world_seed: u64,
     keys: &[(ds_core::ids::PlayerId, ds_core::ids::PlayerId)],
+    identity_roles: &[(ds_core::ids::PlayerId, String)],
     config: MatchConfig,
 ) -> (MatchResult, Vec<crate::record::TickRecord>) {
     assert_eq!(
@@ -129,7 +131,7 @@ pub fn simulate_keyed_recorded(
         crate::context::TICKS_PER_SECOND,
         "the balance is written per tick at ten ticks a second (ADR-069)"
     );
-    let mut hidden = GroundTruth::for_match_keyed(world_seed, match_, keys);
+    let mut hidden = GroundTruth::for_match_keyed(world_seed, match_, keys, identity_roles);
     let mut chain = EventChain::new();
     let mut ctx = MatchContext {
         match_,

@@ -6,6 +6,10 @@ This file records every bump of `SEASON_VERSION` (`L1-season/crates/ds-season/sr
 
 ---
 
+## 10 — the man keeps his own role, and the pack is checked (DD-114, DD-115)
+
+The vault keeps the roster role by identity, separate from the tactical role of the match place: `ds-matchday::build` passes `slot → real man → role`, `simulate_keyed` carries it to `for_match_keyed`, and `latents_for` derives the same man from the same profile wherever he is played (ADR-017, DD-114). `injury_proneness` is excluded from `role_fit`: it is a liability of the body consumed by the knock, not a role ability to be rewarded in the eleven (DD-115). Pack validation refuses an odd number of clubs, which the calendar would turn into an empty season without an error; `Career::load` rechecks that the saved club exists in the pack. The small golden regenerated.
+
 ## 9 — the week: the session of every day and its load (decision AB, BM)
 
 New plugin `ds-week` (recommended, may be switched off). Each morning that is not a matchday every club holds the session of its day of the microcycle (`L1-season/balance/sessions.json`, one list of sessions as data): the day after a match a recovery, then from five days before the next to the day before, each with the share of a match's load measured on that day (Oliveira et al. 2023, PLoS One, session-RPE; Los Arcos et al. 2017 concordant). The load reaches the body as that share of what a match leaves a starter, averaged over the season's matches so far (no number of its own): `TrainingLoad`, which `ds-body` adds in the evening. Twin test: the same season without the week carries less fatigue to the kick-offs. The small golden regenerated.

@@ -173,6 +173,7 @@ fn a_header_from_offside_is_called() {
 fn header_offside_seed_scan() {
     let (seed, calls) = ds_fixtures::first_seed(42..342, header_offside_calls, |n| *n > 0)
         .expect("a header from offside called");
+    eprintln!("header offside seed {seed}");
     assert_eq!(seed, HEADER_OFFSIDE_SEED, "update the constant");
     assert!(calls > 0);
 }

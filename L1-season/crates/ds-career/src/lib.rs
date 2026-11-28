@@ -73,6 +73,8 @@ pub struct Watch {
     pub match_: ds_model::Match,
     /// The identity each place stands for.
     pub keys: Vec<(ds_core::ids::PlayerId, ds_core::ids::PlayerId)>,
+    /// The real man's role, carried from the roster (DD-114).
+    pub identity_roles: Vec<(ds_core::ids::PlayerId, String)>,
     /// The world's seed.
     pub seed: u64,
 }
@@ -86,6 +88,7 @@ impl Watch {
             &self.match_,
             self.seed,
             &self.keys,
+            &self.identity_roles,
             ds_match::MatchConfig::default(),
         )
     }
@@ -384,7 +387,7 @@ impl Career {
                 .ok_or_else(|| CareerError(format!("no line-up of club {club}")))
         };
         let start = ds_matchday::start_on(events, f.day);
-        let (match_, keys) = ds_matchday::build(
+        let (match_, keys, identity_roles) = ds_matchday::build(
             &self.pack,
             self.seed,
             &cal,
@@ -395,6 +398,7 @@ impl Career {
         Ok(Watch {
             match_,
             keys,
+            identity_roles,
             seed: self.seed,
         })
     }
@@ -417,6 +421,13 @@ impl Career {
     pub fn load(pack: Pack, text: &str) -> Result<Self, CareerError> {
         let s: CareerSave =
             serde_json::from_str(text).map_err(|e| CareerError(format!("save: {e}")))?;
+        let first = pack.series.first().map_or(0, |x| x.clubs);
+        if s.club >= first {
+            return Err(CareerError(format!(
+                "club {} is not in the first series of this pack",
+                s.club
+            )));
+        }
         let season = Season::load(&s.season, plugins(&pack, s.club))?;
         Ok(Self {
             seed: s.season.seed,

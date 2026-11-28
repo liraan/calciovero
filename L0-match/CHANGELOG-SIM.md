@@ -42,6 +42,21 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 237 — the reading owns the man, the gloves and the kick (DD-113, DD-114, DD-115)
+
+The audit of `research_notes/.../audit_bug_repo.md` left four rule/reading defects and three decisions. SIM 237 applies them together, plus the placed-shot forecast already staged on disk: a mate reaching the shot line opens the strike and an opponent closes it (the old forecast counted only opponents and turned every reachable shot into zero).
+
+- **DD-113**: the recognition tick belongs to `(act, perceived target)`, not to the bare act. `OffBallScene` carries `target_id`; the second man hesitates again when the carrier changes.
+- **DD-114**: the vault keeps the L1 roster role by identity, separate from the tactical role of the match place. A centre-back played as a full-back no longer gets a different passer's profile. `SEASON_VERSION` 10.
+- **DD-115**: `injury_proneness` leaves `role_fit`: it is a liability of the body (`contact_force_milli`), not a role ability to be rewarded in the eleven.
+- The loft and the clearance now reckon their miss with the pressure of the kick (`kick_pressure`), the same the engine applies, instead of the wider "how pressed I feel". The decision to clear still reads the latter.
+- An indirect free kick struck into the taker's own goal is attributed to the taker: corner for the opponents, not a goal kick for the taker. The restart no longer overwrites the possession.
+- `ShotType` is read from the chosen aim, not from where the ball ended (the contract says "choice, not outcome").
+- The goal-kick taker and `keep_a_keeper` read the gloves, not the first slot of the live squad. `TickRecord` v3 carries the keepers so `ds-reference scene` does not read the slot either; a completed pass in the scene probe needs a `Pass` event, not just a change of carrier.
+- Pack validation refuses an odd number of clubs, and `Career::load` revalidates the saved club against the pack.
+
+No number, radius, option or gate was chosen from a metric (A5-bis). Twins: `a_new_target_gets_a_new_recognition_tick`, `a_ten_metre_opponent_pressures_the_kick_but_not_the_mood`, `a_mate_on_the_line_opens_the_shot_and_an_opponent_closes_it`. Measurement in `L0-CALIBRATION.md` §237. Golden L0/L1 and seeds regenerated (cup and shoot-out 76 → 74, level at 90′ 43 → 44).
+
 ## 234 — the shot reads the power of the strike (DD-108)
 
 T28 of the audit: `shot_candidates` forecast the blockers of every shot with

@@ -806,12 +806,15 @@ fn sure(players: &[ds_calculator::thought::Imagined], f: &ds_calculator::thought
     }
 }
 
-/// How clear the shot line is for this power (SIM 234): a placed ball
-/// arrives later, so the same defender has more time to reach it.
+/// How clear the shot line is for this power. SIM 234 reads the power of
+/// the strike; SIM 237 grades who wins the race instead of turning the
+/// shot into zero as soon as any opponent can reach the line. A mate
+/// arriving first opens the line, an opponent closes it, by the same
+/// margin the passer's own forecast uses everywhere else (ADR-052).
 fn shot_clear(
     pos: (i32, i32),
     goal: (i32, i32),
-    blockers: &[ds_calculator::thought::Imagined],
+    contenders: &[ds_calculator::thought::Imagined],
     power: f64,
 ) -> f64 {
     let m = mind();
@@ -819,14 +822,13 @@ fn shot_clear(
         pos,
         goal,
         (m.kick.speed(power, 0.5), 1.0),
-        blockers,
+        contenders,
         m.thought.forecast_step_cm,
     );
-    if forecast.first.is_some() {
-        m.thought
-            .confidence(-forecast.margin.min(0.0) - m.thought.trust_ticks)
-    } else {
-        1.0
+    match forecast.first {
+        None => 1.0,
+        Some(i) if contenders[i].mate => m.thought.confidence(forecast.margin),
+        Some(_) => m.thought.confidence(-forecast.margin),
     }
 }
 
@@ -860,19 +862,21 @@ fn shot_candidates(
         );
         let loss = space_value(goal, scene.own_goal, goal);
         let keeper = scene.keeper;
-        let blockers: Vec<ds_calculator::thought::Imagined> = imagined(scene)
+        // SIM 237: the race is read from both sides. A mate on the line
+        // is as much a fact as an opponent; before, filtering to opponents
+        // left the other side empty and turned every reachable shot into
+        // a zero. The keeper on his line is not a contender (SIM 232).
+        let contenders: Vec<ds_calculator::thought::Imagined> = imagined(scene)
             .into_iter()
-            .filter(|p| !p.mate)
             .filter(|p| {
                 keeper
                     .and_then(|k| scene.positions.get(&k))
                     .is_none_or(|k| *k != p.at)
             })
             .collect();
-        // SIM 234: the blocker forecast reads the power of each strike,
-        // not always the strong shot. The body stays the declared average:
-        // his own force is not a fact in Plane B (DD-108).
-        let clear_of = |power: f64| shot_clear(pos, goal, &blockers, power);
+        // SIM 234: the forecast reads the power of each strike, not always
+        // the strong one. The body stays the declared average (DD-108).
+        let clear_of = |power: f64| shot_clear(pos, goal, &contenders, power);
         let worth_of = |chance: f64, power: f64| {
             let scores = clear_of(power) * chance;
             ((1.0 - scores) * loss)
@@ -1319,8 +1323,14 @@ fn clear_candidate(
             let flight = d / 1000.0 * m.kick.loft_ticks_per_10m;
             // His own pass's miss at full power (SIM 233): the engine
             // clears at full power with his technique, not a medium man's.
-            let spread = d * own_pass_spread(scene, m.kick.speed_ref_cm_per_tick, pressure)
-                / m.thought.believed_speed_cm_per_tick;
+            // The clearance is struck under the pressure of the kick
+            // (SIM 238, #3), the same the engine applies, not the wider
+            // "how pressed I feel" used for the decision to clear.
+            let spread = d * own_pass_spread(
+                scene,
+                m.kick.speed_ref_cm_per_tick,
+                kick_pressure(pos, scene, balance, 0),
+            ) / m.thought.believed_speed_cm_per_tick;
             let first = |mate: bool| {
                 players
                     .iter()
@@ -1630,8 +1640,11 @@ fn pass_candidates(
             // The same reckoned miss as his ground pass (SIM 233): a
             // medium kicker's error would let a poor passer trust a long
             // ball he cannot strike and a good one underrate his own.
-            let spread =
-                d * own_pass_spread(scene, v0, pressure) / m.thought.believed_speed_cm_per_tick;
+            // The loft is struck under the kick's pressure, as the engine
+            // resolves every pass (SIM 238, #3); `pressure` stays the felt
+            // pressure that grades the decision, not the error of this kick.
+            let spread = d * own_pass_spread(scene, v0, kick_pressure(pos, scene, balance, 0))
+                / m.thought.believed_speed_cm_per_tick;
             let arrival = |p: &ds_calculator::thought::Imagined| {
                 let run = dmath::hypot(f64::from(p.at.0 - tpos.0), f64::from(p.at.1 - tpos.1));
                 (p.reaction + run / p.speed.max(1.0)).max(flight)
@@ -2663,6 +2676,36 @@ mod shot_perception_tests {
         );
     }
 
+    /// SIM 237: a mate reaching the shot line opens it, an opponent at the
+    /// same spot closes it. Before, filtering to opponents left no other
+    /// side and any reachable man turned the shot to zero.
+    #[test]
+    fn a_mate_on_the_line_opens_the_shot_and_an_opponent_closes_it() {
+        let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+        let contender = |mate: bool| ds_calculator::thought::Imagined {
+            at: (10100, 3400),
+            speed: 30.0,
+            reaction: 5.0,
+            mate,
+        };
+        let open = shot_clear(
+            (9000, 3400),
+            (10500, 3400),
+            &[contender(true)],
+            balance.power_placed,
+        );
+        let closed = shot_clear(
+            (9000, 3400),
+            (10500, 3400),
+            &[contender(false)],
+            balance.power_placed,
+        );
+        assert!(
+            open > closed,
+            "the same spot: mate {open} must open more than opponent {closed}"
+        );
+    }
+
     /// SIM 234: the same defender, the same goal, two powers. The strong
     /// shot outruns him; the placed one gives him the interception. With
     /// the fixed 0.85 forecast both saw the same (clear) line.
@@ -3045,6 +3088,20 @@ mod shot_perception_tests {
             let blocked = carry_salience_of(&scene((4000, 3400), Some((5200, 3400))));
             assert!(free > 0.0, "free: {free}");
             assert!(blocked < free / 2.0, "blocked {blocked}, free {free}");
+        }
+
+        /// SIM 238, finding #3: the misplaced loft is read with the
+        /// pressure of the kick, not with the wider "how pressed I feel".
+        /// An opponent ten metres away is outside the first but inside the
+        /// second: the two readings must differ.
+        #[test]
+        fn a_ten_metre_opponent_pressures_the_kick_but_not_the_mood() {
+            let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+            let s = scene((4000, 3400), Some((6000, 3400)));
+            let felt = pressure_on((5000, 3400), &s, &balance);
+            let kick = kick_pressure((5000, 3400), &s, &balance, 0);
+            assert!(felt <= 0.0, "felt: {felt}");
+            assert!(kick > 0.0, "kick: {kick}");
         }
 
         fn pass_salience(s: &PerceivedScene, appetite: f64) -> f64 {

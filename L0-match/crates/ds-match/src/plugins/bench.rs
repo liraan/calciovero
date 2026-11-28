@@ -258,6 +258,18 @@ impl MatchState {
     fn keep_a_keeper(&mut self, live: &mut ds_model::Match) {
         let length = i32::from(live.pitch.length_m) * 100;
         for (home, squad) in [(true, &mut live.home), (false, &mut live.away)] {
+            // Law 3: the gloves passed in play are the fact (SIM 228). At the
+            // stoppage only line up the live squad; do not hand them to a
+            // different man because he is now nearer the goal (SIM 238, #5).
+            let current = self.spatial.goalkeeper(home);
+            if self.spatial.agent(current).is_some() {
+                if let Some(k) = squad.players.iter().position(|p| p.id == current) {
+                    if k != 0 {
+                        squad.players.swap(0, k);
+                    }
+                }
+                continue;
+            }
             let Some(keeper) = squad.players.first().map(|p| p.id) else {
                 continue;
             };

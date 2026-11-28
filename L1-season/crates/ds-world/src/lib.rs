@@ -313,6 +313,16 @@ impl Pack {
                     "servono almeno due club",
                 ));
             }
+            // A double round robin needs a bye for an odd number of clubs;
+            // the calendar has none, so refuse the pack at the boundary.
+            if s.clubs % 2 == 1 {
+                return Err(err(
+                    "nation.json",
+                    Some(i),
+                    "clubs",
+                    "servono club in numero pari per il girone di andata e ritorno",
+                ));
+            }
         }
         let clubs: Vec<ClubEntry> = parse("clubs.json", &need("clubs.json")?)?;
         let total: u32 = nation.series.iter().map(|s| s.clubs).sum();

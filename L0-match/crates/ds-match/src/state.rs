@@ -1194,6 +1194,10 @@ impl MatchState {
                 state: self.spatial.ball_state(),
             },
             carrier: self.spatial.carrier(),
+            goalkeepers: Some((
+                self.spatial.goalkeeper(true),
+                self.spatial.goalkeeper(false),
+            )),
             agents: {
                 let mut agents: Vec<crate::record::AgentFrame> = self
                     .spatial
@@ -1860,6 +1864,7 @@ mod possession_is_movement_tests {
             .expect("a player whose static reach is short of the control radius");
         let distance = ctx.hidden.ball_reach_cm(away, radius) + 5;
         let scene = |rank| OffBallScene {
+            target_id: None,
             actor: away,
             place: Place::Outfield,
             loose_ball: Some(Target {

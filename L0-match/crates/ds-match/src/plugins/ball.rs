@@ -116,6 +116,7 @@ impl MatchState {
     ///
     /// The pending is cleared in all three cases. Pure geometry plus one
     /// `resolve_save`; no other RNG.
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn check_shot_crossing(
         &mut self,
         ctx: &mut MatchContext<'_>,
@@ -220,17 +221,25 @@ impl MatchState {
         // choice nor the keeper's save. A defender's touch ends the
         // indirect and creates another pending, so it never reaches here.
         if indirect && self.spatial.touches().deflected.is_none() {
-            let attacking = if defending == Possession::Home {
-                Possession::Away
-            } else {
-                Possession::Home
-            };
+            // Law 12/10: the first kick of an indirect free kick is attributed
+            // to the taker, not to the goal he happens to cross. A shot into
+            // his own goal is a corner for the opponents (SIM 238, #7).
+            let last = self
+                .pending
+                .as_ref()
+                .and_then(|p| p.shot)
+                .map_or(self.possession, |s| {
+                    if ctx.match_.home.players.iter().any(|q| q.id == s.attacker) {
+                        Possession::Home
+                    } else {
+                        Possession::Away
+                    }
+                });
             if let Some(restart) =
-                crate::rules::out_of_play((curr.0, y_at), side_of(attacking), (pitch_length, width))
+                crate::rules::out_of_play((curr.0, y_at), side_of(last), (pitch_length, width))
             {
                 let _ = self.call_restart(ctx, tick, restart, None);
             }
-            self.possession = defending;
             return;
         }
 
