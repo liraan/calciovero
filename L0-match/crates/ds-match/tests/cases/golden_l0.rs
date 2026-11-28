@@ -18,7 +18,7 @@ const N: u64 = 10;
 /// First seed of the range.
 const SEED_START: u64 = 42;
 
-/// The expected hash of the concatenated state hashes, at `SIM_VERSION` 234.
+/// The expected hash of the concatenated state hashes, at `SIM_VERSION` 235.
 /// Regenerate when `SIM_VERSION` changes.
 const EXPECTED: &str = "7464fa1b06a6d71273eaa2a4187c038edb6cdddd644c9ee3cf1af87595da6c691381a0d30bda86ac2049c5b0affa50166c9fc66cfbd8b55367e118c8e94b6d90b836645b65f6bd43c18e681c6cc789f64ef828801e9e1989abea3da879f3bf22d987a7a2aa368dd84ae2ae421ab4b8b28492fb6459dea88bdbcc7c526bac4d7a459a3aac80d20724e220fc68a64570564240fb107cd1a6bb819fc772925893f172ea1882548bec5f5fb8b53cd603b22ba4300d1e288b889c60f6fb7b41ba17ea78b85703224114854a84450426930b7209a8f8d12d6ebc71a198e96f1b99b9fb278e3bd586b5721fdf652e8a51362b88040bdbdd4e392b3770950ddfc1d98a285b75eaf562c100d1e483fb0595a88a254d1d971ebf25e0c0035fc78257a151ef20b858ac42c5977cf7bf0115ea8a452459610218942519f194e59d8c4aa4d34b";
 
@@ -83,7 +83,7 @@ fn golden_l0_with_instructions_is_deterministic() {
 /// The expected hash of a cup match that goes to extra time and to
 /// penalties (Laws 7 and 10, plan L0-CLOSE 10h): the first seed from 42
 /// whose cup match is level after 120 minutes, decided by the shoot-out;
-/// the seed is part of what is hashed. SIM 234.
+/// the seed is part of what is hashed. SIM 235.
 const EXPECTED_CUP: &str = "42:ed37c30b4facc9dea5c1165c9b38e9aea3dc61e8ee8b17a0dc5e0fd4d6868024";
 
 fn play_cup(seed: u64) -> ds_match::MatchResult {

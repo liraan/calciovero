@@ -9,6 +9,20 @@ It is separate from [`CHANGELOG.md`](../CHANGELOG.md) (which tracks documentatio
 ---
 
 
+## 235 — the air race measures the same point (DD-110)
+
+`research_notes/Fonti statistiche Serie A aggiornate/bug_fuori_banda.md`
+found that `decide_off_ball` measured the rival's distance to the ball's
+**current** position while the player's own target was the **drop point**
+of the high ball. With LUNA the dito is those two distances; the luna is
+the same player reading where the ball comes down and choosing whether to
+go for it. One helper now measures both men at the same point — the drop
+for a high ball, the ball itself on the grass — from perceived positions
+(ADR-062). No number, radius, window or gate added (A5-bis). Twin:
+`the_rival_is_measured_at_the_drop_point_not_at_the_ball`. Golden and seeds
+unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
+an end-to-end twin through `decide_off_ball` is still missing.
+
 ## 234 — the shot reads the power of the strike (DD-108)
 
 T28 of the audit: `shot_candidates` forecast the blockers of every shot with

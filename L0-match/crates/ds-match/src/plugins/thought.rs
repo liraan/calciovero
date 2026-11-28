@@ -598,6 +598,21 @@ impl MatchState {
         }
     }
 
+    /// How far the nearest rival is from the point this man is racing to
+    /// (SIM 235): the drop point of a high ball, the ball itself on grass.
+    fn loose_rival_distance(
+        &self,
+        observer: PlayerId,
+        others: &[PlayerId],
+        point: (i32, i32),
+    ) -> Option<i64> {
+        others
+            .iter()
+            .filter_map(|q| self.perceived(observer, *q))
+            .map(|at| distance_squared(at, point).isqrt())
+            .min()
+    }
+
     /// Every player without the ball chooses his own act when his latency
     /// expires (ADR-049): hold his place, press, challenge, go to the ball.
     /// He reads his scene from where he stands; the engine only records the
@@ -996,12 +1011,15 @@ impl MatchState {
                             })
                         },
                     ),
-                    loose_rival_cm: other
-                        .players
-                        .iter()
-                        .filter_map(|q| self.perceived(id, q.id))
-                        .map(|at| distance_squared(at, ball).isqrt())
-                        .min(),
+                    // SIM 235: the rival is measured at the same point as
+                    // his own target — the drop point of a high ball, the
+                    // ball itself on the ground. Before, the two distances
+                    // were to different places and the second man stayed.
+                    loose_rival_cm: self.loose_rival_distance(
+                        id,
+                        &(other.players.iter().map(|p| p.id).collect::<Vec<_>>()),
+                        against.unwrap_or(ball),
+                    ),
                     carrier: carrier_pos
                         .zip(to_carrier)
                         .map(|(c, d)| ds_orchestrator::Target {
@@ -1463,6 +1481,30 @@ mod tests {
             pressure(false),
             pressure(true),
             "the same kicker met different pressure only because the gloves moved"
+        );
+    }
+
+    /// SIM 235: the rival is measured at the point this man races to. The
+    /// ball is now near the rival but the high ball comes down far away.
+    #[test]
+    fn the_rival_is_measured_at_the_drop_point_not_at_the_ball() {
+        use crate::plugins::key;
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let mut s = MatchState::new(&m);
+        let me = m.away.players[6].id;
+        let rival = m.home.players[7].id;
+        s.perception
+            .memory
+            .see(&[(key(me), (7133, 3400), 270), (key(rival), (5100, 3400), 0)]);
+        let at_ball = s
+            .loose_rival_distance(me, &[rival], (5000, 3400))
+            .expect("the rival is in sight");
+        let at_drop = s
+            .loose_rival_distance(me, &[rival], (6933, 3400))
+            .expect("the rival is in sight");
+        assert!(
+            at_drop > at_ball,
+            "the rival is far from where the ball comes down: {at_drop} vs {at_ball}"
         );
     }
 
