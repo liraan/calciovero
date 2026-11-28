@@ -367,7 +367,12 @@ impl MatchState {
             )
         {
             self.pending = None;
-            self.possession = defending;
+            // SIM 236: the keeper's handling may already have produced the
+            // indirect restart (DD-102). That restart owns the ball; the
+            // side that would defend this goal must not take it back.
+            if self.restart_pass.is_none() {
+                self.possession = defending;
+            }
             return;
         }
         let home = |p: PlayerId| ctx.match_.home.players.iter().any(|q| q.id == p);

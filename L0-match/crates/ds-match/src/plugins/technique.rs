@@ -491,6 +491,10 @@ impl MatchState {
         // the last touch the referee reads (Laws 9, 10, 15-17) stayed the
         // attacker's pass or an older deflection.
         self.spatial.played_by(kicker);
+        // SIM 236: a clearance by the other side is a new play. The old
+        // offside marks belong to the pass it ends, not to this touch.
+        self.offside_at_pass.clear();
+        self.offside_played = None;
         self.pending = None;
         // A clearance is not a pass: nobody receives his own (ADR-051,
         // ADR-072). The kicker needs a moment before he plays it again,
@@ -683,7 +687,9 @@ impl MatchState {
         // The middle of the goal on this pitch (code audit C1: 3400).
         let goal = (if home { length } else { 0 }, pitch_cm(ctx).1 / 2);
         let own_goal = (length - goal.0, goal.1);
-        let gk = opponents.first().copied();
+        // SIM 236: the opponent keeper is the man with the gloves now, not
+        // the first entry of the squad (Law 3, as everywhere else).
+        let gk = Some(self.spatial.goalkeeper(!home));
         let keep = ctx.hidden.save_balance();
         let keeper_reach_cm = gk
             .and_then(|g| self.bodies.get(&g))

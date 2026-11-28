@@ -9,6 +9,25 @@ It is separate from [`CHANGELOG.md`](../CHANGELOG.md) (which tracks documentatio
 ---
 
 
+## 236 — the restart owns the ball, the gloves and the marks (DD-112)
+
+Three findings from `research_notes/.../audit_bug_repo.md`, all applications
+of rules already decided:
+
+- after a back pass taken with the hands, `check_goal_line` gave the ball
+  back to the side that would defend the crossed goal, overwriting the
+  indirect restart awarded by DD-102/ADR-122;
+- the first-time receiver read the opposing keeper from the squad's first
+  entry instead of `spatial.goalkeeper`, so a sent-off keeper left a ghost;
+- a clearance by the other side left the offside marks of the pass it ended,
+  so the attacker could be called offside after an opponent's new play.
+
+With LUNA the dito is the restart, the gloves and the marks; the luna is the
+same player reading the right state before choosing how to act. No number,
+option or gate added (A5-bis). Golden L0/L1, seeds and stoppage-independent
+fixtures regenerated (cup 42 → 76, level 42 → 43, decided 43 → 42). The
+measurement is in `L0-CALIBRATION.md` §236.
+
 ## 235 — the air race measures the same point (DD-110)
 
 `research_notes/Fonti statistiche Serie A aggiornate/bug_fuori_banda.md`
