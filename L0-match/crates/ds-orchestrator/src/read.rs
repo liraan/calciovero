@@ -806,6 +806,30 @@ fn sure(players: &[ds_calculator::thought::Imagined], f: &ds_calculator::thought
     }
 }
 
+/// How clear the shot line is for this power (SIM 234): a placed ball
+/// arrives later, so the same defender has more time to reach it.
+fn shot_clear(
+    pos: (i32, i32),
+    goal: (i32, i32),
+    blockers: &[ds_calculator::thought::Imagined],
+    power: f64,
+) -> f64 {
+    let m = mind();
+    let forecast = ds_calculator::thought::who_first(
+        pos,
+        goal,
+        (m.kick.speed(power, 0.5), 1.0),
+        blockers,
+        m.thought.forecast_step_cm,
+    );
+    if forecast.first.is_some() {
+        m.thought
+            .confidence(-forecast.margin.min(0.0) - m.thought.trust_ticks)
+    } else {
+        1.0
+    }
+}
+
 /// The shot candidates (ADR-046 §1, ADR-047, ADR-050, ADR-051): within
 /// range, one complete phrase per power, on the side of his preferred foot.
 #[allow(clippy::cast_precision_loss)] // cm: well inside f64 exact range
@@ -845,21 +869,12 @@ fn shot_candidates(
                     .is_none_or(|k| *k != p.at)
             })
             .collect();
-        let forecast = ds_calculator::thought::who_first(
-            pos,
-            goal,
-            (m.kick.speed(0.85, 0.5), 1.0),
-            &blockers,
-            m.thought.forecast_step_cm,
-        );
-        let clear = if forecast.first.is_some() {
-            m.thought
-                .confidence(-forecast.margin.min(0.0) - m.thought.trust_ticks)
-        } else {
-            1.0
-        };
-        let worth_of = |chance: f64| {
-            let scores = clear * chance;
+        // SIM 234: the blocker forecast reads the power of each strike,
+        // not always the strong shot. The body stays the declared average:
+        // his own force is not a fact in Plane B (DD-108).
+        let clear_of = |power: f64| shot_clear(pos, goal, &blockers, power);
+        let worth_of = |chance: f64, power: f64| {
+            let scores = clear_of(power) * chance;
             ((1.0 - scores) * loss)
                 .mul_add(-(1.5 - risk_appetite), scores / m.thought.possession_value)
         };
@@ -901,7 +916,7 @@ fn shot_candidates(
                     &m.save,
                     &m.thought,
                 );
-                let geom = worth_of(chance);
+                let geom = worth_of(chance, power);
                 let shot_visibility = goal_cone(pos, goal);
                 candidates.push(ChoiceCandidate {
                     kind: ChoiceKind::Shoot {
@@ -932,7 +947,7 @@ fn shot_candidates(
                         power,
                         contact_height: 1.0,
                     },
-                    geometric: worth_of(chance * under),
+                    geometric: worth_of(chance * under, power),
                     visibility: shot_visibility,
                 });
             }
@@ -951,7 +966,7 @@ fn shot_candidates(
                     power: balance.power_lob,
                     contact_height: 1.0,
                 },
-                geometric: worth_of(lob),
+                geometric: worth_of(lob, balance.power_lob),
                 visibility: 1.0,
             });
         }
@@ -2645,6 +2660,26 @@ mod shot_perception_tests {
         assert!(
             worth(0.02) > worth(0.20),
             "the surer kicker expects more of the same loft"
+        );
+    }
+
+    /// SIM 234: the same defender, the same goal, two powers. The strong
+    /// shot outruns him; the placed one gives him the interception. With
+    /// the fixed 0.85 forecast both saw the same (clear) line.
+    #[test]
+    fn a_placed_shot_meets_the_blocker_the_strong_shot_outruns() {
+        let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+        let blockers = [ds_calculator::thought::Imagined {
+            at: (10100, 3400),
+            speed: 30.0,
+            reaction: 5.0,
+            mate: false,
+        }];
+        let strong = shot_clear((9000, 3400), (10500, 3400), &blockers, balance.power_strong);
+        let placed = shot_clear((9000, 3400), (10500, 3400), &blockers, balance.power_placed);
+        assert!(
+            strong > placed,
+            "the forecast must read the power of the strike: strong {strong}, placed {placed}"
         );
     }
 

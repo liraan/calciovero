@@ -9,6 +9,22 @@ It is separate from [`CHANGELOG.md`](../CHANGELOG.md) (which tracks documentatio
 ---
 
 
+## 234 — the shot reads the power of the strike (DD-108)
+
+T28 of the audit: `shot_candidates` forecast the blockers of every shot with
+`speed(0.85, 0.5)`, the strong shot, so a placed ball was judged as if it
+arrived fast and its line looked clearer than it is. With LUNA the dito is
+the speed of the ball along the shot line; the luna is the same shooter who
+chooses a complete action — strong or placed — with the power he reads.
+Each candidate now forecasts blockers at its own declared power. The
+explosive force stays the declared average because the actor's own body is
+not a fact of Plane B: a declared limit, not a number chosen from a metric
+(DD-109). No number, option or event added (A5-bis). Twin:
+`a_placed_shot_meets_the_blocker_the_strong_shot_outruns`, same defender and
+goal, only the power changes. Golden L0/L1 and the cup, level and shoot-out
+seeds regenerated (50 → 42; the decided friendly 42 → 43). The measurement
+is in `L0-CALIBRATION.md` §234.
+
 ## 233 — the long kick is imagined by the man who strikes it (DD-106)
 
 T27 and S18 of the audit: the lofted pass and the clearance were valued with
