@@ -7,6 +7,7 @@
 //! in order, none invented and none lost; the movement is seen.
 
 use crate::ds_match::{simulate_from_seed, simulate_from_seed_recorded};
+use ds_core::ids::ActorId;
 use ds_fixtures::match_fixture;
 use ds_match::{MatchConfig, TickRecord};
 use ds_stats::EventType;
@@ -95,7 +96,21 @@ fn the_shooter_waits_after_a_block() {
             .iter()
             .find_map(|a| (u64::from(a.id.slot()) == shooter_slot).then_some(a.id));
         if let Some(shooter) = shooter {
+            // DD-107: a keeper taking the rebound with his hands is a
+            // different act from the passer taking it with his foot. Law 12
+            // lets him claim a ball an opponent deflected back; the SIM 211
+            // wait is for the foot rebound, so a claim waives it.
+            let mut claimed_with_hands = false;
             for next in records.iter().skip(i + 1).take(10) {
+                claimed_with_hands |= (next.events.start..next.events.end).any(|k| {
+                    let e = &result.events.events()[k];
+                    e.event_type == EventType::Save
+                        && e.fields.get("claim").and_then(serde_json::Value::as_bool) == Some(true)
+                        && matches!(e.actor, Some(ActorId::Player(p)) if u64::from(p.slot()) == shooter_slot)
+                });
+                if claimed_with_hands {
+                    continue;
+                }
                 assert_ne!(
                     next.carrier,
                     Some(shooter),

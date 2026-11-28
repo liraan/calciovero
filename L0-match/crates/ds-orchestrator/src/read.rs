@@ -1302,7 +1302,9 @@ fn clear_candidate(
         .map(|landing| {
             let d = (distance_squared(pos, landing) as f64).sqrt();
             let flight = d / 1000.0 * m.kick.loft_ticks_per_10m;
-            let spread = d * m.kick.error_rad(0.5, 0.75, 1.0, pressure)
+            // His own pass's miss at full power (SIM 233): the engine
+            // clears at full power with his technique, not a medium man's.
+            let spread = d * own_pass_spread(scene, m.kick.speed_ref_cm_per_tick, pressure)
                 / m.thought.believed_speed_cm_per_tick;
             let first = |mate: bool| {
                 players
@@ -1610,8 +1612,11 @@ fn pass_candidates(
             // In the air it goes over the lines; who is first where it
             // lands, after its flight, less the spread of a long kick.
             let flight = d / 1000.0 * m.kick.loft_ticks_per_10m;
-            let spread = d * m.kick.error_rad(0.5, 0.75, 0.6, pressure)
-                / m.thought.believed_speed_cm_per_tick;
+            // The same reckoned miss as his ground pass (SIM 233): a
+            // medium kicker's error would let a poor passer trust a long
+            // ball he cannot strike and a good one underrate his own.
+            let spread =
+                d * own_pass_spread(scene, v0, pressure) / m.thought.believed_speed_cm_per_tick;
             let arrival = |p: &ds_calculator::thought::Imagined| {
                 let run = dmath::hypot(f64::from(p.at.0 - tpos.0), f64::from(p.at.1 - tpos.1));
                 (p.reaction + run / p.speed.max(1.0)).max(flight)
@@ -2583,6 +2588,63 @@ mod shot_perception_tests {
                 ChoiceKind::Pass(_) | ChoiceKind::Loft(_) | ChoiceKind::Through { .. }
             )),
             "he still chooses whom to play it to: {restart:?}"
+        );
+    }
+
+    /// SIM 233 (the test of the puppet): same kicker, same scene, same
+    /// clearance; only what he expects of his own pass changes.
+    #[test]
+    fn the_clearance_is_worth_what_this_kicker_expects_of_his_pass() {
+        let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+        let mut s = scene_with(None);
+        let foe = PlayerId::new(105, 0);
+        let mate = PlayerId::new(2, 0);
+        s.positions.insert(PlayerId::new(1, 0), (500, 3400));
+        s.opponents.push(foe);
+        s.positions.insert(foe, (4600, 3000));
+        s.teammates.push(mate);
+        s.positions.insert(mate, (4500, 3000));
+        let worth = |miss: f64| {
+            let mut scene = s.clone();
+            scene.reception.pass_miss_rad = miss;
+            clear_candidate(&scene, (500, 3400), (0.5, 0.5), &balance)
+                .expect("a clearance near his own goal")
+                .geometric
+        };
+        assert!(
+            worth(0.02) > worth(0.20),
+            "the surer kicker expects more of the same clearance"
+        );
+    }
+
+    /// SIM 233: a contest is decided by the same kicker's reckoned miss,
+    /// not by a medium man's error. Only his pass miss changes here.
+    #[test]
+    fn the_contested_loft_is_worth_what_this_kicker_expects_of_his_pass() {
+        let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+        let mut s = scene_with(None);
+        let mate = PlayerId::new(2, 0);
+        let foe = PlayerId::new(105, 0);
+        s.teammates.push(mate);
+        s.positions.insert(mate, (2000, 3000));
+        s.opponents.push(foe);
+        s.positions.insert(foe, (2100, 3000));
+        let worth = |miss: f64| {
+            let mut scene = s.clone();
+            scene.reception.pass_miss_rad = miss;
+            build_choice(&scene, Side::Right, 0.5, 0.04, &balance)
+                .0
+                .candidates
+                .into_iter()
+                .find_map(|c| match c.kind {
+                    ChoiceKind::Loft(p) if p == mate => Some(c.geometric),
+                    _ => None,
+                })
+                .expect("a contested loft to the mate")
+        };
+        assert!(
+            worth(0.02) > worth(0.20),
+            "the surer kicker expects more of the same loft"
         );
     }
 

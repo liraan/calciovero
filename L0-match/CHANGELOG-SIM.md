@@ -9,6 +9,23 @@ It is separate from [`CHANGELOG.md`](../CHANGELOG.md) (which tracks documentatio
 ---
 
 
+## 233 — the long kick is imagined by the man who strikes it (DD-106)
+
+T27 and S18 of the audit: the lofted pass and the clearance were valued with
+`error_rad(0.5, 0.75, ...)`, a middling kicker's technique, while the engine
+strikes them with the actor's own passing and foot (`resolve_pass` and
+`resolve_clearance`). With LUNA the dito is the miss he expects of his own
+kick; the luna is the same player who knows his touch and chooses how to
+play. Both readings now use `own_pass_spread`, the reckoning already used
+for the ground pass: his own pass miss, his composure and the declared pass
+error scale. The clearance reads full power, as the engine strikes it. No
+number, option or event added, nothing fitted to a band (A5-bis). Twins:
+`the_clearance_is_worth_what_this_kicker_expects_of_his_pass` and
+`the_contested_loft_is_worth_what_this_kicker_expects_of_his_pass`, same
+scene and same kicker, only his expected miss changes. Golden L0/L1 and the
+cup, level and shoot-out seeds regenerated (43 → 50). The measurement is in
+`L0-CALIBRATION.md` §233.
+
 ## 232 — the kick's pressure follows the gloves (DD-105)
 
 Two readers SIM 230 missed: `decide` (the pressure the passer reckons
