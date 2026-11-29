@@ -7,7 +7,12 @@
 //!
 //! - [`wyscout`] reads the public Wyscout soccer-logs (Pappalardo et al.,
 //!   2019, CC BY 4.0) and gives the per-match average of each [`Metric`];
-//! - [`engine`] plays matches with the engine and gives the same averages.
+//! - [`engine`] plays matches with the engine and gives the same averages;
+//! - [`sql`] archives finished matches (`MatchSave`) as a rebuildable SQLite
+//!   projection: the seed is provenance, not the identity of a played match,
+//!   and determinism is a design tool, not a game rule. Per-player counts are
+//!   folded from the same events and carry the ADR-116 source contract; a
+//!   simulation declares itself non-truth and is never read by the engine.
 //!
 //! The raw data never enters the repository: only the averages, with
 //! their source, in `L0-match/reference/`.
@@ -15,6 +20,7 @@
 pub mod bundle;
 pub mod engine;
 pub mod scene;
+pub mod sql;
 pub mod wyscout;
 
 use serde::Serialize;

@@ -2,7 +2,7 @@
 //! squads and the default configuration, as `ds-demo` does, and count the
 //! same [`Metric`]s from the event chain.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use ds_core::ids::ActorId;
 use ds_match::MatchConfig;
@@ -153,15 +153,15 @@ fn minutes(e: &MatchEvent) -> f64 {
     f64::from(e.timestamp_minute) + f64::from(e.timestamp_second) / 60.0
 }
 
-/// The counts of one match's events (the goals come from the score).
-#[must_use]
-pub fn count(events: &[MatchEvent]) -> MatchCounts {
-    // Wyscout's `take_ons_won` is an attacking ground duel won (eventId 1,
-    // subEventId 11, tags 503/504 + 703). The engine tells the won contact as
-    // a `Dribble`; under a jockey (duels.rs:194-199) it tells no `Duel` at
-    // all. A take-on without the duel is not a duel won, so count only the
-    // dribbles whose actor also won a ground duel on the same tick.
-    let won_duels: HashSet<(Option<ActorId>, u64)> = events
+/// The take-ons that won a ground duel, keyed by actor and tick.
+///
+/// Wyscout's `take_ons_won` is an attacking ground duel won (eventId 1,
+/// subEventId 11, tags 503/504 + 703). The engine tells the won contact as
+/// a `Dribble`; under a jockey (duels.rs:194-199) it tells no `Duel` at
+/// all. A take-on without the duel is not a duel won, so only the
+/// dribbles whose actor also won a ground duel on the same tick count.
+fn won_duels(events: &[MatchEvent]) -> HashSet<(Option<ActorId>, u64)> {
+    events
         .iter()
         .filter(|e| e.half != Half::Shootout)
         .filter(|e| e.event_type == EventType::Duel && !flag(e, "aerial"))
@@ -176,104 +176,152 @@ pub fn count(events: &[MatchEvent]) -> MatchCounts {
                     }
         })
         .map(|e| (e.actor, e.created_at.raw()))
-        .collect();
+        .collect()
+}
+
+/// The counts of one match's events (the goals come from the score).
+#[must_use]
+pub fn count(events: &[MatchEvent]) -> MatchCounts {
+    let won = won_duels(events);
     let mut c = MatchCounts::default();
+    let mut on_its_way = false;
+    for e in events {
+        count_one(&mut c, e, &won, &mut on_its_way);
+    }
+    c
+}
+
+/// The counts attributable to each actor, with [`count`]'s rules.
+///
+/// The same match-wide state applies: a block by another player still takes
+/// the shot off target, and a match boundary (no actor) belongs to nobody.
+/// The only extra rule is goals: `count` takes them from the score, while
+/// here the `Goal` event tells who scored (one event per score goal, DD-92).
+/// Own goals stay own goals, so a player's goals are his, not his team's.
+/// Shoot-out kicks are not the match's statistics (Law 10, T14).
+#[must_use]
+pub fn count_by_actor(events: &[MatchEvent]) -> BTreeMap<ActorId, MatchCounts> {
+    let won = won_duels(events);
+    let mut total = MatchCounts::default();
+    let mut per_actor: BTreeMap<ActorId, MatchCounts> = BTreeMap::new();
+    let mut on_its_way = false;
+    for e in events {
+        let before: Vec<(Metric, f64)> = Metric::ALL.iter().map(|&m| (m, total.get(m))).collect();
+        count_one(&mut total, e, &won, &mut on_its_way);
+        if let Some(actor) = e.actor {
+            let c = per_actor.entry(actor).or_default();
+            if e.event_type == EventType::Goal && e.half != Half::Shootout && !flag(e, "own_goal") {
+                c.add(Metric::Goals, 1.0);
+            }
+            for (m, value) in before {
+                let change = total.get(m) - value;
+                if change != 0.0 {
+                    c.add(m, change);
+                }
+            }
+        }
+    }
+    per_actor
+}
+
+fn count_one(
+    c: &mut MatchCounts,
+    e: &MatchEvent,
+    won_duels: &HashSet<(Option<ActorId>, u64)>,
+    on_its_way: &mut bool,
+) {
+    // Law 10: the shoot-out decides the winner after the whistle. Its
+    // kicks are not shots, saves or goals of the match (T14).
+    if e.half == Half::Shootout {
+        return;
+    }
     // The last shot, while it is still on its way on target: a shot an
     // outfield player blocks is off target, as Wyscout and StatsBomb count
     // it (2026-11-16; before, a blocked shot aimed inside the goal counted
     // on target).
-    let mut on_its_way = false;
-    for e in events {
-        // Law 10: the shoot-out decides the winner after the whistle. Its
-        // kicks are not shots, saves or goals of the match (T14).
-        if e.half == Half::Shootout {
-            continue;
-        }
-        if e.event_type == EventType::Block && e.fields.get("pass").is_none() && on_its_way {
-            c.add(Metric::ShotsOnTarget, -1.0);
-            on_its_way = false;
-        }
-        match e.event_type {
-            EventType::Shot => {
-                c.add(Metric::Shots, 1.0);
-                on_its_way = flag(e, "on_target");
-                if on_its_way {
-                    c.add(Metric::ShotsOnTarget, 1.0);
-                }
-            }
-            EventType::Penalty => c.add(Metric::Penalties, 1.0),
-            EventType::Pass => {
-                c.add(Metric::Passes, 1.0);
-                if flag(e, "complete") {
-                    c.add(Metric::PassesAccurate, 1.0);
-                }
-                // A cross is a pass with its qualifier (ADR-072): before,
-                // the dead `EventType::Cross` was counted, always 0.
-                if flag(e, "cross") {
-                    c.add(Metric::Crosses, 1.0);
-                }
-            }
-            EventType::Duel => {
-                if flag(e, "aerial") {
-                    c.add(Metric::AerialDuels, 1.0);
-                } else {
-                    c.add(Metric::GroundDuels, 1.0);
-                }
-            }
-            // DD-118: shielding the ball with the body under a press is an
-            // offensive duel, not a Wyscout `Dribble`. Only the take-on
-            // attempt that wins the contact counts.
-            EventType::Dribble
-                if won_duels.contains(&(e.actor, e.created_at.raw()))
-                    && text(e, "kind") != Some("protection") =>
-            {
-                c.add(Metric::TakeOnsWon, 1.0);
-            }
-            EventType::Foul => c.add(Metric::Fouls, 1.0),
-            EventType::Card => {
-                if text(e, "color") == Some("red") {
-                    c.add(Metric::RedCards, 1.0);
-                } else {
-                    c.add(Metric::YellowCards, 1.0);
-                }
-            }
-            EventType::Corner => c.add(Metric::Corners, 1.0),
-            EventType::ThrowIn => c.add(Metric::ThrowIns, 1.0),
-            EventType::GoalKick => c.add(Metric::GoalKicks, 1.0),
-            EventType::FreeKick => {
-                c.add(Metric::FreeKicks, 1.0);
-                if text(e, "reason") == Some("offside") {
-                    c.add(Metric::Offsides, 1.0);
-                }
-            }
-            EventType::Clearance => c.add(Metric::Clearances, 1.0),
-            // A pass an opponent takes is told as his `Interception` only:
-            // it was a pass, and it failed (2026-11-16; before, the passes
-            // and their accuracy left out every intercepted pass).
-            EventType::Interception => {
-                c.add(Metric::Interceptions, 1.0);
-                // A cut-out restart kick is still one event in the report:
-                // the engine does not tell it twice, so do not count it twice.
-                if !flag(e, "restart") {
-                    c.add(Metric::Passes, 1.0);
-                }
-            }
-            // A keeper who claims a cross has not saved a shot: counting him
-            // made saves outnumber shots on target (DD-46).
-            EventType::Save if !flag(e, "claim") => c.add(Metric::Saves, 1.0),
-            EventType::Goal => {
-                if flag(e, "own_goal") {
-                    c.add(Metric::OwnGoals, 1.0);
-                }
-            }
-            EventType::HalfTime => c.add(Metric::StoppageFirstHalf, (minutes(e) - 45.0).max(0.0)),
-            EventType::FullTime if e.half == Half::Second => {
-                c.add(Metric::StoppageSecondHalf, (minutes(e) - 45.0).max(0.0));
-            }
-            _ => {}
-        }
+    if e.event_type == EventType::Block && e.fields.get("pass").is_none() && *on_its_way {
+        c.add(Metric::ShotsOnTarget, -1.0);
+        *on_its_way = false;
     }
-    c
+    match e.event_type {
+        EventType::Shot => {
+            c.add(Metric::Shots, 1.0);
+            *on_its_way = flag(e, "on_target");
+            if *on_its_way {
+                c.add(Metric::ShotsOnTarget, 1.0);
+            }
+        }
+        EventType::Penalty => c.add(Metric::Penalties, 1.0),
+        EventType::Pass => {
+            c.add(Metric::Passes, 1.0);
+            if flag(e, "complete") {
+                c.add(Metric::PassesAccurate, 1.0);
+            }
+            // A cross is a pass with its qualifier (ADR-072): before,
+            // the dead `EventType::Cross` was counted, always 0.
+            if flag(e, "cross") {
+                c.add(Metric::Crosses, 1.0);
+            }
+        }
+        EventType::Duel => {
+            if flag(e, "aerial") {
+                c.add(Metric::AerialDuels, 1.0);
+            } else {
+                c.add(Metric::GroundDuels, 1.0);
+            }
+        }
+        // DD-118: shielding the ball with the body under a press is an
+        // offensive duel, not a Wyscout `Dribble`. Only the take-on
+        // attempt that wins the contact counts.
+        EventType::Dribble
+            if won_duels.contains(&(e.actor, e.created_at.raw()))
+                && text(e, "kind") != Some("protection") =>
+        {
+            c.add(Metric::TakeOnsWon, 1.0);
+        }
+        EventType::Foul => c.add(Metric::Fouls, 1.0),
+        EventType::Card => {
+            if text(e, "color") == Some("red") {
+                c.add(Metric::RedCards, 1.0);
+            } else {
+                c.add(Metric::YellowCards, 1.0);
+            }
+        }
+        EventType::Corner => c.add(Metric::Corners, 1.0),
+        EventType::ThrowIn => c.add(Metric::ThrowIns, 1.0),
+        EventType::GoalKick => c.add(Metric::GoalKicks, 1.0),
+        EventType::FreeKick => {
+            c.add(Metric::FreeKicks, 1.0);
+            if text(e, "reason") == Some("offside") {
+                c.add(Metric::Offsides, 1.0);
+            }
+        }
+        EventType::Clearance => c.add(Metric::Clearances, 1.0),
+        // A pass an opponent takes is told as his `Interception` only:
+        // it was a pass, and it failed (2026-11-16; before, the passes
+        // and their accuracy left out every intercepted pass).
+        EventType::Interception => {
+            c.add(Metric::Interceptions, 1.0);
+            // A cut-out restart kick is still one event in the report:
+            // the engine does not tell it twice, so do not count it twice.
+            if !flag(e, "restart") {
+                c.add(Metric::Passes, 1.0);
+            }
+        }
+        // A keeper who claims a cross has not saved a shot: counting him
+        // made saves outnumber shots on target (DD-46).
+        EventType::Save if !flag(e, "claim") => c.add(Metric::Saves, 1.0),
+        EventType::Goal => {
+            if flag(e, "own_goal") {
+                c.add(Metric::OwnGoals, 1.0);
+            }
+        }
+        EventType::HalfTime => c.add(Metric::StoppageFirstHalf, (minutes(e) - 45.0).max(0.0)),
+        EventType::FullTime if e.half == Half::Second => {
+            c.add(Metric::StoppageSecondHalf, (minutes(e) - 45.0).max(0.0));
+        }
+        _ => {}
+    }
 }
 
 #[cfg(test)]
@@ -564,5 +612,48 @@ mod tests {
                 counted.get(m)
             );
         }
+    }
+
+    /// Per-player counts partition the event counts: every change a rule
+    /// makes belongs to the actor who caused it, except the two whistle
+    /// minutes, which belong to nobody (ADR-116's actor filter). Goals are
+    /// a score, not an event count; `the_scorers_explain_the_score` covers them.
+    #[test]
+    fn the_actors_explain_the_match_counts() {
+        let ev = &*SEED42;
+        let by = count_by_actor(ev);
+        let total = count(ev);
+        assert!(!by.is_empty());
+        for m in Metric::ALL {
+            if matches!(
+                m,
+                Metric::Goals | Metric::StoppageFirstHalf | Metric::StoppageSecondHalf
+            ) {
+                continue;
+            }
+            let sum: f64 = by.values().map(|c| c.get(m)).sum();
+            assert!((sum - total.get(m)).abs() < 1e-9, "{}", m.key());
+        }
+        for c in by.values() {
+            assert!(c.get(Metric::StoppageFirstHalf).abs() < 1e-9);
+            assert!(c.get(Metric::StoppageSecondHalf).abs() < 1e-9);
+        }
+    }
+
+    #[test]
+    fn the_scorers_explain_the_score() {
+        let ev = &*SEED42;
+        let by = count_by_actor(ev);
+        let scored: f64 = by
+            .values()
+            .map(|c| c.get(Metric::Goals) + c.get(Metric::OwnGoals))
+            .sum();
+        let goals = ev
+            .iter()
+            .filter(|e| e.event_type == EventType::Goal)
+            .count();
+        #[allow(clippy::cast_precision_loss)]
+        let expected = goals as f64;
+        assert!((scored - expected).abs() < 1e-9);
     }
 }

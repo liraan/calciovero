@@ -6,11 +6,13 @@
 //! ds-reference compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..71
 //! ds-reference bundle --manifest L0-match/reference/bundle.json --out bundle.json
 //! ds-reference scene --seeds 43..43
+//! ds-reference sql --db archive.sqlite --save played-match.json --save another.json
 //! ```
 
+use std::path::Path;
 use std::process::ExitCode;
 
-use ds_reference::{Metric, Summary, bundle, engine, round3, summarise, wyscout};
+use ds_reference::{Metric, Summary, bundle, engine, round3, sql, summarise, wyscout};
 
 const HELP: &str = "\
 ds-reference — real football beside the engine
@@ -32,6 +34,11 @@ USAGE:
         matches look like: teleports, the free ball, the keeper's mates in
         his area, the half the ball is in, the passes' direction, the
         forwards ahead of the ball, the ball behind its carrier.
+    ds-reference sql --db <PATH> --save <PATH> [--save <PATH> ...]
+        Build a SQLite archive from finished matches (MatchSave JSON): per
+        match and per player counts, both rebuilt from the archived events
+        and labelled with the ADR-116 source contract. The seed stays
+        provenance. Refuses to overwrite an existing file.
     ds-reference --help
 ";
 
@@ -52,6 +59,14 @@ fn value<'a>(args: &'a [String], key: &str) -> Option<&'a str> {
         .map(String::as_str)
 }
 
+fn values<'a>(args: &'a [String], key: &str) -> Vec<&'a str> {
+    args.iter()
+        .enumerate()
+        .filter_map(|(i, a)| (a == key).then_some(args.get(i + 1)).flatten())
+        .map(String::as_str)
+        .collect()
+}
+
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
@@ -59,11 +74,34 @@ fn run() -> Result<(), String> {
         Some("bundle") => run_bundle(&args),
         Some("compare") => run_compare(&args),
         Some("scene") => run_scene(&args),
+        Some("sql") => run_sql(&args),
         _ => {
             print!("{HELP}");
             Ok(())
         }
     }
+}
+
+fn run_sql(args: &[String]) -> Result<(), String> {
+    let path = value(args, "--db").ok_or("--db is required")?;
+    if Path::new(path).exists() {
+        return Err(format!("{path}: exists; refusing to overwrite"));
+    }
+    let save_paths = values(args, "--save");
+    if save_paths.is_empty() {
+        return Err("--save is required (a finished MatchSave JSON)".into());
+    }
+    let mut saves = Vec::new();
+    for save_path in save_paths {
+        let bytes = std::fs::read(save_path).map_err(|e| format!("{save_path}: {e}"))?;
+        let save =
+            ds_match::MatchSave::from_bytes(&bytes).map_err(|e| format!("{save_path}: {e}"))?;
+        saves.push((save, save_path.to_owned()));
+    }
+    let mut conn = rusqlite::Connection::open(path).map_err(|e| format!("{path}: {e}"))?;
+    let written = sql::build(&mut conn, &saves)?;
+    println!("{path}: {written} played matches archived");
+    Ok(())
 }
 
 fn run_scene(args: &[String]) -> Result<(), String> {

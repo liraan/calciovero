@@ -22,6 +22,10 @@ ds-match.workspace = true
 ds-fixtures.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+rusqlite.workspace = true
+
+[dev-dependencies]
+ds-model.workspace = true
 
 [lints]
 workspace = true

@@ -46,3 +46,16 @@ builder refuses a source that is not from real matches, has no licence, or
 is a team aggregate: an aggregate is a cross-check, not a player's choice.
 A new format needs only a `measure()` module beside `wyscout.rs` and a CLI
 branch; the engine is untouched.
+
+## Archive played matches
+
+    ds-reference sql --db archive.sqlite --save played-match.json
+
+A `MatchSave` is the match as it was played, live tactical changes included;
+the seed is only provenance. The SQLite file is a derived projection, never
+read by the engine: `match_metric` holds the per-match counts and
+`player_metric` the per-player ones, both rebuilt from the stored events.
+The `source` table uses the ADR-116 fields (`partita_vera`, `granularity`,
+`actor_attributable`, `licence`) and declares the simulation as non-truth.
+Only metrics caused by an actor get a player row: the whistle minutes have
+no actor, and goals are attributed through the `Goal` event, not the score.
