@@ -120,6 +120,7 @@ impl MatchState {
                 tick,
                 (carrier, challenger),
                 down.max(duel.beaten_ticks),
+                "take_on",
             );
         } else {
             // Beaten, he needs time to recover before he can try again; a
@@ -221,7 +222,13 @@ impl MatchState {
             // too: the take-on won is an attacking duel won (DD-84), and a
             // Dribble without its Duel is not that event.
             self.emit_contact(ctx, tick, carrier, challenger, &outcome);
-            self.beaten_by_dribble(ctx, tick, (carrier, challenger), duel.beaten_ticks);
+            self.beaten_by_dribble(
+                ctx,
+                tick,
+                (carrier, challenger),
+                duel.beaten_ticks,
+                "protection",
+            );
         }
     }
 
@@ -235,6 +242,7 @@ impl MatchState {
         tick: u64,
         (carrier, challenger): (PlayerId, PlayerId),
         down: u64,
+        kind: &str,
     ) {
         self.challenges.insert(challenger, tick + down);
         self.spatial
@@ -244,7 +252,7 @@ impl MatchState {
             tick,
             Some(ActorId::Player(carrier)),
             EventType::Dribble,
-            serde_json::json!({ "won": challenger.slot() }),
+            serde_json::json!({ "won": challenger.slot(), "kind": kind }),
         );
     }
 
@@ -604,9 +612,9 @@ mod tests {
             assert!(s.spatial.set_position(first, (length / 2 - 200, y)));
             assert!(s.spatial.set_position(second, (length / 2 - 300, y + 100)));
             s.spatial.set_carrier(Some(carrier));
-            s.beaten_by_dribble(&mut ctx, 100, (carrier, first), 80);
+            s.beaten_by_dribble(&mut ctx, 100, (carrier, first), 80, "take_on");
             if two {
-                s.beaten_by_dribble(&mut ctx, 101, (carrier, second), 80);
+                s.beaten_by_dribble(&mut ctx, 101, (carrier, second), 80, "take_on");
             }
             chain
                 .events()

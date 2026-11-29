@@ -725,23 +725,35 @@ impl MatchState {
             return;
         };
         if let Some(taker) = self.call_restart(ctx, tick, restart, None) {
-            // Every time the ball leaves the pitch the restart is told
-            // (Laws 15-17): throw-in, goal kick, corner.
-            let kind = match restart.kind {
-                crate::rules::RestartKind::Corner => Some(EventType::Corner),
-                crate::rules::RestartKind::ThrowIn => Some(EventType::ThrowIn),
-                crate::rules::RestartKind::GoalKick => Some(EventType::GoalKick),
-                _ => None,
-            };
-            if let Some(kind) = kind {
-                self.emit_event(
-                    ctx,
-                    tick,
-                    Some(ActorId::Player(taker)),
-                    kind,
-                    serde_json::json!({ "x": restart.spot.0, "y": restart.spot.1 }),
-                );
-            }
+            self.tell_restart(ctx, tick, &restart, taker);
+        }
+    }
+
+    /// The restart is told at the whistle (L0.05 1.2, Laws 15-17), wherever
+    /// the rule awards it: a ball out of play, or one that cannot score
+    /// because the first kick was indirect or a throw. Before, the two goal
+    /// line paths in `ball.rs` applied the restart without telling it.
+    pub(crate) fn tell_restart(
+        &mut self,
+        ctx: &mut MatchContext<'_>,
+        tick: u64,
+        restart: &crate::rules::Restart,
+        taker: PlayerId,
+    ) {
+        let kind = match restart.kind {
+            crate::rules::RestartKind::Corner => Some(EventType::Corner),
+            crate::rules::RestartKind::ThrowIn => Some(EventType::ThrowIn),
+            crate::rules::RestartKind::GoalKick => Some(EventType::GoalKick),
+            _ => None,
+        };
+        if let Some(kind) = kind {
+            self.emit_event(
+                ctx,
+                tick,
+                Some(ActorId::Player(taker)),
+                kind,
+                serde_json::json!({ "x": restart.spot.0, "y": restart.spot.1 }),
+            );
         }
     }
 }

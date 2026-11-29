@@ -18,12 +18,12 @@ use ds_stats::{EventType, Half};
 /// A level and a decisive friendly of the range under SIM 236, found once
 /// with `ds_fixtures::first_seed`. Asserted below, so a change in the engine
 /// fails here instead of silently scanning again.
-const LEVEL_AT_90_SEED: u64 = 43;
+const LEVEL_AT_90_SEED: u64 = 50;
 const DECIDED_AT_90_SEED: u64 = 42;
 
 /// A SIM 236 shoot-out whose kicks are all shots (Law 10/14), found on real
 /// matches: the golden's first shoot-out seed is the same as its cup seed.
-const SHOOTOUT_KICKS_SEED: u64 = 99;
+const SHOOTOUT_KICKS_SEED: u64 = 50;
 
 /// The same fixture, as a cup tie: extra time is asked for.
 fn cup(seed: u64) -> Match {
@@ -62,12 +62,13 @@ const fn level(r: &MatchResult) -> bool {
     r.score.home == r.score.away
 }
 
-/// The half of the `FullTime` event, if the match reached one.
+/// The half of the last `FullTime` event, if the match reached one. A cup
+/// tie tells the ninety-minute boundary and then the final one (T14-bis).
 fn full_time(r: &MatchResult) -> Option<Half> {
     r.events
         .events()
         .iter()
-        .find(|e| e.event_type == EventType::FullTime)
+        .rfind(|e| e.event_type == EventType::FullTime)
         .map(|e| e.half)
 }
 
@@ -87,6 +88,32 @@ fn a_cup_match_level_at_ninety_goes_to_extra_time() {
             .iter()
             .any(|e| e.half == Half::ExtraFirst && e.event_type == EventType::KickOff)
     );
+}
+
+/// T14-bis: the whistle at 90' is told even when extra time follows. The
+/// twin is the same seed as a friendly: one whistle, at the end of the
+/// second half. The cup tie has two: regular time and the final one.
+#[test]
+fn the_ninety_minute_whistle_is_told_before_extra_time() {
+    let seed = LEVEL_AT_90_SEED;
+    let friendly = friendly(seed);
+    let friendly_whistles: Vec<_> = friendly
+        .events
+        .events()
+        .iter()
+        .filter(|e| e.event_type == EventType::FullTime)
+        .map(|e| e.half)
+        .collect();
+    assert_eq!(friendly_whistles, vec![Half::Second]);
+    let cup = play_cup(seed);
+    let cup_whistles: Vec<_> = cup
+        .events
+        .events()
+        .iter()
+        .filter(|e| e.event_type == EventType::FullTime)
+        .map(|e| e.half)
+        .collect();
+    assert_eq!(cup_whistles, vec![Half::Second, Half::ExtraSecond]);
 }
 
 /// P1: a cup match with a winner at 90' ends there.

@@ -1219,6 +1219,22 @@ impl GroundTruth {
         ds_calculator::kick::KickBalance::pressure_nerves(composure)
     }
 
+    /// How much pressure disturbs `player`'s kick as another actor believes
+    /// (SIM 244): his composure known as far as `trust`, with the middling
+    /// one the engine uses when psychology is off. The same factor the
+    /// engine applies to the pass he strikes (DD-47), so the receiver
+    /// imagined in the lookahead spreads his pass by his own nerves.
+    pub(crate) fn believed_kicker_nerves(&mut self, player: PlayerId, trust: f64) -> f64 {
+        let composure = if self.psychology {
+            self.latents_for(player).psychological.composure
+        } else {
+            0.5
+        };
+        #[allow(clippy::cast_possible_truncation)] // a belief in [0, 1]
+        let believed = crate::actor::believed_of_mate(trust, composure) as f32;
+        ds_calculator::kick::KickBalance::pressure_nerves(believed)
+    }
+
     /// Fatigue's declared parameters (`balance/fatigue.json`).
     #[must_use]
     pub const fn fatigue_balance(&self) -> ds_calculator::fatigue::FatigueBalance {

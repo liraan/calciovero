@@ -1509,6 +1509,121 @@ mod tests {
         );
     }
 
+    /// DD-111: the second man's *choice*, through `decide_off_ball`, not just
+    /// the helper. The rival is by the ball while a high ball comes down far
+    /// away; moving only that rival to the drop point makes the same man hold
+    /// his place. With the rival measured at the ball (before SIM 235) both
+    /// scenes gave `Hold`.
+    #[test]
+    fn a_second_man_goes_where_the_rival_is_far_from_the_drop_point() {
+        use crate::context::{MatchConfig, MatchContext};
+        use crate::plugins::key;
+        use crate::state::{MatchState, Pending, Possession};
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let mut probe = GroundTruth::for_match(42, &m);
+        // The second reader needs game reading above the middle: rank 0 goes
+        // whatever the race says, so rank 1 is the one this DD is about.
+        let ids: Vec<_> = m.away.players.iter().skip(1).map(|p| p.id).collect();
+        let me = ids
+            .iter()
+            .copied()
+            .find(|id| {
+                probe
+                    .characteristic(*id, "game_reading")
+                    .is_some_and(|v| v > 0.5)
+            })
+            .expect("a man who reads the second ball");
+        let mate = ids.iter().copied().find(|id| *id != me).expect("a mate");
+        let receiver = ids
+            .iter()
+            .copied()
+            .find(|id| *id != me && *id != mate)
+            .expect("the receiver");
+        let rival = m.home.players[6].id;
+        let tick = 10_000;
+        // A low, rising strike: the ball is far from where it comes down.
+        let mut initial = MatchState::new(&m);
+        initial.spatial.set_carrier(None);
+        initial
+            .spatial
+            .set_ball_in_flight((3000, 3400, 200), (150, 0, 80));
+        let drop = initial.spatial.drop_point(180).expect("a high ball");
+        assert!(
+            drop.0 > 4500,
+            "the drop point is far from the ball: {drop:?}"
+        );
+        let scene = |rival_x: i32| {
+            let mut hidden = GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            s.possession = Possession::Away;
+            s.spatial.set_carrier(None);
+            s.spatial
+                .set_ball_in_flight((3000, 3400, 200), (150, 0, 80));
+            let me_at = (drop.0 + 1800, drop.1);
+            let mate_at = (drop.0 + 900, drop.1);
+            let rival_at = (rival_x, drop.1);
+            s.spatial.set_position(me, me_at);
+            s.spatial.set_position(mate, mate_at);
+            s.spatial.set_position(receiver, (drop.0 + 3000, drop.1));
+            s.spatial.set_position(rival, rival_at);
+            s.pending = Some(Pending {
+                launched: tick,
+                shot: None,
+                interceptor: None,
+                passer: None,
+                receiver: Some(receiver),
+                closest_cm: None,
+                through: false,
+                cross: false,
+                foot: None,
+                restart: false,
+                throw_in: false,
+                indirect: false,
+            });
+            // He has seen the nearer mate and the rival where they stand;
+            // the receiver is out of his cone. All twenty-two still decide
+            // from the same ADR-062 memory the match plugin fills.
+            s.perception.memory.see(&[
+                (key(me), me_at, 270),
+                (key(mate), mate_at, 0),
+                (key(rival), rival_at, 0),
+            ]);
+            // He has just met these mates: the baseline trust would make him
+            // yield the ball, and the race in this twin would not be read.
+            for p in &m.away.players {
+                if p.id != me {
+                    s.intesa.insert((me, p.id), 0.0);
+                }
+            }
+            assert_eq!(s.perceived(me, rival), Some(rival_at));
+            s.decide_off_ball(tick, &mut ctx);
+            // A second man's phrase is available a tick after he first reads
+            // it (ADR-099 Form B).
+            s.decide_off_ball(tick + 1, &mut ctx);
+            s.spatial.act(me)
+        };
+        let by_ball = scene(3100); // by the ball, over 2000 cm from the drop
+        let by_drop = scene(drop.0 + 400); // by the drop point, far from the ball
+        assert_eq!(
+            by_ball,
+            Some(OffBallAct::GoToBall),
+            "the rival is near the ball, not where it comes down: {drop:?}"
+        );
+        assert_eq!(
+            by_drop,
+            Some(OffBallAct::Hold),
+            "the rival is at the drop point: {drop:?}"
+        );
+    }
+
     /// SIM 169: the same player, the same latency still running, the same
     /// abilities. He was going to a loose ball; an opponent takes it. If
     /// that opponent is within his reach he reads the new scene at once;

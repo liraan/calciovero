@@ -173,19 +173,13 @@ impl Actor {
         scene.reception.ball_reach.extend(reaches);
         let reading = scene.reception.reading;
         let trust = |id: &PlayerId| {
-            scene
-                .reception
-                .intesa
-                .get(id)
-                .copied()
-                .unwrap_or(0.0)
-                .clamp(0.0, 1.0)
-                * reading
+            let t = scene.reception.intesa.get(id).copied().unwrap_or(0.0);
+            t.clamp(0.0, 1.0) * reading
         };
-        // The pass to a mate is worth the next pass that mate would have
-        // (OI-116): believed with his technique, not this passer's own.
-        for (id, miss) in believed_pass_misses(hidden, &scene) {
+        // His next pass is believed with his technique and composure (SIM 244).
+        for (id, miss, nerves) in believed_mate_kicks(hidden, &scene) {
             scene.reception.pass_miss_by_mate.insert(id, miss);
+            scene.reception.pass_nerves_by_mate.insert(id, nerves);
         }
         for id in &scene.teammates {
             let touch = believed_of_mate(trust(id), hidden.latents_for(*id).technical.first_touch);
@@ -298,14 +292,15 @@ fn own_throw_miss(hidden: &mut GroundTruth, player: PlayerId) -> f64 {
     hidden.kick_balance().miss_reckoned(hands, 1.0, reading)
 }
 
-/// What the actor believes of each mate's pass's miss, radians (OI-116,
-/// SIM 190): the mate is another man. A mate he knows and a good reader of
-/// the game show him nearly the kick he makes; a stranger, or a poor
-/// reader, an average man. The same trust that grades his touch and reach.
-fn believed_pass_misses(
+/// What the actor believes of each mate's next kick (OI-116, SIM 190,
+/// SIM 244): his miss in radians and how much pressure disturbs him. The
+/// mate is another man. A mate he knows and a good reader of the game show
+/// him nearly the kick he makes; a stranger, or a poor reader, an average
+/// man. The same trust that grades his touch and reach.
+fn believed_mate_kicks(
     hidden: &mut GroundTruth,
     scene: &crate::read::PerceivedScene,
-) -> Vec<(PlayerId, f64)> {
+) -> Vec<(PlayerId, f64, f64)> {
     let k = hidden.kick_balance();
     let reading = scene.reception.reading;
     scene
@@ -329,6 +324,7 @@ fn believed_pass_misses(
                     believed(l.left_foot.max(l.right_foot)),
                     reading,
                 ),
+                hidden.believed_kicker_nerves(*id, trust),
             )
         })
         .collect()

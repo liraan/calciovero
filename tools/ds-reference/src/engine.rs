@@ -107,7 +107,13 @@ pub fn count(events: &[MatchEvent]) -> MatchCounts {
                     c.add(Metric::GroundDuels, 1.0);
                 }
             }
-            EventType::Dribble if won_duels.contains(&(e.actor, e.created_at.raw())) => {
+            // DD-118: shielding the ball with the body under a press is an
+            // offensive duel, not a Wyscout `Dribble`. Only the take-on
+            // attempt that wins the contact counts.
+            EventType::Dribble
+                if won_duels.contains(&(e.actor, e.created_at.raw()))
+                    && text(e, "kind") != Some("protection") =>
+            {
                 c.add(Metric::TakeOnsWon, 1.0);
             }
             EventType::Foul => c.add(Metric::Fouls, 1.0),
@@ -304,6 +310,37 @@ mod tests {
         let expected = (on - blocked_on) as f64;
         assert!(count(ev).get(Metric::ShotsOnTarget) <= expected + 1e-9);
         assert!(count(ev).get(Metric::ShotsOnTarget) >= 0.0);
+    }
+
+    /// DD-118: shielding the ball with the body under a press is an
+    /// offensive duel (Wyscout) but not a take-on. Twin: the same won
+    /// dribble, told once as a take-on and once as protection.
+    #[test]
+    fn a_protected_ball_is_not_a_take_on_won() {
+        let ev = &*SEED42;
+        let mut dribble = ev
+            .iter()
+            .find(|e| e.event_type == EventType::Dribble)
+            .expect("seed 42 has a dribble")
+            .clone();
+        let mut duel = dribble.clone();
+        duel.event_type = EventType::Duel;
+        duel.fields = serde_json::json!({ "winner_slot": dribble.actor.and_then(|a| match a {
+            ds_core::ids::ActorId::Player(p) => Some(p.slot()),
+            ds_core::ids::ActorId::Referee(_) => None,
+        }) });
+        let baseline = count(ev);
+        let mut take_on = ev.clone();
+        dribble.fields = serde_json::json!({ "kind": "take_on" });
+        take_on.extend([duel.clone(), dribble.clone()]);
+        assert!(count(&take_on).get(Metric::TakeOnsWon) > baseline.get(Metric::TakeOnsWon));
+        let mut protection = ev.clone();
+        dribble.fields = serde_json::json!({ "kind": "protection" });
+        protection.extend([duel, dribble]);
+        assert!(
+            (count(&protection).get(Metric::TakeOnsWon) - baseline.get(Metric::TakeOnsWon)).abs()
+                < 1e-12
+        );
     }
 
     /// The shoot-out decides the winner after the whistle: its kicks are

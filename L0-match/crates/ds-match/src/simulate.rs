@@ -161,6 +161,13 @@ fn run(ctx: &mut MatchContext<'_>, rec: &mut Recorder<'_>) -> MatchResult {
     // each with its stoppage; the coin before them (`Match.tosses`). The
     // same boundaries as the halves, told with the period they belong to.
     let extra = crate::rules::extra_time(&ctx.match_.rules, state.score_is_level());
+    if !extra.is_empty() {
+        // T14-bis: the ninety-minute boundary is still told when the
+        // competition goes on; `ds-reference` reads the added time of the
+        // second half from this whistle, not from the last event of extra
+        // time. The match continues, so this is not the final `FullTime`.
+        state.emit_boundary(ctx, tick_after_second, EventType::FullTime);
+    }
     let mut end = tick_after_second;
     for (i, half) in extra.iter().copied().enumerate() {
         state.begin_half(half, end);

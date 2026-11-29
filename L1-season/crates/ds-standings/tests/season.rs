@@ -97,7 +97,7 @@ fn season_full(
 
 /// The fingerprint of the small season at `SEASON_VERSION` 9 and
 /// `SIM_VERSION` 231; regenerate on a bump of either.
-const SMALL_GOLDEN: &str = "db7cbb7f7ac189b0c4ff23314022fe5268989510493a695544c4e47bdb425be0";
+const SMALL_GOLDEN: &str = "68b9e168d611a9da4968590bec88f19a138b98246817ae5bc1bc0bb194a498b7";
 
 #[test]
 fn a_small_league_is_played_whole_by_the_engine() {

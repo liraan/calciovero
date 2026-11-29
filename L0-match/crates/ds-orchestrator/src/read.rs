@@ -165,6 +165,10 @@ pub struct ReceptionReckoning {
     /// The receiver of a pass he imagines is another man, whose next kick
     /// is read with this belief, not with the passer's own foot.
     pub pass_miss_by_mate: BTreeMap<PlayerId, f64>,
+    /// How much pressure disturbs each mate's kick as the passer believes
+    /// (DD-47): the imagined receiver is another man, whose pass spreads
+    /// under pressure by *his* composure, not by the passer's.
+    pub pass_nerves_by_mate: BTreeMap<PlayerId, f64>,
     /// The control radius a reach is read from, cm (`reception.json`).
     pub control_radius_cm: f64,
     /// How far from his feet he believes each teammate reaches a ball
@@ -843,6 +847,9 @@ fn sure(players: &[ds_calculator::thought::Imagined], f: &ds_calculator::thought
 /// shot into zero as soon as any opponent can reach the line. A mate
 /// arriving first opens the line, an opponent closes it, by the same
 /// margin the passer's own forecast uses everywhere else (ADR-052).
+/// DD-109: when no mate reaches the line the other side of that race is
+/// empty and the margin is infinite; the ball itself is then the racer,
+/// read by the same arrival comparison the forecast makes.
 fn shot_clear(
     pos: (i32, i32),
     goal: (i32, i32),
@@ -850,17 +857,37 @@ fn shot_clear(
     power: f64,
 ) -> f64 {
     let m = mind();
+    let speed = m.kick.speed(power, 0.5);
     let forecast = ds_calculator::thought::who_first(
         pos,
         goal,
-        (m.kick.speed(power, 0.5), 1.0),
+        (speed, 1.0),
         contenders,
         m.thought.forecast_step_cm,
     );
     match forecast.first {
         None => 1.0,
         Some(i) if contenders[i].mate => m.thought.confidence(forecast.margin),
-        Some(_) => m.thought.confidence(-forecast.margin),
+        Some(_) if forecast.margin.is_finite() => m.thought.confidence(-forecast.margin),
+        Some(i) => {
+            // No mate on the line: measure the man against the ball at his
+            // own point on it, the same reaction + run / pace the forecast
+            // compares with the ball's time there. Standing on the line
+            // costs him nothing; a man who has to run across it loses time.
+            let p = &contenders[i];
+            let dx = f64::from(goal.0 - pos.0);
+            let dy = f64::from(goal.1 - pos.1);
+            let along = f64::mul_add(
+                f64::from(p.at.1 - pos.1),
+                dy,
+                f64::from(p.at.0 - pos.0) * dx,
+            );
+            let at = (along / f64::mul_add(dy, dy, dx * dx).max(1.0)).clamp(0.0, 1.0);
+            let run = point_to_segment_distance_cm(pos, goal, p.at);
+            let ball = at * dmath::hypot(dx, dy) / speed;
+            m.thought
+                .confidence(p.reaction + run / p.speed.max(1.0) - ball)
+        }
     }
 }
 
@@ -1520,9 +1547,13 @@ fn receiver_best_pass(
     later.shift = None;
     // The mate with the ball is another actor: his next pass is read with
     // what this passer believes of that man's kick (SIM 190), not with the
-    // passer's own miss. Without that reading, keep the old one.
+    // passer's own miss. His composure is his too (SIM 244): under pressure
+    // the imagined pass spreads by his nerves, not by the passer's.
     if let Some(miss) = scene.reception.pass_miss_by_mate.get(&id) {
         later.reception.pass_miss_rad = *miss;
+    }
+    if let Some(nerves) = scene.reception.pass_nerves_by_mate.get(&id) {
+        later.own_nerves = *nerves;
     }
     later.runs.remove(&id);
     later.run_pace.remove(&id);
@@ -2255,6 +2286,50 @@ mod shot_perception_tests {
         );
     }
 
+    /// Twin test (LUNA, DD-47, SIM 244): the mate with the ball is another
+    /// man, so his next kick spreads under pressure by *his* composure, not
+    /// by the passer's. Same scene, same technique, same opponents; only
+    /// the passer's nerves and then the mate's believed nerves change. The
+    /// pass is short (no loft) and its receiver has no reach, so the only
+    /// candidate is a ground pass whose drift under pressure is cut by the
+    /// receiver's control radius; before, changing the mate's composure did
+    /// nothing and the passer's composure moved his imagined kick.
+    #[test]
+    fn the_receiver_is_imagined_with_his_own_nerves_not_the_passer_nerves() {
+        let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+        let passer = PlayerId::new(1, 0);
+        let mate = PlayerId::new(7, 0);
+        let rival = PlayerId::new(100, 0);
+        let at = (8300, 3400);
+        let mut s = scene_with(None);
+        s.positions.insert(passer, (9000, 3400));
+        s.positions.insert(mate, at);
+        // On the imagined kicker: the pass he is about to play is under
+        // pressure, the only case where composure changes his spread.
+        s.positions.insert(rival, (8420, 3400));
+        s.teammates = vec![passer, mate];
+        s.opponents = vec![rival];
+        // A bad touch makes the drift wide enough that the receiver's reach
+        // — here none — can miss it; only the pressured part then moves.
+        s.reception.pass_miss_by_mate.insert(mate, 0.5);
+        s.reception.ball_reach.insert(passer, 0.0);
+        s.reception.pass_nerves_by_mate.insert(mate, 2.0);
+        s.own_nerves = 0.0;
+        let calm_passer = receiver_best_pass(&s, mate, at, 0.5, &balance);
+        s.own_nerves = 2.0;
+        let nervous_passer = receiver_best_pass(&s, mate, at, 0.5, &balance);
+        assert_eq!(
+            calm_passer, nervous_passer,
+            "the passer's composure is not the mate's composure"
+        );
+        s.reception.pass_nerves_by_mate.insert(mate, 0.0);
+        let calm_mate = receiver_best_pass(&s, mate, at, 0.5, &balance);
+        assert!(
+            calm_mate > calm_passer,
+            "a mate believed calm has a better next pass: {calm_mate} vs {calm_passer}"
+        );
+    }
+
     /// P1 (`SIM_VERSION` 110): a lofted pass back towards his own goal,
     /// missed where it comes down, runs on into the net, and he sees it; one
     /// played away from his goal is lost where it comes down.
@@ -2847,6 +2922,32 @@ mod shot_perception_tests {
         assert!(
             open > closed,
             "the same spot: mate {open} must open more than opponent {closed}"
+        );
+    }
+
+    /// Twin test (LUNA, DD-109): same shooter, goal, power and imagined
+    /// defender; only his distance from the line changes. Both men can reach
+    /// the line, but the one standing on it cuts the shot down more than the
+    /// one who has to run to it. A reachable man grades the line; he does not
+    /// turn the shot into zero, which is not a gate of perception (ADR-062)
+    /// but the shooter weighing how open his own line is.
+    #[test]
+    fn a_distant_blocker_grades_the_shot_not_vetoes_it() {
+        let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+        let contender = |y: i32| ds_calculator::thought::Imagined {
+            at: (10000, y),
+            speed: 65.0,
+            reaction: 3.0,
+            mate: false,
+        };
+        let pos = (9000, 3400);
+        let goal = (10500, 3400);
+        let on_the_line = shot_clear(pos, goal, &[contender(3400)], balance.power_placed);
+        let across_the_line = shot_clear(pos, goal, &[contender(3500)], balance.power_placed);
+        assert!(
+            on_the_line > 0.0 && across_the_line > on_the_line,
+            "the same shot: on the line {on_the_line}, 1 m away {across_the_line}; \
+             a reachable man grades the line, he does not zero the shot"
         );
     }
 

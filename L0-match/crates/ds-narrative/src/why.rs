@@ -158,7 +158,7 @@ fn how_it_went_in(m: &Match, scorer: PlayerId, before: &[MatchEvent]) -> String 
         .iter()
         .rev()
         .take(6)
-        .find(|e| e.event_type == EventType::Shot)
+        .find(|e| e.event_type == EventType::Shot && player(e) == Some(scorer))
     else {
         return String::new();
     };
@@ -321,9 +321,13 @@ fn in_between(m: &Match, between: &[MatchEvent]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::clock;
-    use ds_core::ids::{EventId, MatchId, PlayerId};
+    use super::{clock, how_it_went_in};
+    use ds_core::ids::{ActorId, EventId, MatchId, PlayerId, RefereeId, SquadId};
     use ds_core::time::GameInstant;
+    use ds_model::{
+        FormationId, Match, MatchRules, MatchSeed, PhysicalStateMinimal, Pitch, Player,
+        PsychologicalStateMinimal, Referee, RoleId, Squad,
+    };
     use ds_stats::{EventType, Half, MatchEvent};
 
     fn goal(minute: u8, half: Half) -> MatchEvent {
@@ -351,5 +355,69 @@ mod tests {
         assert_eq!(clock(&goal(47, Half::First)), "45+2'");
         assert_eq!(clock(&goal(44, Half::Second)), "89'");
         assert_eq!(clock(&goal(47, Half::Second)), "90+2'");
+    }
+
+    fn sides() -> Match {
+        let squad = |id: u32, base: u32| {
+            let players: Vec<Player> = (0..11)
+                .map(|i| {
+                    Player::try_new(
+                        PlayerId::new(base + i, 0),
+                        format!("Player{base}_{i}"),
+                        RoleId::new("midfielder").unwrap(),
+                        180,
+                        78,
+                        PhysicalStateMinimal::default(),
+                        PsychologicalStateMinimal::default(),
+                    )
+                    .unwrap()
+                })
+                .collect();
+            Squad::try_new(
+                SquadId::new(id, 0),
+                players,
+                vec![],
+                FormationId::new("4-4-2").unwrap(),
+            )
+            .unwrap()
+        };
+        Match::new(
+            MatchId::new(1, 0),
+            squad(1, 0),
+            squad(2, 100),
+            Pitch::default(),
+            Referee::new(RefereeId::new(1, 0)),
+            MatchSeed::from_raw(42),
+            MatchRules::default(),
+        )
+    }
+
+    fn shot(actor: PlayerId, x: i64) -> MatchEvent {
+        MatchEvent {
+            event_id: EventId::new(0, 0),
+            match_id: MatchId::new(1, 0),
+            actor: Some(ActorId::Player(actor)),
+            half: Half::First,
+            timestamp_minute: 10,
+            timestamp_second: 0,
+            minutes_played_cumulative: 10,
+            event_type: EventType::Shot,
+            fields: serde_json::json!({ "from": { "x": x, "y": 3400 } }),
+            created_at: GameInstant::from_raw(0),
+        }
+    }
+
+    /// Twin (vista = record, LUNA): the shot told is the one the scorer took,
+    /// not just the last shot before the goal. Before the fix a home side's
+    /// shot, closer in time, was told as the away scorer's — and its distance
+    /// was measured to the wrong goal.
+    #[test]
+    fn the_shot_that_went_in_is_the_scorers_not_the_last_one() {
+        let m = sides();
+        let scorer = PlayerId::new(100, 0);
+        let before = [shot(scorer, 1_000), shot(PlayerId::new(0, 0), 10_000)];
+        let text = how_it_went_in(&m, scorer, &before);
+        assert!(text.contains("from 10 m"), "{text}");
+        assert!(!text.contains("from 100 m"), "{text}");
     }
 }

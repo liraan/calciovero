@@ -234,7 +234,9 @@ impl MatchState {
             if let Some(restart) =
                 crate::rules::out_of_play((curr.0, y_at), side_of(last), (pitch_length, width))
             {
-                let _ = self.call_restart(ctx, tick, restart, None);
+                if let Some(taker) = self.call_restart(ctx, tick, restart, None) {
+                    self.tell_restart(ctx, tick, &restart, taker);
+                }
             }
             return;
         }
@@ -351,7 +353,9 @@ impl MatchState {
             {
                 self.pending = None;
                 self.spatial.set_carrier(None);
-                let _ = self.call_restart(ctx, tick, restart, None);
+                if let Some(taker) = self.call_restart(ctx, tick, restart, None) {
+                    self.tell_restart(ctx, tick, &restart, taker);
+                }
             }
             return;
         }
@@ -609,6 +613,91 @@ mod tests {
             restart(Possession::Away),
             Some(crate::rules::RestartKind::Corner),
             "the side holding the ball at the crossing cannot change the restart"
+        );
+    }
+
+    /// L0.05 1.2: the restart awarded at the whistle is told as one event.
+    /// Same shot, same crossing, only the indirect flag changes: the goal
+    /// restarts with a kick-off, the indirect kick with a goal kick (into the
+    /// other goal) or a corner (into his own) — and that restart is in the
+    /// record. Before, `check_shot_crossing` applied it silently, so the
+    /// count in `ds-reference` could never see it (A5-bis: the numbers
+    /// below are not chosen from a band, they are the facts of the scene).
+    #[test]
+    fn a_restart_from_an_indirect_kick_is_told_at_the_whistle() {
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let taker = m.home.players[3].id;
+        let home_keeper = m.home.players[0].id;
+        let away_keeper = m.away.players[0].id;
+        let centre = i32::from(m.pitch.width_m) * 100 / 2;
+        let length = i32::from(m.pitch.length_m) * 100;
+        let run = |indirect: bool, own: bool| {
+            let mut hidden = GroundTruth::new(42, m.id);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: crate::context::MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            // Both keepers are nowhere near the crossing, so neither saves it.
+            s.spatial.set_position(home_keeper, (0, 100));
+            s.spatial.set_position(away_keeper, (length, 100));
+            s.spatial.played_by(taker);
+            let (plane, curr, vx) = if own {
+                (0, -300, -200)
+            } else {
+                (length, length + 300, 200)
+            };
+            s.spatial.set_ball_in_flight((plane, centre, 0), (vx, 0, 0));
+            s.possession = Possession::Away;
+            s.pending = Some(Pending {
+                launched: 100,
+                shot: Some(crate::state::ShotPending {
+                    attacker: taker,
+                    struck: 100,
+                    from: (plane, centre, 0),
+                }),
+                interceptor: None,
+                passer: None,
+                receiver: None,
+                closest_cm: None,
+                through: false,
+                cross: false,
+                foot: None,
+                restart: true,
+                throw_in: false,
+                indirect,
+            });
+            s.check_shot_crossing(&mut ctx, 100, (plane, centre, 0), (curr, centre, 0));
+            let count = |kind| {
+                ctx.chain
+                    .events()
+                    .iter()
+                    .filter(|e| e.event_type == kind)
+                    .count()
+            };
+            (
+                s.restart_pass,
+                count(EventType::GoalKick),
+                count(EventType::Corner),
+            )
+        };
+        assert_eq!(
+            run(false, false),
+            (Some(crate::rules::RestartKind::KickOff), 0, 0),
+            "a real goal is a kick-off, not a restart from the goal line"
+        );
+        assert_eq!(
+            run(true, false),
+            (Some(crate::rules::RestartKind::GoalKick), 1, 0),
+            "the indirect kick into the other goal is a told goal kick"
+        );
+        assert_eq!(
+            run(true, true),
+            (Some(crate::rules::RestartKind::Corner), 0, 1),
+            "the indirect kick into his own goal is a told corner"
         );
     }
 

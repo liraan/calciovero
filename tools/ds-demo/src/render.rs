@@ -122,7 +122,18 @@ fn sanitize_output_path(path: &str) -> std::io::Result<std::path::PathBuf> {
             "output path escapes the current working directory",
         ));
     }
-    Ok(canon_parent.join(file_name))
+    let target = canon_parent.join(file_name);
+    // The parent is canonical, but the last component can still be a
+    // symlink pointing outside the working directory.
+    if let Ok(real) = std::fs::canonicalize(&target) {
+        if !real.starts_with(&cwd) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "output path escapes the current working directory",
+            ));
+        }
+    }
+    Ok(target)
 }
 pub fn write_html(
     result: &MatchResult,
@@ -217,6 +228,29 @@ mod tests {
     #[test]
     fn sanitize_accepts_relative() {
         assert!(sanitize_output_path("x.html").is_ok());
+    }
+
+    /// A canonical parent is not enough: the file name itself can be a
+    /// symlink that leads outside the working directory. Unix only: Windows
+    /// needs a privilege to create symlinks.
+    #[cfg(unix)]
+    #[test]
+    fn sanitize_rejects_a_file_symlink_out_of_the_cwd() {
+        use std::os::unix::fs::symlink;
+        let unique = format!("calcio-symlink-{}", std::process::id());
+        let inside = std::env::current_dir().expect("cwd").join(&unique);
+        let _ = std::fs::remove_dir_all(&inside);
+        std::fs::create_dir_all(&inside).expect("test dir");
+        let outside = std::env::temp_dir().join(format!("{unique}-outside.html"));
+        std::fs::write(&outside, "x").expect("outside file");
+        symlink(&outside, inside.join("out.html")).expect("symlink");
+        let got = sanitize_output_path(&format!("{unique}/out.html"));
+        let _ = std::fs::remove_dir_all(&inside);
+        let _ = std::fs::remove_file(&outside);
+        assert_eq!(
+            got.expect_err("the link escapes the cwd").kind(),
+            std::io::ErrorKind::PermissionDenied
+        );
     }
 
     #[test]

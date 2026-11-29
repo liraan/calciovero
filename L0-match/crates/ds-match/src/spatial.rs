@@ -2661,6 +2661,56 @@ mod tests {
         assert_eq!(asked.0, high - margin, "the asked midfielder moves up");
     }
 
+    /// DD-119 (Metrica, `block.json:16`): the same ball distance from the
+    /// touchline, mirrored, gives the mirrored place. The width read is the
+    /// one in possession and the slide uses `ball_side_shift_milli`; with the
+    /// ball across, the wide man's zone comes inside — the engine hands him
+    /// a zone, he still chooses his place (ADR-071).
+    #[test]
+    fn the_block_slide_mirrors_the_ball_side_without_pinning_the_wide_man() {
+        let s = make_state();
+        let width = s.pitch_cm.1;
+        let (left_back, right_back) = (PlayerId::new(1, 0), PlayerId::new(4, 0));
+        let ball_y = 200;
+        let y = |id: PlayerId, b: i32| s.block_target(id, (6_000, b), true, false).unwrap().1;
+        let near_left = y(left_back, ball_y);
+        let near_right = y(right_back, width - ball_y);
+        assert_eq!(
+            near_right,
+            width - near_left,
+            "mirrored near: {near_left} {near_right}"
+        );
+        let far_left = y(left_back, width - ball_y);
+        let far_right = y(right_back, ball_y);
+        assert_eq!(
+            far_right,
+            width - far_left,
+            "mirrored far: {far_left} {far_right}"
+        );
+        assert!(
+            far_left > near_left + 1000,
+            "the wide man is not pinned: {near_left} {far_left}"
+        );
+
+        let blk = crate::balance::BlockBalance::load();
+        let middle = width / 2;
+        let in_pos = y(left_back, middle);
+        let out_pos = s
+            .block_target(left_back, (6_000, middle), false, false)
+            .unwrap()
+            .1;
+        assert_eq!(
+            out_pos - in_pos,
+            (blk.width_in_possession_cm - blk.width_out_of_possession_cm) / 2,
+            "the in-possession width is read: {in_pos} {out_pos}"
+        );
+        assert_eq!(
+            in_pos - near_left,
+            (middle - ball_y) * blk.ball_side_shift_milli / 1000,
+            "the slide follows the ball: {near_left} {in_pos}"
+        );
+    }
+
     /// SIM 203 (T1b): a ball he cannot reach before it crosses his goal line
     /// is met where it crosses, not in the net.
     #[test]
