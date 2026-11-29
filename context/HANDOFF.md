@@ -14,11 +14,11 @@ Un solo scrittore alla volta (decisione O). Quando Claude Code non c'è e il mai
 
 ## 3. Le regole che non si violano (in breve; il testo vero è in `CLAUDE.md` e `RULES.md`)
 
-- **C2 verde prima di ogni push:** `cargo build --release`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all --check`, `cargo test --workspace`, `cargo run --release -p ds-test-runner -- --check`, `bash context/scripts/gates.sh`.
+- **C2 verde prima di ogni push:** `cargo build --release`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all --check`, `bash context/scripts/session.sh check changed` (solo i test che guardano i file toccati; un modulo condiviso, un altro crate core o `Cargo.toml`/`Cargo.lock` scelgono la suite intera), `cargo run --release --bin ds-test-runner -- --check --seed 42`, `bash context/scripts/gates.sh`. `session.sh close` li fa in ordine; il testo vero è `RULES.md` C2.
 - **A5-bis:** mai scegliere un numero guardando la metrica. **Una metrica fuori banda è un bug da trovare**, nel modo in cui un giocatore vede, pensa, si muove, o in come si applicano le Leggi, o nella misura stessa. L0 si chiude davvero a 22 su 22 (maintainer, 2026-11-24).
 - **Mai cambiare la soglia di un test esistente.** Se un guardiano scatta dopo una correzione, è un indizio: si indaga e si scrive, non si allenta (l'esame del 2026-11-24 l'ha fatto: è l'errore da non ripetere).
 - **Niente dadi** (ADR-035), niente `f64::powf`/`powi` (non deterministici fra piattaforme: `ds_core::dmath::powf`), il caveau chiuso (ADR-112: le caratteristiche le legge solo l'attore in `ds-orchestrator`).
-- **Commit in due passi:** prima il lavoro *senza* `context/STATE.md` (con `Delegated-Decision: DD-n` se c'è una decisione delegata, e `Co-Authored-By`), poi il commit del bookmark che porta "Last commit verified" a quell'hash, con `Verified: docs-only`. Niente force-push, niente tag. Se il push è rifiutato perché su `origin` c'è un commit nuovo (il maintainer modifica dal sito), si ribasano i propri commit non pubblicati: `git reset --soft HEAD~1` (il bookmark), `git stash` di STATE.md, `git rebase origin/main`, `git stash pop`, bookmark rifatto con l'hash nuovo.
+- **Commit in due passi:** prima il lavoro *senza* `context/STATE.md` (con `Delegated-Decision: DD-n` se c'è una decisione delegata, e `Co-Authored-By`), poi il commit del bookmark che porta "Last commit verified" a quell'hash, con il trailer `Verified:` di `RULES.md` C4 (`C2-green`, `C2-ridotto` o `C2-not-run (<motivo>)`; `docs-only` non è un valore ammesso). Un commit che tocca `RULES.md` porta `Rules-Audit:`. Niente force-push, niente tag. Se il push è rifiutato perché su `origin` c'è un commit nuovo (il maintainer modifica dal sito), si ribasano i propri commit non pubblicati: `git reset --soft HEAD~1` (il bookmark), `git stash` di STATE.md, `git rebase origin/main`, `git stash pop`, bookmark rifatto con l'hash nuovo.
 
 ## 4. La coda, in ordine di priorità
 
@@ -60,7 +60,7 @@ Un solo scrittore alla volta (decisione O). Quando Claude Code non c'è e il mai
 2. `SIM_VERSION` + 1 in `L0-match/crates/ds-match/src/save.rs`.
 3. I golden: `cargo test --release -p ds-match --test suite -- golden_l0` fallisce e stampa `left:` (il nuovo) e `right:`; si copia `left` in `EXPECTED`, `EXPECTED_INSTRUCTED` (`tests/cases/golden_l0.rs`).
 4. I semi: `cargo test --release -p ds-match --test suite -- --ignored cup_seed_scan` dà il primo seme di coppa con i rigori (`CUP_SHOOTOUT_SEED` in `tests/support/mod.rs`, `SHOOTOUT_KICKS_SEED` in `tests/cases/extra_time.rs`; dal SIM 204 serve la scansione fino a 342); poi il golden di coppa `EXPECTED_CUP` dal suo `left`. `LEVEL_AT_90_SEED`, `DECIDED_AT_90_SEED` (`extra_time.rs`) e `HEADER_OFFSIDE_SEED` (`tests/cases/audit_fixes.rs`): il primo seme da 42 in cui l'amichevole è pari, decisa, ha un colpo di testa in fuorigioco fischiato (una sonda in `tools/ds-reference/examples/`, da non committare).
-5. La misura: `cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101` (circa 7 minuti).
+5. La misura (dal SIM 246 il riferimento è il bundle di più fonti, DD-121/122/123): prima `ds-reference bundle --manifest L0-match/reference/bundle.json --out <target>/bundle-flat.json` (con il manifest nudo il lato reale è vuoto), poi `ds-reference compare --reference <target>/bundle-flat.json --seeds 42..101` (circa 24 minuti con l'envelope) e la stagione `--seeds 42..421 --no-envelope`; il conteggio va sempre in due colonne, Mid/Normal ed envelope.
 6. I documenti: la voce in `L0-match/CHANGELOG-SIM.md`; "La misura del N" in `context/plans/L0-CALIBRATION.md` con la tabella "metrica | fuori banda | causa | bug o taratura"; la riga in STATE "Dove siamo" e la riga DD; il ✅ in `CODE-AUDIT.md`.
 7. Il golden piccolo della stagione cambia anche lui (`L1-season/crates/ds-standings/tests/season.rs`, `SMALL_GOLDEN`).
 
@@ -76,7 +76,7 @@ Un solo scrittore alla volta (decisione O). Quando Claude Code non c'è e il mai
 
 ## 7. Il protocollo con Claude Code presente
 
-Dal 2026-11-25: il ciclo a oltranza di [`context/prompts/OPENCODE-LOOP.md`](prompts/OPENCODE-LOOP.md). Claude Code scrive gli ordini in `target/opencode-orders.md`; l'operatore appende i rapporti in `target/opencode-log.md`, uno sotto l'altro. Il vecchio scambio a checkpoint (`claude-checkpoint.txt`, `opencode-run.txt`) è superato.
+Dal 2026-11-25: il ciclo a oltranza di [`context/prompts/OPENCODE-LOOP.md`](prompts/OPENCODE-LOOP.md). Claude Code scrive gli ordini in `target/opencode-orders.md`; l'operatore appende i rapporti in `target/opencode-log.md`, uno sotto l'altro. Il vecchio scambio a checkpoint (`claude-checkpoint.txt`, `opencode-run.txt`) è superato. **L'operatore non scrive né pusha su `main` mentre Claude Code è attivo** (RULES C1, decisione O): il 2026-11-29 tre commit su `main` sono arrivati da opencode con trailer sbagliati; non si ripete. Ordini riscritti il 2026-11-29 per SIM 248 (misura della stagione, unità delle fonti, statistiche per giocatore, fattibilità di DD-123).
 
 Claude Code scrive `READY <n> <hash>` in `target/claude-checkpoint.txt`; l'operatore prova quel commit nel suo worktree `C:\Users\liraan\calciovero-oc` e scrive il rapporto in `target/opencode-run.txt` (`RUN <n>`). `BUSY`: aspetta. `STOP`: fermati.
 
@@ -101,3 +101,4 @@ Claude Code scrive `READY <n> <hash>` in `target/claude-checkpoint.txt`; l'opera
 | 2026-11-25 | opencode | SIM 210 (A0): il lancio guarda un passo avanti; golden e semi rigenerati; misura 12 → 10 su 22 | `4a97817` |
 | 2026-11-25 | opencode | SIM 211: il rimbalzo dopo un blocco non torna subito a chi ha giocato; golden, semi, guard; misura 9 su 22 | `b619af3` |
 | 2026-11-25 | opencode | SIM 212: infortunio e cambio forzato sono un solo recupero; golden, semi, guard; misura 9 su 22 | `8bf5962` |
+| 2026-11-29 | Claude Code | SIM 248 misurato (42..101: 16 su 20 con l'envelope, 13 su 20 Mid/Normal); merge di `gui/refine-egui-studio`, `docs/gui-renders`, `feat/sql-stats-archive`; T12 chiuso nei documenti; DD-123 (la stagione 2017-18 rigiocata); il loop di opencode riavviato con ordini nuovi; questa pagina corretta (C2 e trailer) | vedi `git log` |
