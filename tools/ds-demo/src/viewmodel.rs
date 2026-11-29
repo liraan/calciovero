@@ -50,7 +50,7 @@ pub struct EventRow {
     pub half: ds_stats::Half,
     /// Which side the event belongs to.
     pub team: Team,
-    /// Shirt number within the side (`slot % 100`).
+    /// Shirt number within the side (`slot % 100 + 1`).
     pub number: u8,
 }
 
@@ -135,9 +135,9 @@ fn event_row(event: &MatchEvent) -> EventRow {
     let (team, number) = match event.actor {
         Some(ds_core::ids::ActorId::Player(id)) => {
             let slot = id.slot();
-            // Slot encoding: <100 = home, >=100 = away. The modulo brings
-            // the shirt number into 0..=99, which always fits in u8.
-            let number = u8::try_from(slot % 100).unwrap_or(0);
+            // Slot encoding: <100 = home, >=100 = away. The keeper is slot 0
+            // but wears 1, as the 2D scene draws him (`slot % 100 + 1`).
+            let number = u8::try_from(slot % 100 + 1).unwrap_or(0);
             if slot >= 100 {
                 (Team::Away, number)
             } else {
@@ -266,7 +266,7 @@ mod tests {
         assert_eq!(hex(&[0xDE, 0xAD, 0xBE, 0xEF]), "deadbeef");
     }
 
-    /// `slot >= 100` is the away side, `slot % 100` is the shirt number.
+    /// `slot >= 100` is the away side, `slot % 100 + 1` is the shirt number.
     #[test]
     fn slot_to_team_and_number() {
         let home = MatchEvent {
@@ -285,16 +285,25 @@ mod tests {
         };
         let row = event_row(&home);
         assert_eq!(row.team, Team::Home);
-        assert_eq!(row.number, 9);
+        assert_eq!(row.number, 10);
 
         let away = MatchEvent {
             actor: Some(ds_core::ids::ActorId::Player(ds_core::ids::PlayerId::new(
                 109, 0,
             ))),
-            ..home
+            ..home.clone()
         };
         let row = event_row(&away);
         assert_eq!(row.team, Team::Away);
-        assert_eq!(row.number, 9);
+        assert_eq!(row.number, 10);
+
+        // The keeper's slot is 0; his shirt (and the board suffix) is 1.
+        let keeper = MatchEvent {
+            actor: Some(ds_core::ids::ActorId::Player(ds_core::ids::PlayerId::new(
+                0, 0,
+            ))),
+            ..home
+        };
+        assert_eq!(event_row(&keeper).number, 1);
     }
 }

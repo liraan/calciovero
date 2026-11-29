@@ -704,6 +704,9 @@ impl MatchState {
             false,
         );
         scene.positions = self.as_seen_by(id, std::mem::take(&mut scene.positions));
+        // SIM 239: the same man, the same reading of heights and mates he had
+        // as the carrier. Without this, first time was judged against strangers.
+        crate::state::fill_reception_reading(&self.bodies, &self.intesa, id, &mut scene);
         // He imagines himself where the ball reaches him.
         scene.positions.insert(id, self.spatial.ball());
         // Controlled, does he play it before the man on him gets there? His

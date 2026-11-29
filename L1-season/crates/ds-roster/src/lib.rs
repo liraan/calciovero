@@ -53,31 +53,28 @@ pub fn make_squad(pack: &Pack, seed: u64, club: u32) -> Vec<Player> {
             let key = u64::from(id);
             // 17 to 35 at the start of the first season.
             let age = 17 + u32::try_from(pick(seed, "age", key, 19)).unwrap_or(0);
+            let fixed = pack
+                .players
+                .iter()
+                .find(|p| p.club == club && p.number == k);
+            // The body follows the role the pack fixes, not the generated one.
+            let role = fixed
+                .and_then(|p| p.role.clone())
+                .unwrap_or_else(|| role.clone());
             let (height_cm, weight_kg) = profiles
-                .body(seed, ds_core::ids::PlayerId::new(id, 0), role)
+                .body(seed, ds_core::ids::PlayerId::new(id, 0), &role)
                 .unwrap_or((180, 75));
-            let made = Player {
+            Player {
                 id,
                 club,
-                name: pack.player_name(seed, key),
-                born: FIRST_SEASON - age,
-                role: role.clone(),
+                name: fixed
+                    .and_then(|p| p.name.clone())
+                    .unwrap_or_else(|| pack.player_name(seed, key)),
+                born: fixed.and_then(|p| p.born).unwrap_or(FIRST_SEASON - age),
+                role,
                 shirt: k + 1,
                 height_cm,
                 weight_kg,
-            };
-            match pack
-                .players
-                .iter()
-                .find(|p| p.club == club && p.number == k)
-            {
-                Some(f) => Player {
-                    name: f.name.clone().unwrap_or(made.name),
-                    role: f.role.clone().unwrap_or(made.role),
-                    born: f.born.unwrap_or(made.born),
-                    ..made
-                },
-                None => made,
             }
         })
         .collect()

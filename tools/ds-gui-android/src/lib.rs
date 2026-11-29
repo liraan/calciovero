@@ -54,6 +54,19 @@ impl Colors {
     const AWAY_TXT: Color32 = Color32::from_rgb(0x0E, 0x11, 0x14);
 }
 
+/// The half title follows the record's half: the first half in stoppage can
+/// show 45' or more without being the second half.
+fn half_title(minute: u32, second_half: bool) -> String {
+    format!(
+        "{minute}' · {}",
+        if second_half {
+            "secondo tempo"
+        } else {
+            "primo tempo"
+        }
+    )
+}
+
 pub struct AndroidApp {
     career: Option<Career>,
     view: ViewMode,
@@ -268,14 +281,7 @@ impl AndroidApp {
         );
         let minute = self.minute();
         let title = if self.scenario == Scenario::Partita {
-            format!(
-                "{minute}' · {}",
-                if minute >= 45 {
-                    "secondo tempo"
-                } else {
-                    "primo tempo"
-                }
-            )
+            half_title(minute, self.match_view.is_second_half())
         } else {
             "Giovedì 13 · settimana 11".to_string()
         };
@@ -1270,5 +1276,13 @@ mod tests {
         app.match_view.advance(1_000.0);
         assert_eq!(app.minute(), read(&app));
         assert_ne!(app.minute(), 0);
+    }
+
+    #[test]
+    fn a_first_half_stoppage_is_still_the_first_half() {
+        let first = half_title(45, false);
+        assert!(first.contains("primo tempo"), "{first}");
+        assert!(!first.contains("secondo tempo"), "{first}");
+        assert!(half_title(45, true).contains("secondo tempo"));
     }
 }

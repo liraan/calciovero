@@ -188,12 +188,10 @@ impl MatchState {
         // He places every man where he has seen him, not where he is: a man
         // he never saw is not in his scene (OI-106, decision A).
         scene.positions = self.as_seen_by(attacker, std::mem::take(&mut scene.positions));
-        // He sees how tall each man is (OI-102, SIM 149).
-        scene.reception.heights = scene
-            .positions
-            .keys()
-            .filter_map(|id| self.bodies.get(id).map(|b| (*id, b.height_cm)))
-            .collect();
+        // He sees how tall each man is, and knows his mates (OI-102, SIM 149).
+        // The same reading is filled for the man playing a loose ball first
+        // time (SIM 239).
+        crate::state::fill_reception_reading(&self.bodies, &self.intesa, attacker, &mut scene);
         scene.penalty_kick = self.restart_pass == Some(crate::rules::RestartKind::Penalty);
         scene.throw_in = self.restart_pass == Some(crate::rules::RestartKind::ThrowIn);
         scene.dead_ball = self.restart_pass.is_some();
@@ -278,12 +276,6 @@ impl MatchState {
                 ctx.hidden
                     .believed_run_pace(attacker, intesa, (seen_pace, generic_pace));
             scene.run_pace.insert(id, believed);
-        }
-        // SIM 190: how well he knows each mate, for what he believes of
-        // their touch and their worth in the air.
-        for id in scene.teammates.iter().copied() {
-            let intesa = self.intesa.get(&(attacker, id)).copied().unwrap_or(0.0);
-            scene.reception.intesa.insert(id, intesa);
         }
         let (chosen_kind, _) =
             ds_orchestrator::Actor::new(attacker).decide(&scene, ctx.hidden, tick);

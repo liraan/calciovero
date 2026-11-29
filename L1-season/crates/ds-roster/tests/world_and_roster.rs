@@ -45,3 +45,28 @@ fn every_player_has_one_club() {
         }
     }
 }
+
+/// The pack fixes a role: the body follows that role, not the generated one.
+#[test]
+fn a_fixed_role_gets_the_body_of_that_role() {
+    let seed = 42;
+    let mut pack = ds_world::Pack::v1();
+    // Place 20 is generated as a striker (`names/squad_roles.json`).
+    assert_eq!(pack.squad_roles[20], "striker");
+    pack.players.push(ds_world::PlayerEntry {
+        club: 0,
+        number: 20,
+        name: None,
+        role: Some("goalkeeper".into()),
+        born: None,
+    });
+    let made = ds_roster::make_squad(&pack, seed, 0);
+    let p = &made[20];
+    let profiles = ds_db::profiles::Profiles::load();
+    let id = ds_core::ids::PlayerId::new(p.id, 0);
+    let keeper = profiles.body(seed, id, "goalkeeper").expect("goalkeeper");
+    let striker = profiles.body(seed, id, "striker").expect("striker");
+    assert_eq!(p.role, "goalkeeper");
+    assert_eq!((p.height_cm, p.weight_kg), keeper);
+    assert_ne!((p.height_cm, p.weight_kg), striker);
+}

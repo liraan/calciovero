@@ -83,9 +83,28 @@ impl ScenarioResult {
         self.error = Some(reason.into());
     }
 
-    /// `true` if the scenario ran to completion and all checks passed.
+    /// `true` if the scenario ran, checked something, and all checks passed.
     #[must_use]
     pub fn is_ok(&self) -> bool {
-        self.error.is_none() && self.checks.iter().all(|c| c.passed)
+        self.error.is_none() && !self.checks.is_empty() && self.checks.iter().all(|c| c.passed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A scenario that checked nothing must not leave the gate green.
+    #[test]
+    fn an_empty_scenario_result_is_not_ok() {
+        assert!(!ScenarioResult::new().is_ok());
+        let mut failed = ScenarioResult::new();
+        failed.fail("a_check", "reason");
+        assert!(!failed.is_ok());
+        let mut passed = ScenarioResult::new();
+        passed.pass("a_check");
+        assert!(passed.is_ok());
+        passed.error("could not finish");
+        assert!(!passed.is_ok());
     }
 }

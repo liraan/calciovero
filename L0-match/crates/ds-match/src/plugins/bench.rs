@@ -42,59 +42,72 @@ impl MatchPlugin for Bench {
             // same role, or any outfield man, or none left and he is
             // carried off (Law 3).
             let mut due: Vec<(PlayerKey, PlayerKey)> = Vec::new();
+            // What is already due at this stoppage counts against the Law 3
+            // limit, and its men are not to be named again: a knock and a
+            // plan naming the same man are one change, not two.
+            let mut taken: BTreeSet<PlayerKey> = BTreeSet::new();
             for hurt in world.knocked(home) {
                 let left = crate::rules::subs_remaining(allowed, made(world, home), due.len());
                 match replacement(world, home, hurt, &due) {
-                    Some(on) if left > 0 => due.push((hurt, on)),
+                    Some(on) if left > 0 => {
+                        due.push((hurt, on));
+                        taken.insert(hurt);
+                        taken.insert(on);
+                    }
                     _ => world.carry_off(hurt),
                 }
             }
             // The planned ones within the Law 3 limit too (SIM 196): before,
             // only those ordered during the match were counted against it.
-            let left = crate::rules::subs_remaining(allowed, made(world, home), due.len());
-            due.extend(
-                world
-                    .planned(home)
-                    .into_iter()
-                    // Only a change that can be made: the man is on the pitch
-                    // (SIM 200, code audit S15: one sent off or carried off
-                    // took a place of Law 3 at every stoppage, for ever).
-                    .filter(|(m, off, _)| {
-                        u64::from(*m) <= minute && !world.substituted(*off) && world.on_pitch(*off)
-                    })
-                    // Not the taker of the restart: he is on the ball.
-                    .filter(|(_, off, _)| Some(*off) != carrier)
-                    .map(|(_, off, on)| (off, on))
-                    .take(left),
-            );
+            let mut left = crate::rules::subs_remaining(allowed, made(world, home), due.len());
+            for (m, off, on) in world.planned(home) {
+                if left == 0 {
+                    break;
+                }
+                // Only a change that can be made: the man is on the pitch
+                // (SIM 200, code audit S15: one sent off or carried off took
+                // a place of Law 3 at every stoppage, for ever), the incoming
+                // man has not already been replaced, and neither is due now.
+                if u64::from(m) <= minute
+                    && !world.substituted(off)
+                    && !world.substituted(on)
+                    && world.on_pitch(off)
+                    && Some(off) != carrier
+                    && !taken.contains(&off)
+                    && !taken.contains(&on)
+                {
+                    due.push((off, on));
+                    taken.insert(off);
+                    taken.insert(on);
+                    left -= 1;
+                }
+            }
             // Then those he ordered during the match (decision T), within
             // the substitutions the Laws allow (Law 3).
-            let left = crate::rules::subs_remaining(allowed, made(world, home), due.len());
-            due.extend(
-                world
-                    .ordered(home)
-                    .into_iter()
-                    .filter(|(off, on)| {
-                        !world.substituted(*off)
-                            && !world.substituted(*on)
-                            && world.on_pitch(*off)
-                            && Some(*off) != carrier
-                    })
-                    .take(left),
-            );
-            if world.coach_reacts(home) {
-                // What is already due at this stoppage counts against the
-                // Law 3 limit, and its men are not his to change.
-                let taken: BTreeSet<PlayerKey> = due
-                    .iter()
-                    .flat_map(|&p| <[PlayerKey; 2]>::from(p))
-                    .collect();
-                if let Some((o, i)) = coach_reads(world, home, carrier, (allowed, due.len()))
-                    && !taken.contains(&o)
-                    && !taken.contains(&i)
-                {
-                    due.push((o, i));
+            let mut left = crate::rules::subs_remaining(allowed, made(world, home), due.len());
+            for (off, on) in world.ordered(home) {
+                if left == 0 {
+                    break;
                 }
+                if !world.substituted(off)
+                    && !world.substituted(on)
+                    && world.on_pitch(off)
+                    && Some(off) != carrier
+                    && !taken.contains(&off)
+                    && !taken.contains(&on)
+                {
+                    due.push((off, on));
+                    taken.insert(off);
+                    taken.insert(on);
+                    left -= 1;
+                }
+            }
+            if world.coach_reacts(home)
+                && let Some((o, i)) = coach_reads(world, home, carrier, (allowed, due.len()))
+                && !taken.contains(&o)
+                && !taken.contains(&i)
+            {
+                due.push((o, i));
             }
             for (off, on) in due {
                 world.substitute(off, on);
@@ -577,7 +590,161 @@ impl MatchState {
 
 #[cfg(test)]
 mod tests {
-    use ds_match_api::MatchPlugin;
+    use std::collections::BTreeSet;
+
+    use ds_match_api::{MatchPlugin, Phase, PlayerKey, World};
+
+    /// A bench-level world: only what the plugin reads and writes of a
+    /// substitution exists, so the knock and the plans meet at one stoppage
+    /// without waiting for a seed that happens to produce them both.
+    struct BenchWorld {
+        minute: u64,
+        allowed: usize,
+        lineup: Vec<PlayerKey>,
+        bench: Vec<PlayerKey>,
+        on_pitch: BTreeSet<PlayerKey>,
+        substituted: BTreeSet<PlayerKey>,
+        knocked: Vec<PlayerKey>,
+        planned: Vec<(u16, PlayerKey, PlayerKey)>,
+        calls: Vec<(PlayerKey, PlayerKey)>,
+    }
+
+    impl BenchWorld {
+        fn new() -> Self {
+            let lineup: Vec<_> = (1..=11).map(PlayerKey).collect();
+            let bench: Vec<_> = (101..=105).map(PlayerKey).collect();
+            Self {
+                minute: 20,
+                allowed: 3,
+                on_pitch: lineup.iter().copied().collect(),
+                lineup,
+                bench,
+                substituted: BTreeSet::new(),
+                knocked: Vec::new(),
+                planned: Vec::new(),
+                calls: Vec::new(),
+            }
+        }
+    }
+
+    impl World for BenchWorld {
+        fn players(&self) -> Vec<PlayerKey> {
+            self.lineup
+                .iter()
+                .chain(self.bench.iter())
+                .copied()
+                .collect()
+        }
+        fn position(&self, _: PlayerKey) -> Option<(i32, i32)> {
+            Some((0, 0))
+        }
+        fn gaze(&self, _: PlayerKey) -> Option<u16> {
+            Some(0)
+        }
+        fn velocity(&self, _: PlayerKey) -> Option<(f64, f64)> {
+            Some((0.0, 0.0))
+        }
+        fn fatigue(&self, _: PlayerKey) -> Option<f64> {
+            Some(0.0)
+        }
+        fn set_fatigue(&mut self, _: PlayerKey, _: f64) {}
+        fn characteristic(&mut self, _: PlayerKey, _: &str) -> Option<f64> {
+            Some(0.5)
+        }
+        fn minute(&self) -> u64 {
+            self.minute
+        }
+        fn lineup(&self, home: bool) -> Vec<PlayerKey> {
+            if home {
+                self.lineup.clone()
+            } else {
+                Vec::new()
+            }
+        }
+        fn bench(&self, home: bool) -> Vec<PlayerKey> {
+            if home { self.bench.clone() } else { Vec::new() }
+        }
+        fn role(&self, _: PlayerKey) -> Option<String> {
+            Some("central_midfielder".to_string())
+        }
+        fn substituted(&self, p: PlayerKey) -> bool {
+            self.substituted.contains(&p)
+        }
+        fn subs_allowed(&self) -> usize {
+            self.allowed
+        }
+        fn planned(&self, home: bool) -> Vec<(u16, PlayerKey, PlayerKey)> {
+            if home {
+                self.planned.clone()
+            } else {
+                Vec::new()
+            }
+        }
+        fn on_pitch(&self, p: PlayerKey) -> bool {
+            self.on_pitch.contains(&p)
+        }
+        fn knocked(&self, home: bool) -> Vec<PlayerKey> {
+            if home {
+                self.knocked.clone()
+            } else {
+                Vec::new()
+            }
+        }
+        fn substitute(&mut self, off: PlayerKey, on: PlayerKey) -> bool {
+            let made = self.on_pitch.contains(&off)
+                && !self.substituted.contains(&off)
+                && self.bench.contains(&on);
+            if made {
+                self.on_pitch.remove(&off);
+                self.on_pitch.insert(on);
+                self.substituted.insert(off);
+            }
+            self.calls.push((off, on));
+            made
+        }
+    }
+
+    /// Finding #2: the knock's forced change and the plan naming the same
+    /// injured man are one Law 3 slot; the third plan still gets its own.
+    #[test]
+    fn a_knocked_man_does_not_spend_a_second_slot_for_his_planned_change() {
+        let mut w = BenchWorld::new();
+        let hurt = PlayerKey(3);
+        w.knocked = vec![hurt];
+        w.planned = vec![
+            (20, hurt, PlayerKey(101)),
+            (20, PlayerKey(4), PlayerKey(102)),
+            (20, PlayerKey(5), PlayerKey(103)),
+        ];
+
+        super::Bench.run(Phase::Referee, &mut w);
+
+        let offs: Vec<u64> = w.calls.iter().map(|(off, _)| off.0).collect();
+        assert_eq!(offs, vec![3, 4, 5], "one slot per man, no double change");
+        assert_eq!(w.calls.len(), 3, "a duplicate would have consumed a slot");
+        assert!(
+            w.on_pitch.contains(&PlayerKey(103)),
+            "the third plan is made"
+        );
+    }
+
+    /// Finding #12: the planned filter must check the incoming man as the
+    /// live filter does; a man already replaced stays on the bench.
+    #[test]
+    fn a_substituted_man_cannot_come_back_from_a_plan() {
+        let mut w = BenchWorld::new();
+        let on = PlayerKey(101);
+        w.substituted.insert(on);
+        w.planned = vec![(20, PlayerKey(3), on), (20, PlayerKey(4), PlayerKey(102))];
+
+        super::Bench.run(Phase::Referee, &mut w);
+
+        assert_eq!(
+            w.calls,
+            vec![(PlayerKey(4), PlayerKey(102))],
+            "a substituted man came on from a plan"
+        );
+    }
 
     #[test]
     fn a_side_whose_keeper_is_sent_off_puts_a_man_in_goal() {

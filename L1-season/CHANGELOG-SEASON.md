@@ -6,6 +6,10 @@ This file records every bump of `SEASON_VERSION` (`L1-season/crates/ds-season/sr
 
 ---
 
+## 11 — the fixed role fixes the body, and every match has its seed
+
+Two code findings of `research_notes/.../audit_bug_repo_2.md`. `ds-roster` now resolves an override from `players.json` before deriving `height_cm`/`weight_kg`, so a role fixed by the pack gives the body of that role instead of the generated one. `ds-matchday` derives each match's `MatchSeed` from `world_seed + match_id` (wrapping), as the entity contract declares; no consumer reads the field yet, so this is a contract fix with no change to results. Twins: `a_fixed_role_gets_the_body_of_that_role`, and the two-fixture seed test. The small golden is unchanged.
+
 ## 10 — the man keeps his own role, and the pack is checked (DD-114, DD-115)
 
 The vault keeps the roster role by identity, separate from the tactical role of the match place: `ds-matchday::build` passes `slot → real man → role`, `simulate_keyed` carries it to `for_match_keyed`, and `latents_for` derives the same man from the same profile wherever he is played (ADR-017, DD-114). `injury_proneness` is excluded from `role_fit`: it is a liability of the body consumed by the knock, not a role ability to be rewarded in the eleven (DD-115). Pack validation refuses an odd number of clubs, which the calendar would turn into an empty season without an error; `Career::load` rechecks that the saved club exists in the pack. The small golden regenerated.

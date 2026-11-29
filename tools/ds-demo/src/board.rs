@@ -180,6 +180,17 @@ mod tests {
         assert!(rendered.contains("GOAL"));
         assert!(rendered.contains("12'34"));
         assert!(rendered.contains("Away 9"));
+
+        // Slot 0 is the keeper, but the board shows "Home 1".
+        vm.events.push(EventRow {
+            minute: 13,
+            second: 0,
+            kind: "pass",
+            half: ds_stats::Half::First,
+            team: Team::Home,
+            number: 1,
+        });
+        assert!(render_board(&vm).expect("render").contains("Home 1"));
     }
 
     #[test]

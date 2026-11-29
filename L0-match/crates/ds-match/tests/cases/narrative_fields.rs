@@ -101,6 +101,69 @@ fn duel_lost_when_winner_is_not_actor() {
 }
 
 #[test]
+fn a_loose_duel_is_not_written_as_a_win() {
+    let m = match_fixture(42).expect("fixture");
+    // The carrier is the nominal winner of his own loose duel (ADR-086).
+    let mut won = EventChain::new();
+    won.try_append(ev(
+        Some(5),
+        EventType::Duel,
+        serde_json::json!({ "winner_slot": 5 }),
+    ))
+    .expect("append");
+    let won_text = narrate(&m, &won)[0].text.clone();
+    assert!(won_text.contains("wins"), "text: {won_text}");
+
+    // Twin: same actor, same winner, only `loose` changes.
+    let mut loose = EventChain::new();
+    loose
+        .try_append(ev(
+            Some(5),
+            EventType::Duel,
+            serde_json::json!({ "winner_slot": 5, "loose": true }),
+        ))
+        .expect("append");
+    let text = &narrate(&m, &loose)[0].text;
+    assert!(text.contains("loose ball"), "text: {text}");
+    assert!(!text.contains("wins"), "text: {text}");
+}
+
+#[test]
+fn instruction_forms_are_told_from_their_own_fields() {
+    let m = match_fixture(42).expect("fixture");
+    let told = |fields: serde_json::Value| {
+        let mut chain = EventChain::new();
+        chain
+            .try_append(ev(None, EventType::Instruction, fields))
+            .expect("append");
+        narrate(&m, &chain)[0].text.clone()
+    };
+
+    // All four at the same minute and side: the fields, not a '?' template,
+    // decide the words.
+    let quick = told(serde_json::json!({ "side": "home", "quick": "more_pressing", "on": true }));
+    assert!(quick.contains("more_pressing"), "text: {quick}");
+    assert!(quick.contains(" on "), "text: {quick}");
+    assert!(!quick.contains('?'), "text: {quick}");
+
+    let transitions = told(serde_json::json!({
+        "side": "home", "lost": "counter_press", "won": "counter"
+    }));
+    assert!(transitions.contains("counter_press"), "text: {transitions}");
+    assert!(transitions.contains("counter"), "text: {transitions}");
+    assert!(!transitions.contains('?'), "text: {transitions}");
+
+    let board = told(serde_json::json!({ "side": "home", "board": true }));
+    assert!(board.contains("board"), "text: {board}");
+    assert!(!board.contains('?'), "text: {board}");
+
+    let substitution = told(serde_json::json!({ "side": "home", "off": 5, "on": 6 }));
+    assert!(substitution.contains("Home 7"), "text: {substitution}");
+    assert!(substitution.contains("Home 6"), "text: {substitution}");
+    assert!(!substitution.contains('?'), "text: {substitution}");
+}
+
+#[test]
 fn missing_fields_falls_back() {
     let m = match_fixture(42).expect("fixture");
     let mut chain = EventChain::new();

@@ -189,6 +189,16 @@ impl MatchView {
         format!("{m:02}:{s:02}")
     }
 
+    /// Whether the playhead is past the first half: the record's `half`, not
+    /// the broadcast minute (a first half can run past 45' in stoppage).
+    #[must_use]
+    pub fn is_second_half(&self) -> bool {
+        let i = self.tick().min(self.records.len().saturating_sub(1));
+        self.records
+            .get(i)
+            .is_some_and(|r| r.half != ds_stats::Half::First)
+    }
+
     /// The score at the playhead.
     #[must_use]
     pub fn score(&self) -> (u8, u8) {
@@ -231,23 +241,31 @@ impl MatchView {
     fn gesture_now(&self, id: ds_core::ids::PlayerId) -> Option<(scene::Gesture, f32)> {
         #[allow(clippy::cast_precision_loss)]
         let t = (self.tick - DELAY).max(0.0);
-        self.gestures.get(&id)?.iter().find_map(|&(tick, g)| {
-            let (before, after) = match g {
-                scene::Gesture::Kick => (5.0, 2.0),
-                scene::Gesture::Through => (6.0, 2.0),
-                scene::Gesture::Jump => (3.0, 4.0),
-                scene::Gesture::Lunge => (2.0, 3.0),
-                scene::Gesture::Dive(_) | scene::Gesture::Slide => (2.0, 8.0),
-                scene::Gesture::Fall => (0.0, 20.0),
-                scene::Gesture::Throw => (8.0, 2.0),
-                scene::Gesture::Celebrate => (0.0, 60.0),
-                scene::Gesture::Card(_) => (0.0, 25.0),
-            };
-            #[allow(clippy::cast_precision_loss)]
-            let p = (t - (tick as f64 - before)) / (before + after);
-            #[allow(clippy::cast_possible_truncation)]
-            (0.0..=1.0).contains(&p).then_some((g, p as f32))
-        })
+        // The vector is not ordered: a celebration is registered at k+20
+        // before the acts of k+1..=k+19 are read. Of all the gestures whose
+        // window covers now, take the most recent act, not the first entry.
+        self.gestures
+            .get(&id)?
+            .iter()
+            .filter_map(|&(tick, g)| {
+                let (before, after) = match g {
+                    scene::Gesture::Kick => (5.0, 2.0),
+                    scene::Gesture::Through => (6.0, 2.0),
+                    scene::Gesture::Jump => (3.0, 4.0),
+                    scene::Gesture::Lunge => (2.0, 3.0),
+                    scene::Gesture::Dive(_) | scene::Gesture::Slide => (2.0, 8.0),
+                    scene::Gesture::Fall => (0.0, 20.0),
+                    scene::Gesture::Throw => (8.0, 2.0),
+                    scene::Gesture::Celebrate => (0.0, 60.0),
+                    scene::Gesture::Card(_) => (0.0, 25.0),
+                };
+                #[allow(clippy::cast_precision_loss)]
+                let p = (t - (tick as f64 - before)) / (before + after);
+                #[allow(clippy::cast_possible_truncation)]
+                (0.0..=1.0).contains(&p).then_some((tick, g, p as f32))
+            })
+            .max_by_key(|&(tick, _, _)| tick)
+            .map(|(_, g, p)| (g, p))
     }
 
     /// Draws the view on `rect`, taking the host's colours from `palette`.
@@ -516,6 +534,39 @@ mod tests {
         v.advance(10.0);
         assert_eq!(v.tick(), last);
         assert!(!v.is_playing());
+    }
+
+    /// The most recent gesture wins when two windows overlap: the vector is
+    /// not in tick order (a celebration is pushed at k+20 before k+1..k+19).
+    #[test]
+    fn the_latest_overlapping_gesture_wins() {
+        let mut v = view();
+        let id = ds_core::ids::PlayerId::new(0, 0);
+        v.gestures.insert(
+            id,
+            vec![(0, scene::Gesture::Celebrate), (20, scene::Gesture::Kick)],
+        );
+        v.tick = 21.0; // drawn at t = 20, inside both windows
+        let (gesture, _) = v.gesture_now(id).expect("a gesture now");
+        assert_eq!(gesture, scene::Gesture::Kick);
+    }
+
+    /// The half is read from the record, not inferred from the clock.
+    #[test]
+    fn the_half_comes_from_the_record() {
+        let mut v = view();
+        let last = v.len() - 1;
+        v.tick = last as f64;
+        let second = v.records[last].half;
+        assert!(v.is_second_half());
+
+        v.records[last].half = v.records[0].half; // the first half
+        v.records[last].half_seconds = 45 * 60 + 30;
+        assert_eq!(v.clock(), "45:30");
+        assert!(!v.is_second_half(), "stoppage of the first half");
+
+        v.records[last].half = second;
+        assert!(v.is_second_half());
     }
 
     /// Every fact that has happened can be read as commentary.

@@ -203,20 +203,42 @@ const fn importance_for(event_type: EventType) -> Importance {
 }
 
 /// The fact of a coach's instruction, at its minute (ADR-059 §7).
-fn instruction_text(ev: &MatchEvent, minute: u8) -> String {
-    let field = |k: &str| {
-        ev.fields
-            .get(k)
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or("?")
-            .to_string()
-    };
-    format!(
-        "The {} coach asks for a {} block, {} width, in the {minute}'",
-        field("side"),
-        field("block"),
-        field("width")
-    )
+///
+/// The event carries the kind of order (`quick`, `lost`/`won`, `board`,
+/// `off`/`on`, or the intention's `block`/`width`): the text follows the act
+/// instead of reading every order as an intention.
+fn instruction_text(ev: &MatchEvent, minute: u8, slot_map: &BTreeMap<u32, &str>) -> String {
+    let field = |k: &str| ev.fields.get(k).and_then(serde_json::Value::as_str);
+    let side = field("side").unwrap_or("unknown");
+    let at = format!("in the {minute}'");
+    if let Some(quick) = field("quick") {
+        let on = if ev.fields.get("on").and_then(serde_json::Value::as_bool) == Some(true) {
+            "on"
+        } else {
+            "off"
+        };
+        return format!("The {side} coach asks for {quick} {on} {at}");
+    }
+    if let Some(lost) = field("lost") {
+        let won = field("won").unwrap_or("unknown");
+        return format!(
+            "The {side} coach asks for {lost} when the ball is lost and {won} when it is won {at}"
+        );
+    }
+    if ev.fields.get("board").and_then(serde_json::Value::as_bool) == Some(true) {
+        return format!("The {side} coach redraws the board {at}");
+    }
+    if let (Some(off), Some(on)) = (field_u32(&ev.fields, "off"), field_u32(&ev.fields, "on")) {
+        let name = |slot| slot_name(slot_map, Some(slot)).unwrap_or_else(|| slot.to_string());
+        return format!(
+            "The {side} coach brings {} on for {} {at}",
+            name(on),
+            name(off)
+        );
+    }
+    let block = field("block").unwrap_or("unknown");
+    let width = field("width").unwrap_or("unknown");
+    format!("The {side} coach asks for a {block} block, {width} width, {at}")
 }
 
 /// Renders the text in English (the default language).
@@ -230,6 +252,25 @@ fn shot_wide(ev: &MatchEvent) -> bool {
         .get("on_target")
         .and_then(serde_json::Value::as_bool)
         == Some(false)
+}
+
+/// A duel the engine calls loose has no winner to narrate, even though the
+/// carrier is recorded as the nominal `winner_slot` (ADR-086).
+fn duel_text(ev: &MatchEvent, player: &str, minute: u8) -> String {
+    if ev.fields.get("loose").and_then(serde_json::Value::as_bool) == Some(true) {
+        return format!("{player} contests a loose ball in the {minute}'");
+    }
+    let winner = field_u32(&ev.fields, "winner_slot");
+    let actor = match ev.actor {
+        Some(ds_core::ids::ActorId::Player(id)) => Some(id.slot()),
+        _ => None,
+    };
+    let lost = matches!((winner, actor), (Some(w), Some(a)) if w != a);
+    if lost {
+        format!("{player} loses a duel in the {minute}'")
+    } else {
+        format!("{player} wins a duel in the {minute}'")
+    }
 }
 
 fn render_text(
@@ -274,19 +315,7 @@ fn render_text(
                 format!("Save by {player} in the {minute}'")
             }
         }
-        EventType::Duel => {
-            let winner = field_u32(&ev.fields, "winner_slot");
-            let actor = match ev.actor {
-                Some(ds_core::ids::ActorId::Player(id)) => Some(id.slot()),
-                _ => None,
-            };
-            let lost = matches!((winner, actor), (Some(w), Some(a)) if w != a);
-            if lost {
-                format!("{player} loses a duel in the {minute}'")
-            } else {
-                format!("{player} wins a duel in the {minute}'")
-            }
-        }
+        EventType::Duel => duel_text(ev, player, minute),
         EventType::Foul => format!("Foul by {player} in the {minute}'"),
         EventType::Card => {
             if ev.fields.get("color").and_then(serde_json::Value::as_str) == Some("red") {
@@ -308,7 +337,7 @@ fn render_text(
         }
         EventType::Penalty => format!("PENALTY! {player} in the {minute}'"),
         EventType::Substitution => format!("Substitution: {player} in the {minute}'"),
-        EventType::Instruction => instruction_text(ev, minute),
+        EventType::Instruction => instruction_text(ev, minute, slot_map),
         EventType::WaterBreak => format!("Water break in the {minute}'"),
         EventType::Injury => format!("{player} is injured in the {minute}'"),
         EventType::Goal => {

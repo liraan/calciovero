@@ -42,6 +42,10 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 239 — the stoppage and the first touch read the same state
+
+The remaining code findings of `research_notes/.../audit_bug_repo_2.md` that touch the engine. At a stoppage, a knock and a planned change naming the same man are one Law 3 change, not two: a single `taken` set deduplicates `off`/`on` before `left` is counted, and a planned incoming who has already been substituted is refused like a live one. Reading a loose ball first time fills `heights` and `intesa` with the same helper the carrier uses, so the same man is not judged against strangers one tick later. No number, option or gate added (A5-bis). Twins: the bench mock tests for the knock/plan clash and the substituted incoming, `the_first_touch_uses_the_same_reception_reading`. Measurement in `L0-CALIBRATION.md` §239. Only the instructed golden changed; seeds unchanged. The L1 pack/seed findings go to `SEASON_VERSION` 11.
+
 ## 238 — the carrier knows his legs, the second man reads his tackle (DD-116, DD-117)
 
 Two decisions from `research_notes/.../audit_bug_repo_2.md` passed the filters of match truth and LUNA. DD-116: the carrier's carry forecast uses the pace he expects with the ball at his feet — the same `top_speed_base × with_ball_share` `resolve_movement` executes — instead of the generic pace believed of the opponents. DD-117: going into the carrier is a second man's phrase like a press; it is graduated by the danger the nearer mates leave (`left`) and is not inherited from a tick in which the same man was the first reader. No number, option or gate added (A5-bis). Twins: `the_carrier_sees_the_room_his_own_legs_cover`, `a_second_man_waits_a_tick_before_the_challenge`. Measurement in `L0-CALIBRATION.md` §238. Golden L0/L1 and seeds regenerated (cup and shoot-out 74 → 52, level at 90′ 44 → 50, header offside 42 → 52).

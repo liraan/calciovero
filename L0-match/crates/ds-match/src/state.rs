@@ -370,6 +370,27 @@ pub(crate) enum ChosenAction {
     Shift,
 }
 
+/// Fills the two reception readings the engine already owns: how tall the
+/// men in the scene are, and how well the actor knows each mate. Both are
+/// facts of this match, read the same way for the carrier and for the man
+/// playing a loose ball first time (SIM 239, finding #4).
+pub(crate) fn fill_reception_reading(
+    bodies: &BTreeMap<PlayerId, PlayerBody>,
+    intesa: &BTreeMap<(PlayerId, PlayerId), f64>,
+    actor: PlayerId,
+    scene: &mut ds_orchestrator::PerceivedScene,
+) {
+    scene.reception.heights = scene
+        .positions
+        .keys()
+        .filter_map(|id| bodies.get(id).map(|b| (*id, b.height_cm)))
+        .collect();
+    for mate in &scene.teammates {
+        let known = intesa.get(&(actor, *mate)).copied().unwrap_or(0.0);
+        scene.reception.intesa.insert(*mate, known);
+    }
+}
+
 /// Builds the `PerceivedScene` from the engine's spatial state.
 ///
 /// The engine provides the facts (positions, goal, the two squads); the
@@ -1456,6 +1477,38 @@ mod tests {
             &laws
         ));
         assert!(!super::is_cross((9_000, 400), (7_000, 3_400), goal, &laws));
+    }
+
+    /// SIM 239: the man playing a loose ball first time reads the same
+    /// heights and the same mates he knew as the carrier.
+    #[test]
+    fn the_first_touch_uses_the_same_reception_reading() {
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let s = MatchState::new(&m);
+        let actor = m.home.players[0].id;
+        let mate = m.home.players[1].id;
+        let mut scene = scene_from(
+            &s.spatial,
+            actor,
+            ((10_500, 3_400), (0, 3_400)),
+            vec![actor, mate],
+            Vec::new(),
+            (None, 0.0),
+            true,
+        );
+        let body = |height_cm| PlayerBody {
+            height_cm,
+            weight_kg: 75.0,
+            fatigue: 0.0,
+            mental: 0.0,
+            condition: 1.0,
+            damage: 0.0,
+        };
+        let bodies = BTreeMap::from([(actor, body(180.0)), (mate, body(192.0))]);
+        let intesa = BTreeMap::from([((actor, mate), 0.75)]);
+        fill_reception_reading(&bodies, &intesa, actor, &mut scene);
+        assert_eq!(scene.reception.heights.get(&mate), Some(&192.0));
+        assert_eq!(scene.reception.intesa.get(&mate), Some(&0.75));
     }
 
     /// A man can run one way and look another (ADR-034): the record keeps

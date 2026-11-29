@@ -143,13 +143,19 @@ pub fn build(
     let (home, mut keys) = side(&home_squad, lineups.0, 0, start)?;
     let (away, away_keys) = side(&away_squad, lineups.1, 100, start)?;
     keys.extend(away_keys);
+    let match_id = MatchId::new(f.id + 1, 0);
     let m = Match::new(
-        MatchId::new(f.id + 1, 0),
+        match_id,
         home,
         away,
         Pitch::default(),
         Referee::new(RefereeId::new(1, 0)),
-        MatchSeed::from_raw(world_seed),
+        // L0.03 §2.7: every match of the world has its own seed.
+        MatchSeed::from_raw(
+            world_seed
+                .wrapping_add(u64::from(match_id.slot()))
+                .wrapping_add(u64::from(match_id.generation())),
+        ),
         MatchRules::default(),
     );
     Ok((m, keys, identity_roles))
