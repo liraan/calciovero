@@ -1361,7 +1361,7 @@ Same command and band. **9 of 22** (penalties, fouls, yellow_cards, red_cards, c
 |---|---|---|---|---|
 | goals, shots, on target | 5.5, 45.02, 11.92 | above | T29 (every high ball won in the opponent's box is a shot), T30 (the first-time choice on a poorer scene) | open bugs |
 | own goals | 0.78 | above (×7) | after T1-T3 still to seek: failed control and carrying toward one's own goal (T9) | bug to investigate |
-| passes, successful | 1583.57, 1434.38 | above (×1.8) | T17 (restarts played as a ball in motion), T12 (the measure counts restart passes) | open bugs |
+| passes, successful | 1583.57, 1434.38 | above (×1.8) | T17 (restarts played as a ball in motion); T12 disproved by RUN 33 (restarts are not counted as Pass) | open bugs |
 | aerial duels | 6.08 | below (×0.14) | T29 (headed clearance imposed, also on a mate's pass), the duel only in the same small step | open bugs |
 | ground duels, dribbles | 214.63, 26.53 | above | since 203 (T32) the carrier stays on the ball for his decision time and suffers more challenges | to investigate |
 | throw-ins | 18.37 | below (×0.46) | still bodies inside the field, headed clearance always straight | bug to investigate |

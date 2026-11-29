@@ -165,7 +165,7 @@ Same 8 read-only analysts, at HEAD `5eafc14` (SIM 202), with the 202 gap table a
 
 **Block 2 — the measure (ds-reference)**
 - T11. ✅ (RUN 36) The band was inflated: 1017 Wyscout eventId 9 attempts with tag 101 over 380 matches (2.676/m = the goals); excluded, saves 6.695 ± 2.823 and the engine's 5.27 is in band (tools).
-- T12. Passes: the engine counts throw-ins, free kicks, corners and goal kicks as passes too, Wyscout doesn't (about 90 per match) (tools).
+- T12. ❌ (RUN 33) Disproved: `engine.rs:63-66` counts only `EventType::Pass`; throw-ins, corners, goal kicks and free kicks are events of their own. Restarts played as a ball in motion stay in T17, but 0 Pass within 5 ticks of the whistle and 0,85/match within 20 ticks.
 - T13. Real fouls and yellows count offences the engine does not know (simulation, time wasting, protests) (tools).
 - T14. Penalty-series events enter the counts (engine).
 - T14-bis. Stoppage: the real band is the last Wyscout event (380 matches, 1.488/4.083 min); the whistle is not among its events, so it is a lower bound, not the added time the engine measures at `HalfTime`. `compare` marked both rows as comparable (`lib.rs:138`). Corrected: `comparable()` excludes them; the band stays as a lower bound, no second retouched (tools).
