@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `2bd28be` - "sim: the receiver reads what he saw, the header goes where he chose (SIM 248)"
+**Last commit verified:** `b8ecfeb` - "docs: align README, index and instructions with SIM 248"
 
 ## Active mandate (2026-11-16)
 
