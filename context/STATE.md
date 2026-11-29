@@ -2,7 +2,7 @@
 
 **Cos'è.** Il segnalibro: dove siamo, cosa viene dopo, cosa resta aperto. Non è un diario: la storia è in `git log` (anche quella del vecchio `process/SESSION-STATE.md`). Le regole per aggiornarlo sono in `RULES.md` §E.
 
-**Last commit verified:** `00ac0a8` - "docs(index): align the test count with the README (731)"
+**Last commit verified:** `a8f4f83` - "gui(egui): port the HTML studio into ds-gui-desktop, build for wasm"
 
 ## Mandato attivo (2026-11-16)
 
