@@ -904,6 +904,8 @@ dependencies = [
  "ds-world",
  "eframe",
  "egui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
  "winit",
 ]
 
