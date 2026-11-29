@@ -2,6 +2,9 @@
 //! squads and the default configuration, as `ds-demo` does, and count the
 //! same [`Metric`]s from the event chain.
 
+use std::collections::HashSet;
+
+use ds_core::ids::ActorId;
 use ds_match::MatchConfig;
 use ds_stats::{EventType, Half, MatchEvent};
 
@@ -40,6 +43,26 @@ fn minutes(e: &MatchEvent) -> f64 {
 /// The counts of one match's events (the goals come from the score).
 #[must_use]
 pub fn count(events: &[MatchEvent]) -> MatchCounts {
+    // Wyscout's `take_ons_won` is an attacking ground duel won (eventId 1,
+    // subEventId 11, tags 503/504 + 703). The engine tells the won contact as
+    // a `Dribble`; under a jockey (duels.rs:194-199) it tells no `Duel` at
+    // all. A take-on without the duel is not a duel won, so count only the
+    // dribbles whose actor also won a ground duel on the same tick.
+    let won_duels: HashSet<(Option<ActorId>, u64)> = events
+        .iter()
+        .filter(|e| e.event_type == EventType::Duel && !flag(e, "aerial"))
+        .filter(|e| {
+            !flag(e, "loose")
+                && e.fields
+                    .get("winner_slot")
+                    .and_then(serde_json::Value::as_u64)
+                    == match e.actor {
+                        Some(ActorId::Player(p)) => Some(u64::from(p.slot())),
+                        _ => None,
+                    }
+        })
+        .map(|e| (e.actor, e.created_at.raw()))
+        .collect();
     let mut c = MatchCounts::default();
     // The last shot, while it is still on its way on target: a shot an
     // outfield player blocks is off target, as Wyscout and StatsBomb count
@@ -78,7 +101,9 @@ pub fn count(events: &[MatchEvent]) -> MatchCounts {
                     c.add(Metric::GroundDuels, 1.0);
                 }
             }
-            EventType::Dribble => c.add(Metric::TakeOnsWon, 1.0),
+            EventType::Dribble if won_duels.contains(&(e.actor, e.created_at.raw())) => {
+                c.add(Metric::TakeOnsWon, 1.0);
+            }
             EventType::Foul => c.add(Metric::Fouls, 1.0),
             EventType::Card => {
                 if text(e, "color") == Some("red") {
@@ -207,6 +232,48 @@ mod tests {
                 .count()) as f64;
         assert!(of(EventType::Interception) > 0);
         assert!((c.get(Metric::Passes) - told).abs() < 1e-9);
+    }
+
+    /// A won take-on is a won attacking ground duel (Wyscout, DD-84). The
+    /// engine tells the jockey take-on as a `Dribble` with no `Duel`
+    /// (duels.rs:194-199): same scene, only the duel missing, so it is not a
+    /// duel won and must not be counted.
+    #[test]
+    fn a_take_on_without_the_duel_is_not_a_duel_won() {
+        let ev = &*SEED42;
+        let key = |e: &MatchEvent| (e.actor, e.created_at.raw());
+        let won: HashSet<_> = ev
+            .iter()
+            .filter(|e| e.event_type == EventType::Duel && !flag(e, "aerial") && !flag(e, "loose"))
+            .filter(|e| {
+                e.fields
+                    .get("winner_slot")
+                    .and_then(serde_json::Value::as_u64)
+                    == match e.actor {
+                        Some(ActorId::Player(p)) => Some(u64::from(p.slot())),
+                        _ => None,
+                    }
+            })
+            .map(key)
+            .collect();
+        let dribble = ev
+            .iter()
+            .position(|e| e.event_type == EventType::Dribble && won.contains(&key(e)))
+            .expect("seed 42 has a won take-on told with its duel");
+        let d = key(&ev[dribble]);
+        let duel = ev
+            .iter()
+            .position(|e| e.event_type == EventType::Duel && key(e) == d)
+            .expect("the duel at the take-on's tick");
+        let before = count(ev).get(Metric::TakeOnsWon);
+        let without: Vec<_> = ev
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != duel)
+            .map(|(_, e)| e.clone())
+            .collect();
+        let after = count(&without).get(Metric::TakeOnsWon);
+        assert_eq!(before, after + 1.0, "the dribble stays, only the duel goes");
     }
 
     /// A shot an outfield player blocks is off target, as the real data

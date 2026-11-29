@@ -1156,9 +1156,11 @@ impl MatchState {
                     self.off_the_body(ctx, tick, id, by);
                     return;
                 }
-                if self.deflects_the_pass(ctx, tick, (id, by)) {
-                    return;
-                }
+                // The pass is cut out whether he controls it first or clears
+                // it with the same touch: tell the interception before his
+                // choice, so this failed pass is counted once in either case.
+                // Before, a first-time clearance emitted only `Clearance` and
+                // the pass disappeared from both passes and interceptions.
                 let mut fields = serde_json::json!({
                     "from": by.slot(),
                     "to": id.slot()
@@ -1173,6 +1175,9 @@ impl MatchState {
                     EventType::Interception,
                     fields,
                 );
+                if self.deflects_the_pass(ctx, tick, (id, by)) {
+                    return;
+                }
             }
         }
         self.spatial.set_carrier(Some(id));
@@ -1439,5 +1444,79 @@ mod tests {
             seen < blind,
             "a seen man at the ball must shake his touch: {seen} vs {blind}"
         );
+    }
+
+    /// The same pass is cut out by the same defender; only the man on him
+    /// changes distance: near, he clears it with his first touch; far, he
+    /// controls it. Both are one interception — the failed pass must be told
+    /// in either case, not only when he controls (the clearance is told only
+    /// in the first case).
+    #[test]
+    fn a_first_time_clearance_is_still_an_interception() {
+        use crate::context::{MatchConfig, MatchContext};
+        use crate::state::{MatchState, Pending, Possession};
+        use ds_stats::{EventChain, EventType};
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let passer = m.home.players[6].id;
+        let opp = m.away.players[6].id;
+        let presser = m.home.players[8].id;
+        let length = i32::from(m.pitch.length_m) * 100;
+        let width = i32::from(m.pitch.width_m) * 100;
+        let at = (length - 1200, width / 2);
+        let told = |gap: i32| {
+            let mut hidden = ds_orchestrator::GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            s.possession = Possession::Home;
+            s.spatial.set_position(passer, (at.0 - 400, at.1));
+            s.spatial.set_position(opp, at);
+            s.spatial.set_position(presser, (at.0 - gap, at.1 + 40));
+            s.spatial.played_by(passer);
+            s.pending = Some(Pending {
+                launched: 0,
+                shot: None,
+                interceptor: None,
+                passer: Some(passer),
+                receiver: Some(opp),
+                closest_cm: None,
+                through: false,
+                cross: false,
+                foot: None,
+                restart: false,
+                throw_in: false,
+                indirect: false,
+            });
+            s.spatial.set_ball_in_flight((at.0, at.1, 0), (100, 0, 0));
+            s.ball_from = s.spatial.ball_3d();
+            s.perception.memory.see(&[
+                (crate::plugins::key(opp), at, 270),
+                (crate::plugins::key(presser), (at.0 - gap, at.1 + 40), 90),
+            ]);
+            s.control_loose_ball(&mut ctx, 101);
+            let count = |kind| {
+                ctx.chain
+                    .events()
+                    .iter()
+                    .filter(|e| e.event_type == kind)
+                    .count()
+            };
+            (count(EventType::Interception), count(EventType::Clearance))
+        };
+        let (near_int, near_clear) = told(80);
+        let (far_int, far_clear) = told(300);
+        assert_eq!(near_clear, 1, "under pressure he clears first time");
+        assert_eq!(far_clear, 0, "with room he controls");
+        assert_eq!(
+            near_int, 1,
+            "a first-time clearance still cuts out the pass"
+        );
+        assert_eq!(far_int, 1, "a controlled interception is told once");
     }
 }

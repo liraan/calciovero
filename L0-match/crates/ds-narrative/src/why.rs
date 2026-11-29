@@ -57,8 +57,9 @@ fn slot_player(m: &Match, e: &MatchEvent, key: &str) -> Option<PlayerId> {
         .find(|id| id.slot() == slot)
 }
 
-/// The broadcast clock: the second half starts at 45', stoppage reads
-/// 45+2' and 90+3' (the event's own minute restarts at each half).
+/// The broadcast minute of the same fact the record tells: the second half
+/// starts at 45', stoppage reads `45+2'` and `90+2'` (`TickRecord::clock`,
+/// `narrate` and the board all count elapsed minutes, no extra one).
 fn clock(e: &MatchEvent) -> String {
     let start = u32::from(e.half.offset_minutes());
     let (base, m) = (
@@ -66,9 +67,9 @@ fn clock(e: &MatchEvent) -> String {
         u32::from(e.timestamp_minute) + start,
     );
     if m >= base {
-        format!("{base}+{}'", m - base + 1)
+        format!("{base}+{}'", m - base)
     } else {
-        format!("{}'", m + 1)
+        format!("{m}'")
     }
 }
 
@@ -316,4 +317,39 @@ fn in_between(m: &Match, between: &[MatchEvent]) -> String {
         }
     }
     format!("In between: {}.", parts.join(", "))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::clock;
+    use ds_core::ids::{EventId, MatchId, PlayerId};
+    use ds_core::time::GameInstant;
+    use ds_stats::{EventType, Half, MatchEvent};
+
+    fn goal(minute: u8, half: Half) -> MatchEvent {
+        MatchEvent {
+            event_id: EventId::new(0, 0),
+            match_id: MatchId::new(1, 0),
+            actor: Some(ds_core::ids::ActorId::Player(PlayerId::new(0, 0))),
+            half,
+            timestamp_minute: minute,
+            timestamp_second: 0,
+            minutes_played_cumulative: u16::from(minute),
+            event_type: EventType::Goal,
+            fields: serde_json::json!({}),
+            created_at: GameInstant::from_raw(0),
+        }
+    }
+
+    /// The minute of a goal is the one the record carries: `TickRecord::clock`
+    /// and `narrate` both read `timestamp_minute + half.offset_minutes()`, and
+    /// the board writes stoppage as `45+2'`. The same fact must not be told a
+    /// minute later here ("Why you conceded").
+    #[test]
+    fn the_why_minute_is_the_records_minute() {
+        assert_eq!(clock(&goal(44, Half::First)), "44'");
+        assert_eq!(clock(&goal(47, Half::First)), "45+2'");
+        assert_eq!(clock(&goal(44, Half::Second)), "89'");
+        assert_eq!(clock(&goal(47, Half::Second)), "90+2'");
+    }
 }

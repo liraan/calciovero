@@ -194,7 +194,10 @@ impl MatchState {
         } else if outcome.answer == Some(ds_calculator::duel::CarrierAnswer::TakeOn) {
             // Same answer, same consequence as in a tackle: he took the
             // man on and kept the ball, so the man is beaten and the
-            // take-on is remembered until he gets past him.
+            // take-on is remembered until he gets past him. Tell the duel
+            // too: the take-on won is an attacking duel won (DD-84), and a
+            // Dribble without its Duel is not that event.
+            self.emit_contact(ctx, tick, carrier, challenger, &outcome);
             self.beaten_by_dribble(ctx, tick, (carrier, challenger), duel.beaten_ticks);
         }
     }
@@ -490,6 +493,13 @@ mod tests {
                 .iter()
                 .any(|e| e.event_type == ds_stats::EventType::Dribble),
             "a won TakeOn under jockey pressure must be told"
+        );
+        assert!(
+            chain.events().iter().any(|e| {
+                e.event_type == ds_stats::EventType::Duel
+                    && e.fields.get("aerial").and_then(serde_json::Value::as_bool) != Some(true)
+            }),
+            "the won take-on is an attacking ground duel (DD-84)"
         );
     }
 

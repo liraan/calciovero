@@ -182,6 +182,11 @@ impl Actor {
                 .clamp(0.0, 1.0)
                 * reading
         };
+        // The pass to a mate is worth the next pass that mate would have
+        // (OI-116): believed with his technique, not this passer's own.
+        for (id, miss) in believed_pass_misses(hidden, &scene) {
+            scene.reception.pass_miss_by_mate.insert(id, miss);
+        }
         for id in &scene.teammates {
             let touch = believed_of_mate(trust(id), hidden.latents_for(*id).technical.first_touch);
             scene.reception.first_touch.insert(*id, touch);
@@ -291,6 +296,42 @@ fn own_throw_miss(hidden: &mut GroundTruth, player: PlayerId) -> f64 {
     let reading = custodian.value(ds_calculator::Characteristic::GameReading);
     let hands = f64::from(hidden.latents_for(player).technical.goalkeeping);
     hidden.kick_balance().miss_reckoned(hands, 1.0, reading)
+}
+
+/// What the actor believes of each mate's pass's miss, radians (OI-116,
+/// SIM 190): the mate is another man. A mate he knows and a good reader of
+/// the game show him nearly the kick he makes; a stranger, or a poor
+/// reader, an average man. The same trust that grades his touch and reach.
+fn believed_pass_misses(
+    hidden: &mut GroundTruth,
+    scene: &crate::read::PerceivedScene,
+) -> Vec<(PlayerId, f64)> {
+    let k = hidden.kick_balance();
+    let reading = scene.reception.reading;
+    scene
+        .teammates
+        .iter()
+        .map(|id| {
+            let trust = scene
+                .reception
+                .intesa
+                .get(id)
+                .copied()
+                .unwrap_or(0.0)
+                .clamp(0.0, 1.0)
+                * reading;
+            let believed = |v: f32| believed_of_mate(trust, v);
+            let l = hidden.latents_for(*id).technical;
+            (
+                *id,
+                k.miss_reckoned(
+                    believed(l.passing),
+                    believed(l.left_foot.max(l.right_foot)),
+                    reading,
+                ),
+            )
+        })
+        .collect()
 }
 
 /// How far from his feet he believes each teammate reaches a ball passing

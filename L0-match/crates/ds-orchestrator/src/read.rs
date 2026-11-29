@@ -160,6 +160,11 @@ pub struct ReceptionReckoning {
     /// as the shooter's own miss): his passing and the foot the ball is on,
     /// as well as he reads the game; `0` when he has not reckoned it.
     pub pass_miss_rad: f64,
+    /// What the passer believes of each mate's pass's miss, radians: the
+    /// same trust that grades his touch and his reach of them (SIM 190).
+    /// The receiver of a pass he imagines is another man, whose next kick
+    /// is read with this belief, not with the passer's own foot.
+    pub pass_miss_by_mate: BTreeMap<PlayerId, f64>,
     /// The control radius a reach is read from, cm (`reception.json`).
     pub control_radius_cm: f64,
     /// How far from his feet he believes each teammate reaches a ball
@@ -1513,6 +1518,12 @@ fn receiver_best_pass(
     later.positions.insert(id, at);
     later.ball_foot = None;
     later.shift = None;
+    // The mate with the ball is another actor: his next pass is read with
+    // what this passer believes of that man's kick (SIM 190), not with the
+    // passer's own miss. Without that reading, keep the old one.
+    if let Some(miss) = scene.reception.pass_miss_by_mate.get(&id) {
+        later.reception.pass_miss_rad = *miss;
+    }
     later.runs.remove(&id);
     later.run_pace.remove(&id);
     let opponent_positions: Vec<(i32, i32)> = later
@@ -2199,6 +2210,45 @@ mod shot_perception_tests {
             level_share: 0.0,
             reception: ReceptionReckoning::default(),
         }
+    }
+
+    /// Twin test (LUNA, ADR-052, SIM 190): the pass to a mate is worth the
+    /// next pass that mate would have. Same passer, same mate, same place;
+    /// only the passer's own passing miss changes. The imagined receiver is
+    /// another man, so his next kick must be read with what the passer
+    /// believes of *him*, not with the passer's foot. Before, the lookahead
+    /// reused `pass_miss_rad` and a passer with a bad touch made every mate
+    /// look like a bad passer.
+    #[test]
+    fn the_receiver_is_imagined_with_his_own_kick_not_the_passer_kick() {
+        let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+        let passer = PlayerId::new(1, 0);
+        let mate = PlayerId::new(7, 0);
+        let mut s = scene_with(None);
+        // Near enough that no loft is offered: only the ground pass is
+        // left, the one whose drift the believed miss can change.
+        s.positions.insert(mate, (7300, 3400));
+        s.teammates.push(mate);
+        // A finite reach is what lets his own spread cut the pass's worth.
+        s.reception.ball_reach.insert(passer, 1.0);
+        let at = (7300, 3400);
+        s.reception.pass_miss_by_mate.insert(mate, 0.0);
+        s.reception.pass_miss_rad = 0.0;
+        let fine = receiver_best_pass(&s, mate, at, 0.5, &balance);
+        s.reception.pass_miss_rad = 1.0;
+        let poor = receiver_best_pass(&s, mate, at, 0.5, &balance);
+        assert!(
+            fine > 0.0 && poor > 0.0,
+            "the mate must have a pass worth imagining: {fine}, {poor}"
+        );
+        assert_eq!(fine, poor, "the passer's own foot is not the mate's foot");
+        // The belief is used: a mate believed to mis-kick has a worse pass.
+        s.reception.pass_miss_by_mate.insert(mate, 1.0);
+        let wide = receiver_best_pass(&s, mate, at, 0.5, &balance);
+        assert!(
+            wide < poor,
+            "a mate believed to mis-kick has a worse next pass: {wide} vs {poor}"
+        );
     }
 
     /// P1 (`SIM_VERSION` 110): a lofted pass back towards his own goal,

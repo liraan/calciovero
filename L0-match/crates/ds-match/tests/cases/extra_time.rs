@@ -18,12 +18,12 @@ use ds_stats::{EventType, Half};
 /// A level and a decisive friendly of the range under SIM 236, found once
 /// with `ds_fixtures::first_seed`. Asserted below, so a change in the engine
 /// fails here instead of silently scanning again.
-const LEVEL_AT_90_SEED: u64 = 50;
-const DECIDED_AT_90_SEED: u64 = 42;
+const LEVEL_AT_90_SEED: u64 = 42;
+const DECIDED_AT_90_SEED: u64 = 43;
 
 /// A SIM 236 shoot-out whose kicks are all shots (Law 10/14), found on real
 /// matches: the golden's first shoot-out seed is the same as its cup seed.
-const SHOOTOUT_KICKS_SEED: u64 = 59;
+const SHOOTOUT_KICKS_SEED: u64 = 67;
 
 /// The same fixture, as a cup tie: extra time is asked for.
 fn cup(seed: u64) -> Match {
@@ -175,4 +175,8 @@ fn fixture_seed_scan() {
     .expect("a shoot-out of shots only");
     eprintln!("kicks seed {kicks_seed}");
     assert_eq!(kicks_seed, SHOOTOUT_KICKS_SEED, "update the kicks seed");
+    let (decided_seed, _) = ds_fixtures::first_seed(42..342, friendly, |r| !level(r))
+        .expect("a friendly decided at 90");
+    eprintln!("decided seed {decided_seed}");
+    assert_eq!(decided_seed, DECIDED_AT_90_SEED, "update the decided seed");
 }
