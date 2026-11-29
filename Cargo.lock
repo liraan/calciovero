@@ -911,10 +911,14 @@ dependencies = [
 name = "ds-gui-desktop"
 version = "0.1.0"
 dependencies = [
+ "ds-body",
  "ds-career",
  "ds-gui-view",
+ "ds-week",
  "ds-world",
  "eframe",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
 ]
 
 [[package]]

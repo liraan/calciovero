@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calcio Vero — anteprima GUI live</title>
+<link rel="stylesheet" href="gui-live-preview.css">
+<link rel="stylesheet" href="gui-live-preview-players.css">
+</head>
+<body>
+<div class="top-controls">
+  <button class="sys" id="menuBtn" title="Menu di sistema">
+    <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="4" y="4" width="64" height="64" rx="17" fill="none" stroke="currentColor" stroke-width="5"/><line x1="36" y1="9" x2="36" y2="63" stroke="currentColor" stroke-width="4"/><circle cx="36" cy="36" r="12.5" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="36" cy="36" r="3.8" fill="currentColor"/></svg>
+  </button>
+  <button class="continue" id="continueBtn">Continua ›</button>
+</div>
+<div class="continue-menu hidden" id="continueMenu">
+  <button data-step="1">Un giorno</button>
+  <button data-step="match">Fino alla partita</button>
+</div>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="rail-crest">
+      <svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2 38 8v16c0 11-8 16-18 20C10 40 2 35 2 24V8Z" fill="var(--club)" stroke="var(--club-ink)" stroke-width="2"/><text x="20" y="27" text-anchor="middle" font-size="14" font-weight="800" fill="var(--club-ink)">AM</text></svg>
+      <span class="rail-crest-tip">Alessio Marini</span>
+    </div>
+    <button class="ico" data-sheet="sGiornata" title="Calendario · giornata"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+    <button class="ico" data-sheet="sPosta" title="Posta"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button>
+    <button class="ico" data-sheet="sAllenamento" title="Allenamento"><svg viewBox="0 0 24 24"><path d="M4 9v6M20 9v6M7 7v10M17 7v10M7 12h10"/></svg></button>
+    <div class="sep"></div>
+    <button class="ico on" data-sheet="sRosa" title="Rosa"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11h5M18 9v4"/></svg></button>
+    <button class="ico" data-sheet="sEnergia" title="Energia"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+    <div class="sep"></div>
+    <button class="ico" data-sheet="sStat" title="Statistiche"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+    <button class="ico" data-sheet="sCronaca" title="Cronaca"><svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-3-7 3z"/></svg></button>
+  </aside>
+
+  <main class="board" id="board">
+    <div class="pitch" id="pitch">
+      <button class="clockline" id="clockBtn" title="Apri il calendario"><span>MAR 24</span><b>10:00</b></button>
+      <div class="clock-cal hidden" id="clockCal"></div>
+      <div class="circle"></div><div class="box l"></div><div class="box r"></div><div class="six l"></div><div class="six r"></div>
+      <div class="dot h" data-p="0" style="left:12%;top:26%">1</div><div class="dot h" data-p="2" style="left:22%;top:45%">4</div>
+      <div class="dot h" data-p="4" style="left:30%;top:70%">5</div><div class="dot h" data-p="6" style="left:44%;top:38%">7</div>
+      <div class="dot h" data-p="7" style="left:39%;top:57%">9</div><div class="dot h" data-p="8" style="left:58%;top:20%">10</div>
+      <div class="dot h" data-p="10" style="left:64%;top:44%">12</div><div class="dot h" data-p="11" style="left:68%;top:63%">13</div>
+      <div class="dot h" data-p="13" style="left:56%;top:83%">14</div><div class="dot h" data-p="14" style="left:20%;top:83%">15</div>
+      <div class="dot h" data-p="15" style="left:50%;top:50%">20</div>
+      <div class="dot a" data-a="0" style="left:88%;top:50%">1</div><div class="dot a" data-a="1" style="left:74%;top:22%">2</div>
+      <div class="dot a" data-a="2" style="left:70%;top:40%">3</div><div class="dot a" data-a="3" style="left:70%;top:60%">4</div>
+      <div class="dot a" data-a="4" style="left:78%;top:78%">5</div><div class="dot a" data-a="5" style="left:62%;top:34%">6</div>
+      <div class="dot a" data-a="6" style="left:62%;top:50%">7</div><div class="dot a" data-a="7" style="left:62%;top:66%">8</div>
+      <div class="dot a" data-a="8" style="left:52%;top:28%">9</div><div class="dot a" data-a="9" style="left:50%;top:72%">10</div>
+      <div class="dot a" data-a="10" style="left:44%;top:50%">11</div>
+    </div>
+
+    <section class="sheet hidden" id="sGiornata" style="left:120px;top:24px">
+      <h3>Calendario <span>giorni della settimana</span></h3>
+      <div class="body"><div class="daychips" id="dayChips"></div><div id="dayBody"></div></div>
+    </section>
+
+    <section class="sheet hidden" id="sAppuntamenti" style="left:320px;top:96px">
+      <h3>Appuntamenti <span>giorno selezionato</span></h3>
+      <div class="body" id="appointmentBody"></div>
+    </section>
+
+    <section class="sheet hidden" id="sPosta" style="left:120px;top:370px">
+      <h3>Posta <span>×</span></h3><div class="body">
+        <div class="ev"><time>09:10</time><span><b>Osservatore Bellini</b><br>Ha visto un giocatore: fascia ampia sul passaggio, consiglio un'altra settimana.</span></div>
+        <div class="ev"><time>12:00</time><span><b>Staff medico</b><br>Home 6 è stanco.</span></div>
+      </div>
+    </section>
+
+    <section class="sheet hidden" id="sAllenamento" style="left:120px;top:360px">
+      <h3>Allenamento <span>microciclo</span></h3>
+      <div class="body">
+        <div style="font-weight:700;margin-bottom:6px">Microciclo · Martedì selezionato</div>
+        <div class="ev"><time>10:00</time><span><b>Tattica con palla</b><em class="detail">Uscita a 3 contro la pressione alta, terzini alti. Carico: medio.</em></span></div>
+        <div class="ev"><time>14:30</time><span><b>Video · analisi</b><em class="detail">La struttura ultima partita: i gol subiti da spazzata ripresa.</em></span></div>
+        <div class="ev"><time>16:00</time><span><b>Recupero individuale</b><em class="detail">Home 6: carico ridotto dopo l'ultima partita.</em></span></div>
+      </div>
+    </section>
+
+    <section class="sheet roster" id="sRosa" style="left:450px;top:50px">
+      <h3>Rosa <span>clicca un giocatore · stime con data</span></h3>
+      <div class="body"><table class="roster">
+        <thead><tr><th>#</th><th>Giocatore</th><th>Ruolo</th><th>Età</th><th>Stima</th><th>Pres</th><th>Min</th><th>Gol</th><th>Ass</th><th>Pass%</th></tr></thead>
+        <tbody id="rosterBody"></tbody>
+      </table></div>
+    </section>
+
+    <section class="sheet hidden" id="sEnergia" style="left:486px;top:350px">
+      <h3>Energia <span>corpo, non caratteristiche</span></h3><div class="body">Fatica e freschezza lette dal corpo della stagione, con la data dell'ultima partita.</div>
+    </section>
+
+    <section class="sheet hidden" id="sStat" style="right:18px;top:40px">
+      <h3>Statistiche <span>dal record</span></h3><div class="body">Possesso, tiri, passaggi e falli letti dalla partita registrata — non numeri di prova.</div>
+    </section>
+    <section class="sheet hidden" id="sCronaca" style="right:18px;top:520px">
+      <h3>Cronaca <span>per importanza</span></h3><div class="body">Ogni riga corrisponde a un evento del record; i tocchi minori restano fuori.</div>
+    </section>
+
+    <div class="phase-float" id="phaseFloat">
+      <button class="pf on" data-phase="Con palla">Possesso</button>
+      <button class="pf" data-phase="Senza palla">Non possesso</button>
+      <button class="pf" data-phase="Transizione">Transizione</button>
+    </div>
+    <div class="istr-menu hidden" id="istrMenu">
+      <div class="igrp on" data-group="Con palla"><h5>Possesso</h5>
+        <button class="chip on">Tenere palla</button><button class="chip">Allargare il gioco</button><button class="chip">Tutti in attacco</button>
+        <button class="chip">Costruire dal basso</button><button class="chip">Passaggi corti</button><button class="chip">Cercare profondità</button>
+        <button class="chip">Cambio modulo</button><button class="chip">Ritmo posato</button>
+      </div>
+      <div class="igrp" data-group="Senza palla"><h5>Non possesso</h5>
+        <button class="chip on">Più pressione</button><button class="chip">Linea alta</button><button class="chip">Aspettare</button>
+        <button class="chip">Pressing alto</button><button class="chip">Chiudere le linee</button><button class="chip">Marcatura individuale</button>
+        <button class="chip">Blocco basso</button><button class="chip">Raddoppio sul portatore</button>
+      </div>
+      <div class="igrp" data-group="Transizione"><h5>Transizione</h5>
+        <button class="chip on">Palla persa · ripiegare</button><button class="chip">Contropress</button>
+        <button class="chip">Palla recuperata · contropiede</button><button class="chip on">Palla recuperata · tenere</button>
+        <button class="chip">Azione immediata</button><button class="chip">Ricomporre il blocco</button>
+        <button class="chip">Attacco rapido</button><button class="chip">Ripiegamento alto</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="menu hidden" id="menu">
+  <h4>Opzioni</h4>
+  <button id="thBoard" class="on">Lavagna</button>
+  <button id="thNight">Notte</button>
+  <button id="thPaper">Carta</button>
+  <h4>Accessibilità</h4>
+  <button id="thContrast">Alto contrasto bianco/nero</button>
+  <h4>Gioco</h4>
+  <button>Salva</button><button>Carica</button><button>Nuova carriera</button>
+</div>
+
+<div class="tablet hidden" id="tablet">
+  <div class="tab">
+    <div class="tab-top"><span>Alessio Marini</span><span class="score">0 — 1</span><span>08:42 · 2° tempo</span></div>
+    <div class="tab-screen" id="tabScreen">
+      <div class="pitch"><div class="circle"></div><div class="box l"></div><div class="box r"></div><div class="six l"></div><div class="six r"></div>
+        <div class="dot h" style="left:18%;top:32%">4</div><div class="dot h" style="left:31%;top:54%">8</div>
+        <div class="dot h" style="left:42%;top:70%">9</div><div class="dot h" style="left:55%;top:40%">10</div>
+        <div class="dot a" style="left:72%;top:28%">3</div><div class="dot a" style="left:80%;top:62%">7</div>
+        <div class="ball" style="left:48%;top:44%"></div>
+      </div>
+    </div>
+    <div class="tab-bot">
+      <button class="tb on" id="playBtn">❚❚ Pausa</button>
+      <button class="tb">x1</button><button class="tb on">x4</button><button class="tb">x16</button>
+      <button class="tb">◉ Segui palla</button><button class="tb">Telecamera</button>
+      <button class="tb" id="benchBtn">Panchina</button><button class="tb" id="orderBtn">Istruzioni</button>
+    </div>
+  </div>
+</div>
+
+<div class="detail-ov hidden" id="detail"><div class="detail" id="detailBody"></div></div>
+<div class="pc-overlay hidden" id="pcard"><div class="pcard" id="pcardBody"></div></div>
+
+<div class="pizza-tip hidden" id="pizzaTip"></div>
+
+<script>
+const days={
+  Lun:[["10:00","Allenamento · tattica con palla","Uscita a 3 contro la pressione alta, terzini alti."],["18:30","Rapporto medico","Nessun nuovo problema."]],
+  Mar:[["10:00","Allenamento · tattica con palla","Uscita a 3 contro la pressione alta, terzini alti."],["14:30","Video","La struttura ultima partita: i gol subiti da spazzata ripresa."],["16:00","Colloquio con Home 6","Vuole più minuti."]],
+  Mer:[["11:00","Rapporto osservatori","Fascia ampia sul passaggio: da rivedere."]],
+  Gio:[["15:00","Video · analisi","Tiri da vicino e duelli aerei."]],
+  Ven:[["10:30","Rifinitura","Calci piazzati, seconda palla."]],
+  Sab:[["15:00","PARTITA · Home — Real Valcastello","Guarda dal tablet: premi qui sotto."]],
+  Dom:[["—","Riposo","Nessun impegno."]]
+};
+const dayBody=document.getElementById('dayBody');
+function renderDay(d){
+  dayBody.innerHTML='<div style="font-weight:700;margin-bottom:6px">'+d+' · oggi</div>'+
+    days[d].map((e,i)=>'<div class="ev" data-e="'+i+'"><time>'+e[0]+'</time><span><b>'+e[1]+'</b><em class="detail">'+e[2]+'</em></span></div>').join('')+
+    (d==='Sab'?'<button class="chip on" id="watchBtn">Apri la partita nel tablet ▸</button>':'');
+  const w=document.getElementById('watchBtn'); if(w) w.onclick=openTablet;
+}
+renderDay('Mar');
+const dayChips=document.getElementById('dayChips');
+dayChips.innerHTML=Object.keys(days).map(d=>'<button data-day="'+d+'">'+d+'</button>').join('');
+function openAppointments(d){
+  const a=document.getElementById('sAppuntamenti');
+  a.querySelector('h3 span').textContent=d;
+  document.getElementById('appointmentBody').innerHTML=days[d].map(e=>
+    '<div class="ev"><time>'+e[0]+'</time><span><b>'+e[1]+'</b><br>'+e[2]+'</span></div>').join('')+
+    (d==='Sab'?'<button class="chip on" id="apptWatchBtn">Apri la partita nel tablet ▸</button>':'');
+  const aw=document.getElementById('apptWatchBtn');if(aw)aw.onclick=openTablet;
+  a.classList.remove('hidden');if(!a.dataset.sized)autosizeSheet(a);bringFront(a);
+}
+dayChips.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  dayChips.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  renderDay(b.dataset.day);openAppointments(b.dataset.day);
+});
+const clockCal=document.getElementById('clockCal');
+const DAY_NUM={Lun:23,Mar:24,Mer:25,Gio:26,Ven:27,Sab:28,Dom:29};
+clockCal.innerHTML=Object.keys(days).map(d=>'<button data-day="'+d+'"'+(d==='Sab'?' class="match-day"':'')+'>'+d.toUpperCase()+' '+DAY_NUM[d]+'</button>').join('');
+clockCal.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  clockCal.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  openAppointments(b.dataset.day);clockCal.classList.add('hidden');
+});
+document.getElementById('clockBtn').onclick=e=>{e.stopPropagation();clockCal.classList.toggle('hidden')};
+document.addEventListener('click',e=>{if(!e.target.closest('#clockCal')&&!e.target.closest('#clockBtn'))clockCal.classList.add('hidden')});
+document.addEventListener('click',e=>{
+  const ev=e.target.closest('.ev');
+  if(ev&&(ev.closest('#dayBody')||ev.closest('#sAllenamento')))ev.classList.toggle('open');
+});
+document.querySelectorAll('.day').forEach(b=>b.onclick=()=>{
+  const daySheet=document.getElementById('sGiornata');
+  if(b.classList.contains('sel')&&!daySheet.classList.contains('hidden')){
+    daySheet.classList.add('hidden');return;
+  }
+  document.querySelectorAll('.day').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); renderDay(b.dataset.day);
+  daySheet.classList.remove('hidden');if(!daySheet.dataset.sized)autosizeSheet(daySheet);bringFront(daySheet);
+});
+const themes={'thBoard':'','thNight':'theme-night','thPaper':'theme-paper','thContrast':'contrast'};
+Object.keys(themes).forEach(id=>document.getElementById(id).onclick=()=>{
+  document.body.className=themes[id]; document.querySelectorAll('.menu button').forEach(x=>x.classList.remove('on')); document.getElementById(id).classList.add('on'); document.getElementById('menu').classList.add('hidden');
+});
+document.getElementById('menuBtn').onclick=()=>document.getElementById('menu').classList.toggle('hidden');
+let currentDayIdx=1;
+const dayKeys=Object.keys(days);
+function setCurrentDay(i){
+  currentDayIdx=Math.max(0,Math.min(dayKeys.length-1,i));
+  const d=dayKeys[currentDayIdx];
+  document.querySelector('#clockBtn span').textContent=d.toUpperCase()+' '+DAY_NUM[d];
+  openAppointments(d);
+}
+document.getElementById('continueBtn').onclick=e=>{e.stopPropagation();document.getElementById('continueMenu').classList.toggle('hidden')};
+document.querySelectorAll('#continueMenu button').forEach(b=>b.onclick=e=>{
+  e.stopPropagation();
+  setCurrentDay(b.dataset.step==='match'?dayKeys.indexOf('Sab'):currentDayIdx+1);
+  document.getElementById('continueMenu').classList.add('hidden');
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#continueMenu')&&!e.target.closest('#continueBtn'))document.getElementById('continueMenu').classList.add('hidden');
+});
+function openTablet(){document.getElementById('tablet').classList.remove('hidden')}
+document.querySelector('.tab-top').ondblclick=()=>document.getElementById('tablet').classList.add('hidden');
+document.querySelectorAll('[data-sheet]').forEach(b=>{
+  const s=document.getElementById(b.dataset.sheet);
+  b.classList.toggle('on',!s.classList.contains('hidden'));
+  b.onclick=()=>{
+    s.classList.toggle('hidden');
+    b.classList.toggle('on',!s.classList.contains('hidden'));
+    if(!s.classList.contains('hidden')){if(!s.dataset.sized)autosizeSheet(s);wirePanels(s);bringFront(s)}
+  };
+});
+document.getElementById('benchBtn').onclick=()=>alert('Panchina: cambi con il loro tick (input della partita).');
+document.getElementById('orderBtn').onclick=()=>alert('Istruzioni rapide integrate nella cornice del tablet.');
+document.getElementById('playBtn').onclick=e=>{e.target.textContent=e.target.textContent.includes('Pausa')?'▶ Gioca':'❚❚ Pausa';e.target.classList.toggle('on')};
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+  c.classList.toggle('on');
+  if(c.closest('#istrMenu'))openDetail('Istruzione · '+c.textContent,'Canale dalla panchina scelto dal gioco (voce, gesto, foglietto al riposo). Livello 3: vedi chi l\'ha ricevuta sulla lavagna.');
+});
+// magnetic drag; a plain click on the top edge expands the sheet to its content
+function clampSheet(s){
+  const b=document.getElementById('board').getBoundingClientRect();
+  let x=parseFloat(s.style.left)||0,y=parseFloat(s.style.top)||0;
+  // Collapsed sheets may sit outside the pitch; expanded ones must fit on screen.
+  if(s.classList.contains('expanded')){
+    x=Math.max(8-b.left,Math.min(x,window.innerWidth-b.left-s.offsetWidth-8));
+    y=Math.max(8-b.top,Math.min(y,window.innerHeight-b.top-s.offsetHeight-8));
+  }else{
+    x=Math.max(-s.offsetWidth+60,Math.min(x,window.innerWidth-b.left-60));
+    y=Math.max(-s.offsetHeight+40,Math.min(y,window.innerHeight-b.top-40));
+  }
+  s.style.left=x+'px';s.style.top=y+'px';
+}
+function snapSheet(s){
+  const b=document.getElementById('board').getBoundingClientRect(),T=20;
+  let x=parseFloat(s.style.left)||0,y=parseFloat(s.style.top)||0,snapped=false;
+  const align=(v,targets)=>{for(const t of targets){if(Math.abs(v-t)<T){snapped=true;return t}}return v};
+  x=align(x,[8,b.width-s.offsetWidth-8]);
+  y=align(y,[8,b.height-s.offsetHeight-8]);
+  allSheets.forEach(o=>{
+    if(o===s||o.classList.contains('hidden'))return;
+    const ox=parseFloat(o.style.left)||0,oy=parseFloat(o.style.top)||0,ow=o.offsetWidth,oh=o.offsetHeight;
+    x=align(x,[ox,ox+ow-s.offsetWidth,ox+ow,ox-s.offsetWidth]);
+    y=align(y,[oy,oy+oh-s.offsetHeight,oy+oh,oy-s.offsetHeight]);
+  });
+  x=Math.max(-s.offsetWidth+60,Math.min(x,window.innerWidth-b.left-60));
+  y=Math.max(-s.offsetHeight+40,Math.min(y,window.innerHeight-b.top-40));
+  s.style.left=x+'px';s.style.top=y+'px';
+  s.classList.toggle('snapped',snapped);
+}
+function autosizeSheet(s){
+  const board=document.getElementById('board'),body=s.querySelector('.body'),head=s.querySelector('h3');
+  s.style.width='';s.style.height='';body.style.maxHeight='none';
+  const w=Math.max(260,Math.min(body.scrollWidth+26,board.clientWidth-24));
+  const h=Math.max(90,Math.min((head?head.offsetHeight:0)+body.scrollHeight+24,board.clientHeight-24));
+  s.style.width=w+'px';s.style.height=h+'px';
+  s.style.left=Math.max(0,(board.clientWidth-s.offsetWidth)/2)+'px';
+  s.style.top=Math.max(0,(board.clientHeight-s.offsetHeight)/2)+'px';
+  s.dataset.sized='1';clampSheet(s);
+}
+function wireResize(s,rz){
+  let sx,sy,sw,sh,resizing=false;
+  rz.onpointerdown=e=>{e.stopPropagation();resizing=true;sx=e.clientX;sy=e.clientY;sw=s.offsetWidth;sh=s.offsetHeight;try{rz.setPointerCapture(e.pointerId)}catch(_){}};
+  rz.onpointermove=e=>{
+    if(!resizing)return;
+    s.style.width=Math.max(240,sw+e.clientX-sx)+'px';
+    s.style.height=Math.max(90,sh+e.clientY-sy)+'px';clampSheet(s);
+  };
+  rz.onpointerup=e=>{resizing=false;try{if(rz.hasPointerCapture(e.pointerId))rz.releasePointerCapture(e.pointerId)}catch(_){};snapSheet(s)};
+}
+function wireDrag(s){
+  const grip=s.querySelector('.grip');let sx,sy,ox,oy,moved,dragging=false;
+  grip.onpointerdown=e=>{
+    sx=e.clientX;sy=e.clientY;ox=parseFloat(s.style.left)||0;oy=parseFloat(s.style.top)||0;moved=false;dragging=true;
+    try{grip.setPointerCapture(e.pointerId)}catch(_){}
+  };
+  grip.onpointermove=e=>{
+    if(!dragging)return;
+    if(Math.abs(e.clientX-sx)>3||Math.abs(e.clientY-sy)>3)moved=true;
+    if(!moved)return;
+    s.style.left=(ox+e.clientX-sx)+'px';s.style.top=(oy+e.clientY-sy)+'px';clampSheet(s);
+  };
+  grip.onpointerup=e=>{
+    dragging=false;
+    try{if(grip.hasPointerCapture(e.pointerId))grip.releasePointerCapture(e.pointerId)}catch(_){}
+    if(moved)snapSheet(s);
+    s.dataset.dragmoved=moved?'1':'0';
+  };
+  grip.ondblclick=e=>{
+    e.stopPropagation();s.classList.add('hidden');
+    const icon=document.querySelector('[data-sheet="'+s.id+'"]');if(icon)icon.classList.remove('on');
+  };
+}
+
+const players=[
+  {n:1,name:'Davide Sereni',role:'Portiere',age:24,app:12,min:1080,g:0,a:0,pass:71,q:2,u:0,scout:'Preparatore M. Riva',date:'24 nov'},
+  {n:2,name:'Matteo Coliani',role:'Portiere',age:21,app:2,min:180,g:0,a:0,pass:68,q:1,u:2,scout:'Osservatore L. Bellini',date:'22 nov'},
+  {n:4,name:'Luca Lomato',role:'Terzino',age:22,app:11,min:946,g:0,a:2,pass:82,q:2,u:1,scout:'Preparatore M. Riva',date:'24 nov'},
+  {n:5,name:'Alessio Ferrari',role:'Terzino',age:20,app:8,min:650,g:0,a:1,pass:76,q:1,u:2,scout:'Preparatore M. Riva',date:'20 nov'},
+  {n:6,name:'Alessio Gianello',role:'Terzino',age:27,app:12,min:1024,g:1,a:0,pass:79,q:2,u:0,scout:'Preparatore M. Riva',date:'24 nov'},
+  {n:8,name:'Riccardo Ricesi',role:'Terzino',age:31,app:12,min:1080,g:0,a:1,pass:84,q:2,u:0,scout:'Preparatore M. Riva',date:'24 nov'},
+  {n:7,name:'Daniele Pellelo',role:'Centrocampista',age:28,app:12,min:988,g:2,a:1,pass:86,q:3,u:0,scout:'Analista S. Fonti',date:'24 nov'},
+  {n:9,name:'Nicola Valotti',role:'Centrocampista',age:25,app:12,min:1042,g:3,a:4,pass:88,q:3,u:0,scout:'Analista S. Fonti',date:'24 nov'},
+  {n:10,name:'Stefano Toroni',role:'Centrocampista',age:29,app:11,min:901,g:1,a:2,pass:81,q:2,u:0,scout:'Analista S. Fonti',date:'24 nov'},
+  {n:11,name:'Alessio Vitetti',role:'Centrocampista',age:23,app:9,min:612,g:1,a:0,pass:77,q:2,u:1,scout:'Osservatore L. Bellini',date:'21 nov'},
+  {n:12,name:'Fabio Ricuci',role:'Esterno',age:26,app:12,min:967,g:2,a:3,pass:80,q:2,u:0,scout:'Analista S. Fonti',date:'24 nov'},
+  {n:13,name:'Paolo Vitari',role:'Esterno',age:22,app:7,min:438,g:0,a:1,pass:74,q:1,u:2,scout:'Osservatore L. Bellini',date:'22 nov'},
+  {n:14,name:'Tommaso Carucci',role:'Esterno',age:24,app:10,min:755,g:1,a:2,pass:79,q:2,u:1,scout:'Preparatore M. Riva',date:'24 nov'},
+  {n:15,name:'Andrea Torardi',role:'Attaccante',age:30,app:12,min:1018,g:6,a:2,pass:72,q:3,u:0,scout:'Analista S. Fonti',date:'24 nov'},
+  {n:18,name:'Marco Fenzi',role:'Attaccante',age:19,app:5,min:274,g:1,a:0,pass:69,q:1,u:2,scout:'Osservatore L. Bellini',date:'23 nov'},
+  {n:20,name:'Giulio Roversi',role:'Attaccante',age:27,app:12,min:883,g:4,a:3,pass:75,q:2,u:1,scout:'Analista S. Fonti',date:'24 nov'}
+];
+const opponents=[
+  {n:1,name:'Andrea Valli',role:'Portiere',q:2},{n:2,name:'Simone Brevi',role:'Terzino',q:1},
+  {n:3,name:'Marco Zanetti',role:'Terzino',q:2},{n:4,name:'Luca Ferroni',role:'Difensore',q:2},
+  {n:5,name:'Pietro Sala',role:'Difensore',q:1},{n:6,name:'Davide Moretti',role:'Centrocampista',q:2},
+  {n:7,name:'Emanuele Rossi',role:'Centrocampista',q:3},{n:8,name:'Federico Conti',role:'Centrocampista',q:2},
+  {n:9,name:'Gabriele Serra',role:'Attaccante',q:3},{n:10,name:'Nicola Fabbri',role:'Attaccante',q:2},
+  {n:11,name:'Roberto Viti',role:'Esterno',q:1}
+];
+const LABEL=['Scarso','Nella media','Buono','Eccellente'];
+const OFF=[0,1,-1,0,1,0,0,-1,2,1,-1,0,0,1,1,-1];
+const GROUPS={
+  'Cognitivo':['Lettura','Visione','Anticipo','Decisione'],
+  'Possesso':['Passaggio','Primo controllo','Dribbling','Cross','Colpo di testa'],
+  'Non possesso':['Marcatura','Intercetto','Contrasto','Copertura'],
+  'Fisico':['Velocità','Accelerazione','Resistenza','Forza','Gioco aereo']
+};
+const ROLE_W={
+  Portiere:{'Passaggio':-1,'Primo controllo':-1,'Dribbling':-2,'Cross':-2,'Colpo di testa':2,'Marcatura':0,'Intercetto':1,'Contrasto':0,'Copertura':1,'Velocità':-1,'Accelerazione':-1,'Resistenza':0,'Forza':1,'Anticipo':2,'Decisione':1,'Lettura':2,'Gioco aereo':2},
+  Terzino:{'Passaggio':0,'Primo controllo':0,'Dribbling':0,'Cross':1,'Colpo di testa':1,'Marcatura':2,'Intercetto':2,'Contrasto':2,'Copertura':2,'Velocità':1,'Accelerazione':1,'Resistenza':1,'Forza':1,'Anticipo':1,'Decisione':0,'Lettura':1,'Gioco aereo':1},
+  Centrocampista:{'Passaggio':2,'Primo controllo':2,'Dribbling':1,'Cross':0,'Colpo di testa':1,'Marcatura':0,'Intercetto':1,'Contrasto':1,'Copertura':0,'Velocità':0,'Accelerazione':0,'Resistenza':2,'Forza':0,'Anticipo':2,'Decisione':2,'Lettura':2,'Gioco aereo':1},
+  Esterno:{'Passaggio':1,'Primo controllo':1,'Dribbling':2,'Cross':2,'Colpo di testa':0,'Marcatura':0,'Intercetto':0,'Contrasto':1,'Copertura':0,'Velocità':2,'Accelerazione':2,'Resistenza':1,'Forza':0,'Anticipo':1,'Decisione':1,'Lettura':1,'Gioco aereo':0},
+  Attaccante:{'Passaggio':0,'Primo controllo':1,'Dribbling':2,'Cross':0,'Colpo di testa':2,'Marcatura':-1,'Intercetto':-1,'Contrasto':0,'Copertura':-1,'Velocità':1,'Accelerazione':1,'Resistenza':0,'Forza':1,'Anticipo':2,'Decisione':2,'Lettura':2,'Gioco aereo':2}
+};
+const STATS=['Passaggi completati','Tiri','Contrasti vinti','Duelli aerei','Recuperi','Cross riusciti'];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function bandChip(v,mixed){
+  const t=mixed?'tra '+LABEL[v]+' e '+LABEL[clamp(v-1,0,3)]:LABEL[v];
+  return '<span class="band'+(mixed?' mixed':'')+'" title="'+t+' · fascia di giudizio, non un numero vero">'+t+'</span>';
+}
+function bandDots(v,mixed){
+  const dots=[0,1,2,3].map(k=>'<i class="'+(k<=v?'on':'')+(mixed&&k===v?' half':'')+'"></i>').join('');
+  return '<span class="dots4" title="'+LABEL[v]+(mixed?' o '+LABEL[Math.max(0,v-1)]:'')+' · fascia di giudizio">'+dots+'</span>';
+}
+document.getElementById('rosterBody').innerHTML=players.map((p,i)=>
+  '<tr class="main" data-p="'+i+'"><td>'+p.n+'</td><td class="pname" data-open="'+i+'"><b>'+p.name+'</b></td><td>'+p.role+'</td><td>'+p.age+'</td><td>'+bandChip(p.q,p.u>1)+'</td><td>'+p.app+'</td><td>'+p.min+'</td><td>'+p.g+'</td><td>'+p.a+'</td><td>'+p.pass+'%</td></tr>'+
+  '<tr class="row-detail" data-d="'+i+'"><td colspan="10"><div>'+p.min+' minuti · '+p.g+' gol · '+p.a+' assist · '+p.pass+'% passaggi · firma '+p.scout+' ('+p.date+')</div></td></tr>'
+).join('');
+document.querySelectorAll('#rosterBody tr.main').forEach(tr=>tr.onclick=()=>{
+  const d=document.querySelector('#rosterBody tr.row-detail[data-d="'+tr.dataset.p+'"]');
+  d.classList.toggle('on');
+});
+document.querySelectorAll('#rosterBody td.pname').forEach(td=>td.onclick=e=>{e.stopPropagation();openPlayer(+td.dataset.open)});
+document.querySelectorAll('#rosterBody button[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();openPlayer(+b.dataset.open)});
+const tip=document.createElement('div');tip.className='token-tip hidden';document.body.appendChild(tip);
+function moveTip(e){tip.style.left=Math.min(e.clientX+14,window.innerWidth-190)+'px';tip.style.top=Math.min(e.clientY+12,window.innerHeight-90)+'px'}
+document.querySelectorAll('#pitch .dot[data-p],#pitch .dot[data-a]').forEach(d=>{
+  d.addEventListener('pointerenter',e=>{
+    const p=d.dataset.p?players[+d.dataset.p]:opponents[+d.dataset.a];
+    const side=d.dataset.p?'Casa · ':'Ospite · ';
+    tip.innerHTML='<b>'+p.n+' · '+p.name+'</b><br><span>'+side+p.role+' · stima '+LABEL[p.q]+'</span>';
+    tip.classList.remove('hidden');moveTip(e);
+  });
+  d.addEventListener('pointermove',moveTip);
+  d.addEventListener('pointerleave',()=>tip.classList.add('hidden'));
+});
+let currentPhase='Con palla';
+// only our own tokens are draggable: the opponent's coach chooses his shape
+document.querySelectorAll('#pitch .dot.h').forEach(d=>{
+  d.addEventListener('pointerdown',e=>{
+    e.stopPropagation();d.setPointerCapture(e.pointerId);
+    d.dataset.dragging='1';d.dataset.moved='0';d.dataset.sx=e.clientX;d.dataset.sy=e.clientY;
+  });
+  d.addEventListener('pointermove',e=>{
+    if(d.dataset.dragging!=='1')return;
+    if(Math.abs(e.clientX-+d.dataset.sx)>3||Math.abs(e.clientY-+d.dataset.sy)>3)d.dataset.moved='1';
+    const r=document.getElementById('pitch').getBoundingClientRect();
+    const x=clamp(((e.clientX-r.left)/r.width)*100,2,98);
+    const y=clamp(((e.clientY-r.top)/r.height)*100,3,97);
+    d.style.left=x+'%';d.style.top=y+'%';
+    const p=players[+d.dataset.p];
+    tip.innerHTML='<b>'+p.n+' · '+p.name+'</b><br><span>'+Math.round(x*1.05)+' m · '+Math.round(y*0.68)+' m</span>';
+    tip.classList.remove('hidden');moveTip(e);
+  });
+  d.addEventListener('pointerup',e=>{
+    if(d.hasPointerCapture(e.pointerId))d.releasePointerCapture(e.pointerId);
+    delete d.dataset.dragging;
+    const idx=[...document.querySelectorAll('#pitch .dot.h')].indexOf(d);
+    (phaseLayouts[currentPhase]||[])[idx]=[parseFloat(d.style.left),parseFloat(d.style.top)];
+  });
+});
+document.querySelectorAll('#pitch .dot').forEach(d=>{
+  d.addEventListener('click',()=>{
+    if(d.dataset.moved==='1'){d.dataset.moved='0';return}
+    if(d.dataset.p){openPlayer(+d.dataset.p);return}
+    const o=opponents[+d.dataset.a];
+    const report={
+      'Con palla':'il report dell’analista li vede larghi e alti, pronti a ripiegare',
+      'Transizione':'il report li vede compatti sul pallone, con le linee vicine',
+      'Senza palla':'il report li vede in blocco basso, con le distanze corte',
+      'Nessuna':'il report non è ancora disponibile'
+    }[currentPhase];
+    openDetail('Ospite · '+o.n+' '+o.name,'Ruolo: '+o.role+' · stima '+LABEL[o.q]+'.<br>Disposizione dal report dell’analista: '+report+'. La sceglie l’allenatore avversario: qui non si sposta.');
+  });
+});
+const PIZZA_SHORT=['Pass','Tiri','Contr','Aerei','Rec','Cross'];
+function pizza(vals){
+  const R=62,cx=110,cy=100;
+  let s='<svg class="pizza" viewBox="0 0 220 200" role="img" aria-label="Percentili per ruolo">';
+  [20,40,60,80,100].forEach(r=>{s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(R*r/100)+'" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1"/>'});
+  s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(R/2)+'" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="3 3"/>';
+  vals.forEach((v,i)=>{
+    const a0=(i*60-90)*Math.PI/180,a1=((i+1)*60-90)*Math.PI/180,am=(a0+a1)/2,r=R*v/100;
+    const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+    const above=v>=50,shades=[.95,.82,.70,.60,.50,.42];
+    s+='<path data-i="'+i+'" d="M '+cx+' '+cy+' L '+x0.toFixed(1)+' '+y0.toFixed(1)+' A '+r.toFixed(1)+' '+r.toFixed(1)+' 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+' Z" style="fill:'+(above?'var(--club)':'#8f969d')+'" opacity="'+(above?shades[i]:'.42')+'"/>';
+  });
+  s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1"/></svg>';
+  return s;
+}
+function reflowPanels(page,kids,keep){
+  const gap=10,pr=page.getBoundingClientRect();
+  const rect=p=>{const r=p.getBoundingClientRect();return {x:r.left-pr.left,y:r.top-pr.top,w:p.offsetWidth,h:p.offsetHeight}};
+  const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  const keepBox=keep?rect(keep):null;
+  let stackY=keepBox?keepBox.y+keepBox.h+gap:0;
+  const boxes=[];
+  kids.forEach(p=>{
+    if(p===keep)return;
+    const baseX=p.offsetLeft,baseY=p.offsetTop,w=p.offsetWidth,h=p.offsetHeight;
+    let x=baseX,y=baseY;
+    if(keepBox&&hit({x,y,w,h},keepBox)){y=stackY;stackY+=h+gap}
+    p.dataset.dx=String(x-baseX);p.dataset.dy=String(y-baseY);
+    p.style.transform='translate('+p.dataset.dx+'px,'+p.dataset.dy+'px)';
+    boxes.push({x,y,w,h});
+  });
+  if(!keep)boxes.push(keepBox||{x:0,y:0,w:0,h:0});else boxes.push(keepBox);
+  page.style.height=(Math.max(0,...boxes.map(b=>b.y+b.h))+24)+'px';
+}
+function wirePanels(root){
+  root.querySelectorAll('.pc-page').forEach(page=>{
+    if(page.dataset.wired)return;
+    const kids=[...page.querySelectorAll('.panel, .attrcard, .nest')].filter(k=>!k.parentElement.closest('.panel, .nest'));
+    if(!kids.length)return;
+    kids.forEach(p=>{
+      p.style.position='relative';p.dataset.dx='0';p.dataset.dy='0';
+      const h=p.querySelector('.panel-head')||p.querySelector('.nest-head')||p.querySelector('h4')||p;
+      if(h){
+        h.style.cursor='move';p.style.touchAction='none';let sx,sy,ox,oy,on=false;
+        let swapped=false;
+        p.onpointerdown=e=>{
+          if(e.target.closest('button,.resizer,.chip,.ntab,[contenteditable]'))return;
+          e.stopPropagation();on=true;swapped=false;sx=e.clientX;sy=e.clientY;ox=parseFloat(p.dataset.dx)||0;oy=parseFloat(p.dataset.dy)||0;try{p.setPointerCapture(e.pointerId)}catch(_){}
+        };
+        p.onpointermove=e=>{
+          if(!on||swapped)return;
+          const nx=ox+e.clientX-sx,ny=oy+e.clientY-sy;
+          const cur=p.getBoundingClientRect(),cdx=parseFloat(p.dataset.dx)||0,cdy=parseFloat(p.dataset.dy)||0;
+          const pred={left:cur.left+(nx-cdx),top:cur.top+(ny-cdy),right:cur.right+(nx-cdx),bottom:cur.bottom+(ny-cdy)};
+          const clash=[...page.querySelectorAll('.panel, .attrcard, .nest')].some(q=>{
+            if(q===p||!q.parentElement||q.parentElement.closest('.panel, .nest'))return false;
+            const o=q.getBoundingClientRect();
+            return pred.left<o.right&&pred.right>o.left&&pred.top<o.bottom&&pred.bottom>o.top;
+          });
+          if(!clash){p.dataset.dx=String(nx);p.dataset.dy=String(ny);p.style.transform='translate('+nx+'px,'+ny+'px)'}
+        };
+        p.onpointerup=e=>{on=false;try{if(p.hasPointerCapture(e.pointerId))p.releasePointerCapture(e.pointerId)}catch(_){}};
+      }
+      if(!p.querySelector('.resizer')){
+        const rz=document.createElement('div');rz.className='resizer';p.appendChild(rz);
+        let rsx,rsy,rsw,rsh,resizing=false;
+        rz.onpointerdown=e=>{e.stopPropagation();resizing=true;rsx=e.clientX;rsy=e.clientY;rsw=p.offsetWidth;rsh=p.offsetHeight;try{rz.setPointerCapture(e.pointerId)}catch(_){}};
+        rz.onpointermove=e=>{
+          if(!resizing)return;
+          p.style.width=Math.max(180,rsw+e.clientX-rsx)+'px';
+          p.style.height=Math.max(100,rsh+e.clientY-rsy)+'px';
+        };
+        rz.onpointerup=e=>{resizing=false;try{if(rz.hasPointerCapture(e.pointerId))rz.releasePointerCapture(e.pointerId)}catch(_){}};
+      }
+    });
+    page.dataset.wired='1';
+  });
+}
+function openPlayer(i){
+  const p=players[i], ini=p.name.split(' ').map(x=>x[0]).join('').slice(0,2);
+  const attrMap={},mixedMap={};
+  Object.entries(GROUPS).forEach(([g,items])=>items.forEach(label=>{
+    attrMap[label]=clamp(p.q+((ROLE_W[p.role]||{})[label]||0),0,3);
+    mixedMap[label]=p.u>1&&(label.length+i)%5===0;
+  }));
+  const groups=Object.entries(GROUPS).map(([g,items])=>{
+    const rows=items.map(label=>'<div class="attr"><span>'+label+'</span>'+bandDots(attrMap[label],mixedMap[label])+'</div>').join('');
+    return '<div class="panel attrcard"><h4>'+g+'</h4>'+rows+'</div>';
+  }).join('');
+  const vals=STATS.map((_,j)=>clamp(18+p.q*20+((j*17+p.n*7)%48),4,96));
+  const legend=STATS.map((s,j)=>'<div class="statline"><span>'+s+'</span><b>'+vals[j]+'</b></div>').join('');
+  const key=LABEL.slice().reverse().map(l=>'<span>'+l+'</span>').join('');
+  const pizzaFacts='<div class="pizza-facts"><span><i>Presenze</i>'+p.app+'</span><span><i>Minuti</i>'+p.min+'</span>'+
+    '<span><i>Gol</i>'+p.g+'</span><span><i>Assist</i>'+p.a+'</span></div>';
+  const bandLegend=LABEL.map(l=>'<span class="band" data-band="'+l+'">'+l+'</span>').join('');
+  const bandFromPct=v=>v>=90?LABEL[3]:v>=70?LABEL[2]:v>=40?LABEL[1]:LABEL[0];
+  const mk=v=>String(Math.round(v));
+  const coachStats={
+    'Possesso e costruzione':[
+      ['Passaggi',mk(p.app*(28+p.q*6))],['Passaggi completi',p.pass+'%'],
+      ['Progressivi',mk(p.app*(3+p.q))],['Pass chiave',mk(p.app*(1+p.q/2))],
+      ['Cross',mk(p.app*((['Esterno','Terzino'].includes(p.role)?4:1)+p.q))],
+      ['Cross riusciti',mk(p.app*(1+p.q/2))],['Primi controlli',mk(p.app*(6+p.q))],
+      ['Palloni persi',mk(p.app*(3+(3-p.q)))]
+    ],
+    'Attacco e finalizzazione':[
+      ['Tiri',mk(p.app*(2+p.g))],['Tiri in porta',mk(p.app*(1+p.g/2))],
+      ['Gol',String(p.g)],['Assist',String(p.a)],
+      ['Colpi di testa',mk(p.app*(1+attrMap['Colpo di testa']))],
+      ['Occasioni create',mk(p.app*(1+p.a/2))],['Dribbling vinti',mk(p.app*(1+p.q*1.5))],
+      ['Fuorigioco',mk(p.app*(i%3))]
+    ],
+    'Difesa e duelli':[
+      ['Contrasti vinti',mk(p.app*(1+attrMap['Contrasto']))],
+      ['Intercetti',mk(p.app*(1+attrMap['Intercetto']))],
+      ['Duelli aerei vinti',mk(p.app*(1+attrMap['Gioco aereo']))],
+      ['Recuperi',mk(p.app*(2+p.q))],['Coperture',mk(p.app*(1+attrMap['Copertura']))],
+      ['Falli commessi',mk(p.app*(1+i%3))],['Ammonizioni',p.app>8?1:0],['Espulsioni',0]
+    ],
+    'Fisico e forma':[
+      ['Minuti',p.min],['Distanza km',(p.min*0.011).toFixed(1)],
+      ['Sprint',mk(p.app*(5+p.q))],['Fatica visibile',(30+i%40)+'%'],
+      ['Freschezza cognitiva',(55+i%30)+'%'],['Partite consecutive',p.app],
+      ['Recupero',i%3===0?'Ridotto':'Regolare'],['Carico',(62+i%20)+'%']
+    ]
+  };
+  const badges=[];
+  if(attrMap['Passaggio']>=2&&attrMap['Lettura']>=2)badges.push('regista');
+  if(attrMap['Dribbling']>=2&&attrMap['Velocità']>=2)badges.push('incursore');
+  if(attrMap['Marcatura']>=2&&attrMap['Copertura']>=2)badges.push('muro');
+  if(attrMap['Colpo di testa']>=2&&attrMap['Decisione']>=2)badges.push('finalizzatore');
+  if(attrMap['Dribbling']>=2&&attrMap['Primo controllo']>=2)badges.push('conduttore');
+  if(!badges.length)badges.push('ruolo difensivo');
+  const ARCH_MEANING={
+    regista:'Cerca il passaggio tra le linee, viene a ricevere e detta il ritmo: i compagni si muovono in base al suo tempo.',
+    incursore:'Attacca lo spazio tra le linee e arriva in area: chi lo marca deve scegliere tra seguirlo e coprire la corsa.',
+    muro:'Tiene la posizione, copre e chiude le linee di passaggio: lascia meno spazio dietro di sé.',
+    finalizzatore:'Cerca la conclusione in area e si muove per il cross: si libera prima del passaggio, non dopo.',
+    conduttore:'Porta palla in avanti, attira la pressione e serve il compagno libero: guadagna metri prima di passare.'
+  };
+  const seasonRows=[['Partite',p.app],['Minuti',p.min],['Gol',p.g],['Assist',p.a],['Passaggi completati',p.pass+'%']]
+    .map(r=>'<div class="nest-row"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
+  const careerRows=[['Partite',p.app*7],['Minuti',p.min*7],['Gol',p.g*7+3],['Assist',p.a*7+2],['Stagioni',7]]
+    .map(r=>'<div class="nest-row"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
+  const birth=String(1+(i*3)%28).padStart(2,'0')+'/'+String(1+(i*5)%12).padStart(2,'0')+'/'+(1995+i%9);
+  const height=174+((i*7)%19),weight=67+((i*5)%17);
+  const foot=['Destro','Sinistro','Entrambi'][i%3===0?2:i%2];
+  const POS={Portiere:['Portiere'],Terzino:['Terzino','Esterno'],Centrocampista:['Centrocampista','Trequarti','Difensore centrale'],Esterno:['Esterno','Attaccante'],Attaccante:['Attaccante','Trequarti']};
+  const positions=POS[p.role]||[p.role];
+  const facts='<div class="head-facts"><span><i>Nato</i>'+birth+'</span><span><i>Altezza</i>'+height+' cm</span>'+
+    '<span><i>Peso</i>'+weight+' kg</span><span><i>Piede</i>'+foot+'</span>'+
+    '<span class="pos"><i>Posizioni</i>'+positions.map((x,j)=>'<b class="'+(j===0?'main':'')+'">'+x+'</b>').join('')+'</span></div>';
+  const ZONES={Portiere:[[12,40]],Terzino:[[22,28],[22,72]],Centrocampista:[[45,50],[58,34],[58,66]],
+    Esterno:[[62,24],[62,76]],Attaccante:[[76,40],[76,60],[88,50]]};
+  const spots=(ZONES[p.role]||[[50,50]]).map(z=>[+(z[0]*1.2).toFixed(1),+(z[1]*0.8).toFixed(1)]);
+  const blobs=spots.map(s=>'<circle cx="'+s[0]+'" cy="'+s[1]+'" r="26" fill="url(#heatg)"/>').join('');
+  const cores=spots.map(s=>'<circle cx="'+s[0]+'" cy="'+s[1]+'" r="7" fill="url(#heatcore)" opacity=".75"/>').join('');
+  const archHeader='<div class="head-arch" title="Passa il mouse su un archetipo per vedere cosa cambia in campo"><span>Archetipi</span>'+
+    badges.map(b=>'<span class="badge earned" title="'+ARCH_MEANING[b]+'">'+b+'</span>').join('')+'</div>';
+  const rows=(items)=>items.map(r=>'<div class="nest-row"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
+  const editRows=(items)=>items.map(r=>'<div class="nest-row"><span>'+r[0]+'</span><b'+(r[2]?' data-cycle="'+r[2]+'" title="Clicca per cambiare"':'')+'>'+r[1]+'</b></div>').join('');
+  const focus=Object.entries(attrMap).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(' + ');
+  const sessionOpts='Tattica con palla|Fisico e cambi direzione|Video · analisi|Calci piazzati|Recupero collettivo';
+  const loadOpts='Basso|Medio|Alto';
+  const trainingPage='<div class="panel"><h4>Allenamento generale · martedì 24 novembre</h4>'+editRows([
+    ['Seduta 10:00','Tattica con palla',sessionOpts],['Seduta 11:30','Fisico e cambi direzione',sessionOpts],
+    ['Seduta 14:30','Video · analisi',sessionOpts],['Seduta 16:00','Calci piazzati',sessionOpts],
+    ['Carico settimanale',(62+i%20)+'%',''],['Obiettivo','Pressing alto · uscita a 3','Pressing alto · uscita a 3|Blocco basso · ripiegare|Costruzione dal basso|Attacco rapido']
+  ])+'</div>'+
+  '<div class="panel"><h4>Gestione dell’allenamento</h4>'+editRows([
+    ['Microciclo','MD-4 → MD-1','MD-5|MD-4 → MD-1|MD-3|MD-2|MD-1'],
+    ['Responsabile','Preparatore M. Riva','Preparatore M. Riva|Vice allenatore|Analista S. Fonti'],
+    ['Firma e data',p.date,''],['Comprensione del piano',(58+i%30)+'%' ,''],
+    ['Recupero',i%3===0?'Ridotto dopo l’ultima partita':'Regolare','Regolare|Ridotto dopo l’ultima partita'],
+    ['Input della seduta',p.date+' · datato','']
+  ])+'</div>'+
+  '<div class="panel"><h4>Allenamento individuale · '+p.name+'</h4>'+editRows([
+    ['Focus principale',focus,Object.keys(attrMap).join('|')],
+    ['Minuti',String(15+i%16),'15|20|25|30'],
+    ['Carico',i%3===0?'Ridotto':'Medio',loadOpts],
+    ['Piede di lavoro','Principale','Principale|Debole|Entrambi'],
+    ['Firma','Preparatore M. Riva','Preparatore M. Riva|Analista S. Fonti|Osservatore L. Bellini'],
+    ['Valido fino','Prossima partita','Prossima partita|Fine settimana|Fine mese']
+  ])+'</div>';
+  const clubs='Nessuno|Real Valcastello|Inter|Juventus|Milan|Lazio';
+  const transferPage='<div class="panel"><h4>Storico trasferimenti</h4>'+editRows([
+    [(1995+i%9+18)+' · giovanile','Promosso in prima squadra'],
+    [(2018+i%5)+' · prestito','Real Valcastello → Alessio Marini'],
+    [(2021+i%4)+' · definitivo',(2+i%7)+',4 Mln'],
+    ['Scadenza contratto','30/06/'+(2027+i%3)]
+  ])+'</div>'+
+  '<div class="panel"><h4>Stato trasferimento</h4>'+editRows([
+    ['Stato','Nessuna offerta','Nessuna offerta|Offerta ricevuta|Trattativa|Accordo'],
+    ['Club interessati','Real Valcastello',clubs],
+    ['Valutazione',(8+i%9)+' Mln',''],
+    ['Clausola',(12+i%15)+' Mln',''],
+    ['Scadenza','30/06/'+(2027+i%3),''],
+    ['Fonte','Direttore sportivo','Direttore sportivo|Agente|Osservatore']
+  ])+'</div>'+
+  '<div class="panel"><h4>Situazione psicologica · '+p.name+'</h4>'+editRows([
+    ['Vuole trasferirsi','Indifferente','No|Indifferente|Sì|Molto'],
+    ['Club preferito','Real Valcastello',clubs],
+    ['Motivo','Serenità e spazio','Serenità e spazio|Ambizione|Stipendio|Legame con il club'],
+    ['Fiducia nel club','Stabile','Stabile|In calo|Rottura'],
+    ['Reazione compagni','Neutrale','Neutrale|Preoccupati|Contrari'],
+    ['Letto da','Staff psicologico','Staff psicologico|Compagni|Agente']
+  ])+'</div>';
+  const contractPage='<div class="panel"><h4>Specifiche del contratto</h4>'+editRows([
+    ['Scadenza','30/06/'+(2027+i%3),'30/06/'+(2027+i%3)+'|30/06/'+(2028+i%3)+'|30/06/'+(2029+i%3)],
+    ['Stipendio',(18+i%9)+'k / mese',(14+i%9)+'k / mese|'+(18+i%9)+'k / mese|'+(24+i%9)+'k / mese'],
+    ['Clausola',(12+i%15)+' Mln','Nessuna|'+(12+i%15)+' Mln|'+(25+i%15)+' Mln'],
+    ['Lista','Prima squadra','Prima squadra|Primavera|Fuori lista'],
+    ['Rinnovo automatico',i%2===0?'Sì':'No','Sì|No'],
+    ['Agente','Studio Moretti','Studio Moretti|Agente Indipendente|Nessuno']
+  ])+'</div>'+
+  '<div class="panel"><h4>Bonus e situazione in squadra</h4>'+editRows([
+    ['Bonus gol',(2+i%4)+'k a gol','Nessuno|'+(2+i%4)+'k a gol|'+(5+i%4)+'k a gol'],
+    ['Bonus presenze',(3+i%3)+'k a 25 presenze','Nessuno|'+(3+i%3)+'k a 25 presenze|'+(6+i%3)+'k a 25 presenze'],
+    ['Bonus vittorie',(1+i%2)+'k a vittoria','Nessuno|'+(1+i%2)+'k a vittoria'],
+    ['Ruolo in squadra','Titolare','Titolare|Rotazione|Riserva'],
+    ['Gerarchia','Tra i leader','Leader|Tra i leader|Giovane in crescita'],
+    ['Rapporto con il coach','Buono','Ottimo|Buono|Neutrale|Critico']
+  ])+'</div>'+
+  '<div class="panel"><h4>Progetti futuri · '+p.name+'</h4>'+editRows([
+    ['Intenzione','Restare e crescere','Restare e crescere|Vincere|Trasferirsi|Ritirarsi'],
+    ['Obiettivo personale','Diventare titolare fisso','Diventare titolare fisso|Migliori percentili|Capitano'],
+    ['Orizzonte','Due stagioni','Una stagione|Due stagioni|Tre stagioni'],
+    ['Allenamento collegato',focus,Object.keys(attrMap).join('|')],
+    ['Letto da','Colloqui individuali','Colloqui individuali|Staff psicologico|Agente'],
+    ['Nota','Progetto condiviso','Progetto condiviso|Da rivedere|In attesa']
+  ])+'</div>';
+  const injuryPage='<div class="panel"><h4>Stato fisico e infortuni</h4>'+editRows([
+    ['Stato attuale',i%4===0?'In recupero':'Disponibile','Disponibile|In recupero|Limitato'],
+    ['Ultimo infortunio',i%4===0?'Distorsione caviglia · 12 giorni':'Nessuno nelle ultime 12 partite','Nessuno nelle ultime 12 partite|Distorsione caviglia · 12 giorni|Lesione muscolare · 21 giorni'],
+    ['Giorni fuori',i%4===0?'12':'0','0|7|12|21'],
+    ['Recidive',i%5===0?'Una':'Nessuna','Nessuna|Una|Due'],
+    ['Fatica visibile',(30+i%40)+'%',''],
+    ['Freschezza cognitiva',(55+i%30)+'%','']
+  ])+'</div>'+
+  '<div class="panel"><h4>Report sanitario</h4>'+editRows([
+    ['Fisioterapista','Caviglia stabile','Caviglia stabile|Da rivalutare|Carico progressivo'],
+    ['Medico','Idoneo','Idoneo|Idoneo con limitazioni|Non idoneo'],
+    ['Scienziato dello sport','Carico sostenibile','Carico sostenibile|Ridurre sprint|Aumento graduale'],
+    ['Preparatore fisico','Fresco','Fresco|In affanno|Da monitorare'],
+    ['Ultimo controllo',p.date,''],
+    ['Prossimo controllo','Dopo la partita','Domani|Dopo la partita|A fine settimana']
+  ])+'</div>'+
+  '<div class="panel"><h4>Prevenzione e ritorno</h4>'+editRows([
+    ['Piano','Ritorno graduale','Ritorno graduale|Riposo totale|Minuti controllati'],
+    ['Carico consentito','70%','50%|70%|100%'],
+    ['Test di ritorno','Superato','Da fare|Superato|Non superato'],
+    ['Esercizi','Propriocezione caviglia','Propriocezione caviglia|Forza|Mobiletà'],
+    ['Letto da','Staff medico','Staff medico|Fisioterapista|Scienziato dello sport'],
+    ['Nota coach','Da gestire in partita','Da gestire in partita|Titolare|Riserva']
+  ])+'</div>';
+  const heat='<div class="heat"><svg viewBox="0 0 120 80" role="img" aria-label="Zone più coperte dal giocatore">'+
+    '<defs><radialGradient id="heatg"><stop offset="0%" style="stop-color:var(--club)" stop-opacity=".74"/>'+
+    '<stop offset="45%" style="stop-color:var(--club)" stop-opacity=".38"/><stop offset="100%" style="stop-color:var(--club)" stop-opacity="0"/></radialGradient>'+
+    '<radialGradient id="heatcore"><stop offset="0%" style="stop-color:var(--club)" stop-opacity=".95"/>'+
+    '<stop offset="100%" style="stop-color:var(--club)" stop-opacity="0"/></radialGradient>'+
+    '<filter id="soft"><feGaussianBlur stdDeviation="3.2"/></filter></defs>'+
+    '<rect width="120" height="80" style="fill:var(--pitch)"/><rect x="3" y="3" width="114" height="74" fill="none" stroke="rgba(255,255,255,.42)"/>'+
+    '<line x1="60" y1="3" x2="60" y2="77" stroke="rgba(255,255,255,.32)"/><circle cx="60" cy="40" r="12" fill="none" stroke="rgba(255,255,255,.32)"/>'+
+    '<g filter="url(#soft)">'+blobs+'</g>'+cores+'</svg></div>';
+  document.getElementById('pcardBody').innerHTML=
+    '<div class="grip"></div>'+
+    '<header><div class="photo"><svg viewBox="0 0 100 128" role="img" aria-label="Ritratto generato di '+p.name+'"><rect width="100" height="128" style="fill:var(--club)"/><circle cx="50" cy="44" r="21" fill="rgba(255,255,255,.88)"/><path d="M10 128c0-26 18-41 40-41s40 15 40 41Z" fill="rgba(255,255,255,.88)"/><text x="50" y="119" text-anchor="middle" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="800" style="fill:var(--club)">'+ini+' · '+p.n+'</text></svg></div><div><div class="roleline"><span class="role">'+p.role+'</span><span>n. '+p.n+' · '+p.age+' anni</span><span>· Alessio Marini</span></div>'+
+    '<h2>'+p.name+'</h2>'+facts+archHeader+'</div>'+heat+'</header>'+
+    '<div class="pc-tabs"><button class="pc-tab on" data-page="profile">Profilo</button><button class="pc-tab" data-page="stats">Statistiche</button>'+
+    '<button class="pc-tab" data-page="training">Allenamento</button><button class="pc-tab" data-page="transfers">Trasferimenti</button>'+
+    '<button class="pc-tab" data-page="contract">Contratto</button><button class="pc-tab" data-page="injury">Infortuni</button></div>'+
+    '<div class="pc-pages"><div class="pc-page on" data-page="profile"><div class="profile-stack">'+
+    '<div class="attr-cols">'+groups+'</div>'+
+    '</div></div>'+
+    '<div class="pc-page" data-page="stats"><div class="stats-page">'+
+    '<div class="stats-left">'+Object.entries(coachStats).map(([g,items])=>
+      '<div class="panel stats-group"><h4>'+g+'</h4>'+rows(items)+'</div>').join('')+'</div>'+
+    '<div class="stats-right">'+
+    '<div class="panel chart-panel">'+pizzaFacts+pizza(vals)+'</div>'+
+    '<div class="nest season-panel"><div class="nest-head"><span></span>'+
+    '<div class="nest-tabs"><button class="ntab on" data-nest="season">Stagione</button><button class="ntab" data-nest="career">Carriera</button></div></div>'+
+    '<div class="nest-panel on season" data-panel="season"><h4 style="margin:0 0 6px;font-size:11px;color:var(--text)">Stagione 2026-27 · fatti osservati</h4>'+seasonRows+'</div>'+
+    '<div class="nest-panel career" data-panel="career"><h4 style="margin:0 0 6px;font-size:11px;color:var(--muted)">Carriera · 7 stagioni</h4>'+careerRows+'</div>'+
+    '</div></div></div></div>'+
+    '<div class="pc-page" data-page="training">'+trainingPage+'</div>'+
+    '<div class="pc-page" data-page="transfers">'+transferPage+'</div>'+
+    '<div class="pc-page" data-page="contract">'+contractPage+'</div>'+
+    '<div class="pc-page" data-page="injury">'+injuryPage+'</div></div><div class="resizer"></div>';
+  wirePanels(document.getElementById('pcardBody'));
+  document.querySelectorAll('#pcardBody .ntab').forEach(t=>t.onclick=()=>{
+    document.querySelectorAll('#pcardBody .ntab').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('#pcardBody .nest-panel').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');document.querySelector('#pcardBody [data-panel="'+t.dataset.nest+'"]').classList.add('on');
+  });
+  document.querySelectorAll('#pcardBody .pc-tab').forEach(t=>t.onclick=()=>{
+    document.querySelectorAll('#pcardBody .pc-tab').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('#pcardBody .pc-page').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');document.querySelector('#pcardBody .pc-page[data-page="'+t.dataset.page+'"]').classList.add('on');
+    wirePanels(document.getElementById('pcardBody'));
+  });
+  document.querySelectorAll('#pcardBody b[data-cycle]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const opts=b.dataset.cycle.split('|'),i=opts.indexOf(b.textContent);
+    b.textContent=opts[(i+1)%opts.length];
+  });
+  const ptip=document.getElementById('pizzaTip');
+  function moveTipTo(e){ptip.style.left=Math.min(e.clientX+14,window.innerWidth-250)+'px';ptip.style.top=Math.min(e.clientY+12,window.innerHeight-110)+'px'}
+  function showBand(i,e){
+    const band=bandFromPct(vals[i]);
+    ptip.innerHTML='<div class="pizza-tip-text">'+STATS[i]+' · '+vals[i]+'° percentile → '+band+'</div><div class="pizza-bands">'+bandLegend+'</div>';
+    ptip.querySelectorAll('.band').forEach(x=>x.classList.toggle('on',x.dataset.band===band));
+    ptip.classList.remove('hidden');moveTipTo(e);
+  }
+  document.querySelectorAll('#pcardBody .pizza path[data-i]').forEach(path=>{
+    const i=+path.dataset.i;
+    path.setAttribute('title',STATS[i]+' · '+vals[i]+'° percentile → '+bandFromPct(vals[i]));
+    path.onmouseenter=e=>showBand(i,e);
+    path.onmousemove=e=>moveTipTo(e);
+    path.onmouseleave=()=>ptip.classList.add('hidden');
+    path.onclick=e=>{
+      document.querySelectorAll('#pcardBody .pizza path').forEach(x=>x.classList.remove('sel'));
+      path.classList.add('sel');showBand(i,e);
+    };
+  });
+  const ov=document.getElementById('pcard'),card=document.getElementById('pcardBody');ov.classList.remove('hidden');
+  card.style.left=Math.max(60,(window.innerWidth-card.offsetWidth)/2)+'px';
+  card.style.top=Math.max(0,(window.innerHeight-card.offsetHeight)/2)+'px';card.style.zIndex='180';
+  wireDrag(card);wireResize(card,card.querySelector(':scope > .resizer'));
+  card.querySelector('.grip').ondblclick=()=>ov.classList.add('hidden');
+  const tipEl=document.querySelector('.token-tip'); if(tipEl)tipEl.classList.add('hidden');
+}
+const phaseLayouts={
+  'Con palla':[[12,26],[22,45],[30,70],[44,38],[39,57],[58,20],[64,44],[68,63],[56,83],[20,83],[50,50]],
+  'Transizione':[[18,32],[26,50],[34,66],[46,40],[42,56],[55,30],[60,48],[64,62],[52,76],[24,76],[48,50]],
+  'Senza palla':[[10,38],[16,50],[22,62],[32,42],[30,58],[40,35],[42,52],[44,68],[36,78],[14,74],[38,50]],
+  'Nessuna':[[12,26],[22,45],[30,70],[44,38],[39,57],[58,20],[64,44],[68,63],[56,83],[20,83],[50,50]]
+};
+const opponentLayouts={
+  'Con palla':[[88,50],[74,22],[70,40],[70,60],[78,78],[62,34],[62,50],[62,66],[52,28],[50,72],[44,50]],
+  'Transizione':[[84,50],[72,26],[68,42],[68,58],[78,74],[58,36],[58,50],[58,64],[48,32],[48,68],[42,50]],
+  'Senza palla':[[82,50],[68,30],[64,42],[64,58],[74,70],[54,38],[54,50],[54,62],[44,34],[44,66],[38,50]],
+  'Nessuna':[[88,50],[74,22],[70,40],[70,60],[78,78],[62,34],[62,50],[62,66],[52,28],[50,72],[44,50]]
+};
+function applyPhase(name){
+  currentPhase=name;
+  const home=[...document.querySelectorAll('#pitch .dot.h')],away=[...document.querySelectorAll('#pitch .dot.a')];
+  (phaseLayouts[name]||[]).forEach((p,i)=>{if(home[i]){home[i].style.left=p[0]+'%';home[i].style.top=p[1]+'%'}});
+  (opponentLayouts[name]||[]).forEach((p,i)=>{if(away[i]){away[i].style.left=p[0]+'%';away[i].style.top=p[1]+'%'}});
+}
+document.querySelectorAll('.pf[data-phase]').forEach(b=>b.onclick=()=>{
+  const wasOn=b.classList.contains('on');
+  document.querySelectorAll('.pf[data-phase]').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');applyPhase(b.dataset.phase);
+  const menu=document.getElementById('istrMenu');
+  if(wasOn){menu.classList.add('hidden');return}
+  document.querySelectorAll('.igrp').forEach(g=>g.classList.toggle('on',g.dataset.group===b.dataset.phase));
+  menu.classList.remove('hidden');
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#istrMenu')&&!e.target.closest('.pf[data-phase]'))document.getElementById('istrMenu').classList.add('hidden');
+});
+// sheets: a thin grip on hover carries drag and expand; no numeric priorities
+const allSheets=[...document.querySelectorAll('.sheet')];
+const layerEls=[...allSheets,document.getElementById('tablet')];
+layerEls[layerEls.length-1].dataset.layer='9';
+allSheets.forEach((s,i)=>{
+  s.dataset.layer=String(10+i);
+  const grip=document.createElement('div');grip.className='grip';
+  grip.innerHTML='';
+  s.insertBefore(grip,s.querySelector('.body'));
+  const rz=document.createElement('div');rz.className='resizer';s.appendChild(rz);
+  wireDrag(s);wireResize(s,rz);
+});
+function applyLayers(){
+  const sorted=[...layerEls].sort((a,b)=>+a.dataset.layer-+b.dataset.layer);
+  sorted.forEach((s,i)=>{s.style.zIndex=String(120+i)});
+  return sorted;
+}
+function bringFront(s){
+  const max=Math.max(...layerEls.map(x=>+x.dataset.layer));
+  if(+s.dataset.layer!==max){s.dataset.layer=String(max+1);applyLayers();}
+}
+layerEls.forEach(s=>{
+  s.addEventListener('pointerdown',()=>bringFront(s));
+});
+applyLayers();
+allSheets.filter(s=>!s.classList.contains('hidden')).forEach(s=>{autosizeSheet(s);wirePanels(s)});
+
+// concentric depth: level 1 is the casket, level 2 its own field, level 3 the item
+const deepText={
+  sGiornata:'Ogni evento della giornata si apre: la seduta di allenamento si cambia per il giorno scelto e diventa un input datato.',
+  sPosta:'Ogni messaggio apre chi l\'ha scritto, quando e quale fatto l\'ha generato: la firma è parte della notizia.',
+  sAllenamento:'Ogni seduta si apre su carico, recupero e chi la esegue; la seduta scelta per il giorno diventa un input datato.',
+  sRosa:'Ogni giocatore apre la sua scheda: fasce di stima con firma e data, statistiche osservate e badge guadagnati.',
+  sEnergia:'Il corpo si apre su freschezza fisica e cognitiva, condizione e carico della settimana, con la data dell\'ultima partita.',
+  sIstr:'Ogni istruzione si apre sul canale dalla panchina e su chi l\'ha ricevuta: la scelta resta del giocatore.',
+  sStat:'Ogni statistica si apre sugli eventi del record che l\'hanno prodotta, non su un numero di prova.',
+  sCronaca:'Ogni riga si apre sul fatto vero e sulla sua causa, con il tick e il giocatore che l\'ha letto.'
+};
+allSheets.forEach(s=>{
+  const d=document.createElement('div');d.className='deep';
+  d.innerHTML=deepText[s.id]||'';
+  s.querySelector('.body').appendChild(d);
+});
+function openDetail(title,text){
+  const ov=document.getElementById('detail');
+  document.getElementById('detailBody').innerHTML=
+    '<button class="close" id="closeDetail">×</button><h3>'+title+'</h3><p>'+text+'</p>';
+  ov.classList.remove('hidden');
+  document.getElementById('closeDetail').onclick=()=>ov.classList.add('hidden');
+  ov.onclick=e=>{if(e.target===ov)ov.classList.add('hidden')};
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('pcard').classList.add('hidden')});
+</script>
+</body>
+</html>

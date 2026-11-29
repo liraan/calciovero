@@ -4,6 +4,20 @@ Le scelte di design della GUI prese con il maintainer tra il 13 e il 16 novembre
 
 **Regola di lavoro:** il design si discute prima di applicarlo (RULES A1), e **ogni cambio visivo si mostra prima al maintainer con un'anteprima** (maintainer, 16 novembre 2026: "dammi sempre una preview"): un prototipo o uno screenshot, prima di passarlo al codice. I gruppi e i post-it nuovi si decidono quando c'è il contenuto da metterci, non prima.
 
+**Piano d'esecuzione (2026-11-28):** come si arriva a una GUI in cui le scelte influenzano la partita live (ADR-059 passo 5) è in [`GUI-LIVE.md`](GUI-LIVE.md); qui restano le decisioni di design, lì i passi, le prove e il gate delle due alpha.
+
+## Revisione della scrivania (maintainer, 2026-11-28 — da approvare, RULES A1)
+
+Precisioni date dal maintainer dopo aver visto la GUI girare; integrano la decisione BO qui sotto, non la sostituiscono.
+
+- **La lavagna tattica resta la base**, con i tre temi Lavagna/Notte/Carta; su di essa si costruisce la tattica. Il **bianco/nero ad alto contrasto** è un'opzione di accessibilità nelle impostazioni del menu di sistema, non un quarto tema estetico (maintainer, 2026-11-28).
+- **Barra in alto:** a sinistra l'icona del gioco apre il menu di sistema (posizione da confermare: si può anche mettere vicino a "Continua", come in FM, ma menu e "Continua" restano due azioni distinte); al centro il **calendario interagibile**: cliccare un giorno apre la scheda degli eventi della giornata, da lì si apre e si cambia la scheda dell'allenamento giornaliero per il giorno scelto.
+- **Colonna sinistra delle schede:** icone ben distinguibili, monocromatiche e minimali; l'icona di un gruppo apre la schermata a schermo intero di default per quella voce. Ogni scheda è ridimensionabile, spostabile, sovrapponibile ad altre e **magnetica** (si attacca); il layout va salvato, altrimenti il comportamento si perde al riavvio.
+- **Desktop — la partita:** si apre in un frame a forma di tablet, come se il manager la guardasse da lì; i comandi partita (play/pausa, velocità, telecamera, panchina, istruzioni) sono **integrati nella UI del tablet**, non in una strisciolina sotto il campo.
+- **Android — GUI separata:** la partita si apre **solo in orizzontale** e i controlli sono integrati in modo coerente con l'interfaccia Android. Restano separati i layout e gli host; restano condivisi il view model (`ds-gui-view`), la registrazione e il percorso degli input. Le scelte di A (ritratto, settimana) e C (orizzontale, partita) valgono ancora.
+
+**Conseguenza tecnica:** il fix di `MatchView::paint` (che oggi ignora `rect.min`, `view.rs:261-262`) è prerequisite per il tablet: senza, il campo sbuca fuori dalla cornice.
+
 ## Le finestre e la scrivania (decisione BO, maintainer, 2026-11-24)
 
 Sostituisce i post-it qui sotto come contenitori; la lavagna resta lo sfondo.
