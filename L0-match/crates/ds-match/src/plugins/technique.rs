@@ -381,25 +381,40 @@ impl MatchState {
             // Their ball, or nobody's, in his own half (SIM 204, T29: a pass
             // of his own side he brings down; before, every high ball in his
             // half was headed away, his keeper's short ball too).
-            // A header away from his goal: up and out. A header is a play
-            // like any other: he needs the same moment before he can play
-            // the ball again as after a first-time clearance (SIM 135).
-            // Without it, after the ball came back off the crosser's body,
-            // the same defender headed it twice in two ticks.
-            let retry = ctx.hidden.duel_balance().retry_ticks;
-            self.challenges.insert(winner, tick + retry);
-            let forward = if own.0 == 0 { 1.0 } else { -1.0 };
-            #[allow(clippy::cast_possible_truncation)]
-            let v = ((forward * speed) as i16, 0, (speed * 0.3) as i16);
-            self.spatial.deflect_ball((bx, by, bz), v);
-            self.spatial.played_by(winner);
-            self.emit_event(
-                ctx,
-                tick,
-                Some(ActorId::Player(winner)),
-                EventType::Clearance,
-                serde_json::json!({ "x": bx, "y": by, "header": true }),
-            );
+            // ADR-064 step 4: the man who wins the duel chooses how to play
+            // the high ball with the same chain as at the reception, not an
+            // engine rule. The arrival is read as on the ground (ADR-058):
+            // the ball's speed and the nearest opponent's distance.
+            let params = self.reception_params(ctx);
+            let rctx = self.arrival(ctx, winner, !home);
+            let controls = ctx.hidden.resolve_reception(&rctx, &params).controlled;
+            if self
+                .first_time_choice(ctx, winner, controls, true)
+                .is_some()
+            {
+                // A header away from his goal: up and out. A header is a play
+                // like any other: he needs the same moment before he can play
+                // the ball again as after a first-time clearance (SIM 135).
+                // Without it, after the ball came back off the crosser's body,
+                // the same defender headed it twice in two ticks.
+                let retry = ctx.hidden.duel_balance().retry_ticks;
+                self.challenges.insert(winner, tick + retry);
+                let forward = if own.0 == 0 { 1.0 } else { -1.0 };
+                #[allow(clippy::cast_possible_truncation)]
+                let v = ((forward * speed) as i16, 0, (speed * 0.3) as i16);
+                self.spatial.deflect_ball((bx, by, bz), v);
+                self.spatial.played_by(winner);
+                self.emit_event(
+                    ctx,
+                    tick,
+                    Some(ActorId::Player(winner)),
+                    EventType::Clearance,
+                    serde_json::json!({ "x": bx, "y": by, "header": true }),
+                );
+            } else {
+                // He keeps it: bring the high ball down as anywhere else.
+                self.spatial.set_carrier(Some(winner));
+            }
         } else {
             // Down to his feet.
             self.spatial.set_carrier(Some(winner));
@@ -666,15 +681,16 @@ impl MatchState {
     /// The choice at the reception (ADR-064, OI-118, SIM 134): before his
     /// touch, `id` imagines the scene he will have with the ball where it
     /// reaches him and weighs controlling it (`controls`: whether his touch
-    /// masters it) against clearing it first time. Returns whether he
-    /// cleared it.
-    pub(crate) fn plays_first_time(
-        &mut self,
+    /// masters it) against clearing it first time. The landing of the clear
+    /// is returned; this is the same choice on the ground and in the air
+    /// (ADR-064 step 4), with no extra weight for the header.
+    fn first_time_choice(
+        &self,
         ctx: &mut MatchContext<'_>,
-        tick: u64,
         id: PlayerId,
         controls: bool,
-    ) -> bool {
+        high_ball: bool,
+    ) -> Option<(i32, i32)> {
         let (length, _) = pitch_cm(ctx);
         let home = ctx.match_.home.players.iter().any(|p| p.id == id);
         let (own, other) = if home {
@@ -703,6 +719,9 @@ impl MatchState {
             (gk, keeper_reach_cm),
             false,
         );
+        // ADR-064 step 4: a high ball is cleared by choice, not under the
+        // foot's zone and pressure gates (SIM 246: beyond 25 m it never was).
+        scene.high_ball = high_ball;
         scene.positions = self.as_seen_by(id, std::mem::take(&mut scene.positions));
         // SIM 239: the same man, the same reading of heights and mates he had
         // as the carrier. Without this, first time was judged against strangers.
@@ -725,11 +744,22 @@ impl MatchState {
             })
             .ticks;
         let kept = self.first_time_kept(ctx, id, &scene, decide);
-        let Some(to) =
-            ds_orchestrator::Actor::new(id).first_time(&scene, ctx.hidden, (controls, kept))
-        else {
+        ds_orchestrator::Actor::new(id).first_time(&scene, ctx.hidden, (controls, kept))
+    }
+
+    /// The choice at the reception on the ground: if he clears, the landing
+    /// is played with the foot; else he keeps it (ADR-064).
+    pub(crate) fn plays_first_time(
+        &mut self,
+        ctx: &mut MatchContext<'_>,
+        tick: u64,
+        id: PlayerId,
+        controls: bool,
+    ) -> bool {
+        let Some(to) = self.first_time_choice(ctx, id, controls, false) else {
             return false;
         };
+        let home = ctx.match_.home.players.iter().any(|p| p.id == id);
         self.pending = None;
         self.possession = if home {
             Possession::Home
@@ -1566,5 +1596,99 @@ mod tests {
             "a first-time clearance still cuts out the pass"
         );
         assert_eq!(far_int, 1, "a controlled interception is told once");
+    }
+
+    /// ADR-064 passo 4 (DD-120): vinto il volo nella propria metà, è lo stesso
+    /// uomo a scegliere come giocare il pallone alto, con la catena del primo
+    /// tocco a terra — anche oltre i 25 m dal proprio goal, dove il gate del
+    /// piede (SIM 246) non offriva più la spazzata. Le due scene sono
+    /// identiche: stesso seme, stessa palla alta a x=4000, stesso vincitore,
+    /// stesso pressing visto. Cambia solo il compagno che ha guardato: avanti
+    /// a 9500, può passare; indietro a 1000, deve spazzare. Prima del fix
+    /// nessuno dei due aveva il candidato e la palla andava a terra.
+    #[test]
+    fn the_winner_of_the_high_ball_chooses_whether_to_head_it_away() {
+        use crate::context::{MatchConfig, MatchContext};
+        use crate::state::MatchState;
+        use ds_stats::{EventChain, EventType};
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let winner = m.home.players[6].id;
+        let mate = m.home.players[9].id;
+        let presser = m.away.players[5].id;
+        let centre = i32::from(m.pitch.width_m) * 100 / 2;
+        let at = (4000, centre);
+        let play = |mate_at: (i32, i32)| {
+            let mut hidden = ds_orchestrator::GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            let mut k = 0;
+            for squad in [&m.home, &m.away] {
+                for p in &squad.players {
+                    if p.id == winner {
+                        s.spatial.set_position(p.id, at);
+                    } else if p.id == presser {
+                        s.spatial.set_position(p.id, (at.0 + 150, at.1));
+                    } else if p.id == mate {
+                        s.spatial.set_position(p.id, mate_at);
+                    } else {
+                        k += 1;
+                        s.spatial
+                            .set_position(p.id, (9000 + (k % 5) * 80, 200 + (k % 12) * 500));
+                    }
+                }
+            }
+            s.perception.memory.see(&[
+                (crate::plugins::key(winner), at, 90),
+                (crate::plugins::key(mate), mate_at, 90),
+                (crate::plugins::key(presser), (at.0 + 150, at.1), 270),
+            ]);
+            s.spatial.set_ball_in_flight((at.0, at.1, 150), (340, 0, 0));
+            s.meet_ball_in_air(&mut ctx, 101);
+            let headers = ctx
+                .chain
+                .events()
+                .iter()
+                .filter(|e| {
+                    e.event_type == EventType::Clearance
+                        && e.fields
+                            .get("header")
+                            .and_then(serde_json::Value::as_bool)
+                            .unwrap_or(false)
+                })
+                .count();
+            let duel_winner = ctx
+                .chain
+                .events()
+                .iter()
+                .find(|e| e.event_type == EventType::Duel)
+                .and_then(|e| {
+                    e.fields
+                        .get("winner_slot")
+                        .and_then(serde_json::Value::as_i64)
+                });
+            (headers, s.spatial.carrier(), duel_winner)
+        };
+        let (forward_headers, forward_carrier, forward_winner) = play((9500, centre));
+        let (back_headers, back_carrier, back_winner) = play((1000, centre));
+        assert_eq!(
+            forward_winner, back_winner,
+            "the same man wins the same duel"
+        );
+        assert_eq!(forward_winner, Some(i64::from(winner.slot())));
+        assert_eq!(forward_headers, 0, "with a man upfield he plays it");
+        assert_eq!(
+            forward_carrier,
+            Some(winner),
+            "he brings the high ball down"
+        );
+        assert_eq!(back_headers, 1, "with nowhere to play it he heads it away");
+        assert_eq!(back_carrier, None, "the headed ball is away from his feet");
     }
 }

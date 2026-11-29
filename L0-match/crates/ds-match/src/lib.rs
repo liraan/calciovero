@@ -61,6 +61,9 @@ pub use save::{MatchSave, SCHEMA_VERSION, SIM_VERSION, SaveError, replay};
 pub use simulate::{simulate_match, simulate_match_recorded};
 pub use spatial::{AgentState, BallState, SpatialState};
 pub use state::MatchState;
+// Tactical intentions are part of the match the engine plays; re-exported so
+// tools such as ds-reference need no second dependency on ds-model.
+pub use ds_model::{BlockHeight, Intention, Width};
 
 /// Returns the version of `ds-match`, as declared in `Cargo.toml`.
 #[must_use]

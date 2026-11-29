@@ -4,7 +4,13 @@
 - **Date:** 2026-11-27
 - **Decision:** DD-96
 - **Attua:** la scelta del maintainer di tenere aperta la fonte delle statistiche L0
-- **Depends on:** ADR-008, ADR-052, `context/RULES.md` A4 e A5-bis
+- **Emendamento (2026-11-29, DD-121):** nessuna fonte è verità assoluta o
+  imprescindibile. Ogni fonte dichiarata contribuisce solo con il proprio
+  intervallo; il range è l'unione degli intervalli e `cop` dice quante fonti
+  contengono il valore del motore. È uno strumento di diagnosi, non un diktat:
+  non impone scelte al giocatore né valori alle rose, e `uncovered` invita a
+  indagare il comportamento con partita vera e LUNA, non a muovere numeri.
+- **Depends on:** ADR-008, ADR-052, `context/RULES.md` A4 e A5-bis, DD-121
 
 ## Il problema
 
@@ -21,10 +27,13 @@ inviterebbe a scegliere la fonte guardando quale avvicina il motore alla banda:
 
 ## Decisione
 
-La verità L0 non è un singolo file, ma un **fascicolo** (`bundle.json`): un
-manifesto dati che dichiara, per ogni metrica misurata, quale fonte la fornisce.
-Più fonti possono convivere; una voce può restare dichiarata non confrontabile
-con il suo motivo, senza essere riempita da un aggregato per fare il conteggio.
+Il riferimento L0 non è un singolo file, ma un **fascicolo** (`bundle.json`):
+un manifesto dati che dichiara, per ogni metrica misurata, le fonti reali che la
+descrivono. (DD-121 emenda il testo originario: non c'è una fonte "che la
+fornisce" in senso assoluto; tutte le fonti dichiarate pesano ugualmente come
+estremi di un intervallo.) Più fonti possono convivere; una voce può restare
+dichiarata non confrontabile con il suo motivo, senza essere riempita da un
+aggregato per fare il conteggio.
 
 Ogni fonte dichiara provenienza, licenza, granularità e se le sue righe sono
 attribuibili a un giocatore. Il filtro è sempre **partita vera e LUNA**:
@@ -48,9 +57,13 @@ Il nucleo del gioco non legge il fascicolo (ADR-008): solo `ds-reference`, che
 
 ## Conseguenze
 
-- Il fascicolo attuale contiene solo Wyscout 2017-18, quindi i numeri e le
-  bande di oggi restano identici: la decisione apre la forma, non cambia le
-  misure.
+- Il fascicolo originario conteneva solo Wyscout 2017-18; dal 2026-11-29
+  (DD-121) può dichiarare più fonti per metrica e il confronto usa l'unione
+  degli intervalli con `cop`. Anche con una fonte sola il range coincide con la
+  banda storica: la decisione apre la forma, non impone numeri.
+- Il range e `cop` sono diagnostica: non cambiano il motore, non impongono
+  scelte al giocatore e non fissano valori alle rose (che in L2 usano stime
+  dichiarate come `characteristics`, non tarature L0).
 - Un nuovo fornitore con lo stesso schema entra come file JSON e righe del
   manifesto: **nessuna ricompilazione e nessun nuovo ADR**. Un formato nuovo
   aggiunge un lettore e un ramo alla CLI di `ds-reference`: nessun crate L0/L1.

@@ -73,6 +73,11 @@ pub struct PerceivedScene {
     /// foot or throw it. He still chooses whom and how; he cannot run with
     /// it, shield it or stop it (DD-104).
     pub dead_ball: bool,
+    /// The ball is in the air and he has just won the duel: ADR-064 step 4
+    /// gives him the same choice of playing it as on the ground, anywhere in
+    /// his own half. The foot's zone and pressure gates of a ground clearance
+    /// do not apply.
+    pub high_ball: bool,
     /// The teammates he sees attacking the depth, and where each is
     /// running to (the movement, Plane B): the through ball's runners.
     pub runs: BTreeMap<PlayerId, (i32, i32)>,
@@ -1337,7 +1342,9 @@ fn clear_candidate(
 ) -> Option<ChoiceCandidate> {
     let (own_goal, goal) = (scene.own_goal, scene.goal);
     let own_dist = distance_squared(pos, own_goal).isqrt();
-    if own_dist >= balance.clear_zone_cm || pressure <= 0.0 {
+    // A high ball won in the air is played by choice anywhere in his own
+    // half (ADR-064 step 4): the foot's zone and pressure gates are not his.
+    if !scene.high_ball && (own_dist >= balance.clear_zone_cm || pressure <= 0.0) {
         return None;
     }
     let m = mind();
@@ -2233,6 +2240,7 @@ mod shot_perception_tests {
             penalty_kick: false,
             throw_in: false,
             dead_ball: false,
+            high_ball: false,
             runs: BTreeMap::new(),
             run_pace: BTreeMap::new(),
             horizon_cm: f64::MAX,
@@ -3301,6 +3309,7 @@ mod shot_perception_tests {
                 penalty_kick: false,
                 throw_in: false,
                 dead_ball: false,
+                high_ball: false,
                 runs: BTreeMap::new(),
                 run_pace: BTreeMap::new(),
                 horizon_cm: f64::MAX,

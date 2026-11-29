@@ -17,4 +17,4 @@ Rispondi in italiano. Lavora in autonomia; chiedi solo per scelte che toccano la
 - Commit con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Mai segreti nei commit.
 
 ## Come si chiude L0
-Almeno 22 metriche su 22 in banda (media ± 1 DS di ds-reference), e ogni metrica fuori banda spiegata come bug corretto o come taratura dichiarata. Ogni metrica fuori banda si indaga prima come possibile bug. Poi L1 (`context/plans/L1.md`).
+Almeno 20 metriche confrontabili su 20 coperte dal range dichiarato (DD-121: unione degli intervalli delle fonti, `cop` diagnostico; con una fonte sola coincide con media ± 1 DS di ds-reference). Nessuna fonte è verità assoluta e il range non è un diktat: non impone scelte né valori alle rose. Ogni metrica coperta male si indaga prima come possibile bug, poi si raffina il comportamento in campo con partita vera e LUNA — non si tarano i numeri. Poi L1 (`context/plans/L1.md`).

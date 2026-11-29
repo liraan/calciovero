@@ -1,0 +1,811 @@
+{
+  "actor_attributable": true,
+  "credit": "openplay (Noah Bair)",
+  "datasets": [
+    {
+      "columns": {
+        "captain_player_id": "Captain during the spell",
+        "end_expanded_minute": "Expanded minute the spell ended",
+        "formation": "Formation name, for example 4231",
+        "formation_id": "Source formation ID",
+        "formation_slots": "JSON list of formation slots matching player_ids",
+        "match_id": "Match ID (same as the source match page ID)",
+        "period": "Source period code",
+        "player_ids": "JSON list of player IDs in formation-slot order",
+        "side": "home or away",
+        "start_expanded_minute": "Expanded minute the spell started",
+        "sub_off_player_id": "Player who went off to start the spell, if any (55% filled)",
+        "sub_on_player_id": "Player who came on to start the spell, if any (55% filled)",
+        "team_id": "Team ID"
+      },
+      "coverage": [
+        {
+          "comp": "afcon",
+          "matches": 32,
+          "season": "2015",
+          "spells": 269
+        },
+        {
+          "comp": "afcon",
+          "matches": 52,
+          "season": "2019",
+          "spells": 445
+        },
+        {
+          "comp": "afcon",
+          "matches": 52,
+          "season": "2021",
+          "spells": 508
+        },
+        {
+          "comp": "afcon",
+          "matches": 52,
+          "season": "2023",
+          "spells": 533
+        },
+        {
+          "comp": "afcon",
+          "matches": 52,
+          "season": "2025",
+          "spells": 543
+        },
+        {
+          "comp": "bunq",
+          "matches": 2,
+          "season": "1718",
+          "spells": 16
+        },
+        {
+          "comp": "bunq",
+          "matches": 2,
+          "season": "1819",
+          "spells": 18
+        },
+        {
+          "comp": "bunq",
+          "matches": 2,
+          "season": "1920",
+          "spells": 23
+        },
+        {
+          "comp": "bunq",
+          "matches": 2,
+          "season": "2021",
+          "spells": 19
+        },
+        {
+          "comp": "bunq",
+          "matches": 2,
+          "season": "2122",
+          "spells": 19
+        },
+        {
+          "comp": "copa",
+          "matches": 26,
+          "season": "2015",
+          "spells": 232
+        },
+        {
+          "comp": "copa",
+          "matches": 26,
+          "season": "2019",
+          "spells": 226
+        },
+        {
+          "comp": "copa",
+          "matches": 32,
+          "season": "2024",
+          "spells": 353
+        },
+        {
+          "comp": "cwc",
+          "matches": 1,
+          "season": "2019",
+          "spells": 9
+        },
+        {
+          "comp": "cwc",
+          "matches": 63,
+          "season": "2025",
+          "spells": 625
+        },
+        {
+          "comp": "eng",
+          "matches": 380,
+          "season": "1415",
+          "spells": 3034
+        },
+        {
+          "comp": "eng",
+          "matches": 380,
+          "season": "1516",
+          "spells": 3076
+        },
+        {
+          "comp": "eng",
+          "matches": 380,
+          "season": "1617",
+          "spells": 3011
+        },
+        {
+          "comp": "eng",
+          "matches": 380,
+          "season": "1718",
+          "spells": 3089
+        },
+        {
+          "comp": "eng",
+          "matches": 380,
+          "season": "1819",
+          "spells": 2979
+        },
+        {
+          "comp": "eng",
+          "matches": 379,
+          "season": "1920",
+          "spells": 3030
+        },
+        {
+          "comp": "eng",
+          "matches": 380,
+          "season": "2021",
+          "spells": 2825
+        },
+        {
+          "comp": "eng",
+          "matches": 377,
+          "season": "2122",
+          "spells": 2878
+        },
+        {
+          "comp": "eng",
+          "matches": 380,
+          "season": "2223",
+          "spells": 3522
+        },
+        {
+          "comp": "eng",
+          "matches": 380,
+          "season": "2324",
+          "spells": 3552
+        },
+        {
+          "comp": "eng",
+          "matches": 380,
+          "season": "2425",
+          "spells": 3636
+        },
+        {
+          "comp": "eng",
+          "matches": 380,
+          "season": "2526",
+          "spells": 3496
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "1415",
+          "spells": 3067
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "1516",
+          "spells": 3038
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "1617",
+          "spells": 3295
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "1718",
+          "spells": 3379
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "1819",
+          "spells": 3310
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "1920",
+          "spells": 3519
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "2021",
+          "spells": 3848
+        },
+        {
+          "comp": "esp",
+          "matches": 379,
+          "season": "2122",
+          "spells": 3969
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "2223",
+          "spells": 4089
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "2324",
+          "spells": 4057
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "2425",
+          "spells": 3993
+        },
+        {
+          "comp": "esp",
+          "matches": 380,
+          "season": "2526",
+          "spells": 3900
+        },
+        {
+          "comp": "euro",
+          "matches": 51,
+          "season": "2016",
+          "spells": 437
+        },
+        {
+          "comp": "euro",
+          "matches": 51,
+          "season": "2020",
+          "spells": 552
+        },
+        {
+          "comp": "euro",
+          "matches": 51,
+          "season": "2024",
+          "spells": 516
+        },
+        {
+          "comp": "fra",
+          "matches": 380,
+          "season": "1415",
+          "spells": 3287
+        },
+        {
+          "comp": "fra",
+          "matches": 380,
+          "season": "1516",
+          "spells": 3428
+        },
+        {
+          "comp": "fra",
+          "matches": 379,
+          "season": "1617",
+          "spells": 3198
+        },
+        {
+          "comp": "fra",
+          "matches": 380,
+          "season": "1718",
+          "spells": 3201
+        },
+        {
+          "comp": "fra",
+          "matches": 380,
+          "season": "1819",
+          "spells": 3157
+        },
+        {
+          "comp": "fra",
+          "matches": 279,
+          "season": "1920",
+          "spells": 2281
+        },
+        {
+          "comp": "fra",
+          "matches": 380,
+          "season": "2021",
+          "spells": 3877
+        },
+        {
+          "comp": "fra",
+          "matches": 375,
+          "season": "2122",
+          "spells": 3787
+        },
+        {
+          "comp": "fra",
+          "matches": 379,
+          "season": "2223",
+          "spells": 3869
+        },
+        {
+          "comp": "fra",
+          "matches": 305,
+          "season": "2324",
+          "spells": 3139
+        },
+        {
+          "comp": "fra",
+          "matches": 306,
+          "season": "2425",
+          "spells": 3111
+        },
+        {
+          "comp": "fra",
+          "matches": 306,
+          "season": "2526",
+          "spells": 3026
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "1415",
+          "spells": 2518
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "1516",
+          "spells": 2505
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "1617",
+          "spells": 2474
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "1718",
+          "spells": 2491
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "1819",
+          "spells": 2553
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "1920",
+          "spells": 2723
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "2021",
+          "spells": 3074
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "2122",
+          "spells": 3115
+        },
+        {
+          "comp": "ger",
+          "matches": 304,
+          "season": "2223",
+          "spells": 3196
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "2324",
+          "spells": 3224
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "2425",
+          "spells": 3170
+        },
+        {
+          "comp": "ger",
+          "matches": 306,
+          "season": "2526",
+          "spells": 3083
+        },
+        {
+          "comp": "ita",
+          "matches": 380,
+          "season": "1415",
+          "spells": 3300
+        },
+        {
+          "comp": "ita",
+          "matches": 380,
+          "season": "1516",
+          "spells": 3320
+        },
+        {
+          "comp": "ita",
+          "matches": 380,
+          "season": "1617",
+          "spells": 3301
+        },
+        {
+          "comp": "ita",
+          "matches": 380,
+          "season": "1718",
+          "spells": 3350
+        },
+        {
+          "comp": "ita",
+          "matches": 380,
+          "season": "1819",
+          "spells": 3140
+        },
+        {
+          "comp": "ita",
+          "matches": 380,
+          "season": "1920",
+          "spells": 3418
+        },
+        {
+          "comp": "ita",
+          "matches": 380,
+          "season": "2021",
+          "spells": 3969
+        },
+        {
+          "comp": "ita",
+          "matches": 374,
+          "season": "2122",
+          "spells": 3895
+        },
+        {
+          "comp": "ita",
+          "matches": 375,
+          "season": "2223",
+          "spells": 4071
+        },
+        {
+          "comp": "ita",
+          "matches": 380,
+          "season": "2324",
+          "spells": 4127
+        },
+        {
+          "comp": "ita",
+          "matches": 380,
+          "season": "2425",
+          "spells": 3985
+        },
+        {
+          "comp": "ita",
+          "matches": 380,
+          "season": "2526",
+          "spells": 3962
+        },
+        {
+          "comp": "nla",
+          "matches": 28,
+          "season": "1819",
+          "spells": 227
+        },
+        {
+          "comp": "nla",
+          "matches": 51,
+          "season": "2021",
+          "spells": 482
+        },
+        {
+          "comp": "nla",
+          "matches": 42,
+          "season": "2223",
+          "spells": 439
+        },
+        {
+          "comp": "nla",
+          "matches": 60,
+          "season": "2425",
+          "spells": 639
+        },
+        {
+          "comp": "nlb",
+          "matches": 24,
+          "season": "1819",
+          "spells": 195
+        },
+        {
+          "comp": "nlb",
+          "matches": 47,
+          "season": "2021",
+          "spells": 455
+        },
+        {
+          "comp": "nlb",
+          "matches": 42,
+          "season": "2223",
+          "spells": 474
+        },
+        {
+          "comp": "nlb",
+          "matches": 48,
+          "season": "2425",
+          "spells": 498
+        },
+        {
+          "comp": "ucl",
+          "matches": 125,
+          "season": "1415",
+          "spells": 1031
+        },
+        {
+          "comp": "ucl",
+          "matches": 125,
+          "season": "1516",
+          "spells": 1019
+        },
+        {
+          "comp": "ucl",
+          "matches": 125,
+          "season": "1617",
+          "spells": 1016
+        },
+        {
+          "comp": "ucl",
+          "matches": 125,
+          "season": "1718",
+          "spells": 1041
+        },
+        {
+          "comp": "ucl",
+          "matches": 125,
+          "season": "1819",
+          "spells": 1033
+        },
+        {
+          "comp": "ucl",
+          "matches": 119,
+          "season": "1920",
+          "spells": 979
+        },
+        {
+          "comp": "ucl",
+          "matches": 125,
+          "season": "2021",
+          "spells": 1209
+        },
+        {
+          "comp": "ucl",
+          "matches": 125,
+          "season": "2122",
+          "spells": 1227
+        },
+        {
+          "comp": "ucl",
+          "matches": 125,
+          "season": "2223",
+          "spells": 1267
+        },
+        {
+          "comp": "ucl",
+          "matches": 125,
+          "season": "2324",
+          "spells": 1217
+        },
+        {
+          "comp": "ucl",
+          "matches": 189,
+          "season": "2425",
+          "spells": 1899
+        },
+        {
+          "comp": "ucl",
+          "matches": 189,
+          "season": "2526",
+          "spells": 1875
+        },
+        {
+          "comp": "uel",
+          "matches": 205,
+          "season": "1415",
+          "spells": 1669
+        },
+        {
+          "comp": "uel",
+          "matches": 205,
+          "season": "1516",
+          "spells": 1715
+        },
+        {
+          "comp": "uel",
+          "matches": 205,
+          "season": "1617",
+          "spells": 1748
+        },
+        {
+          "comp": "uel",
+          "matches": 205,
+          "season": "1718",
+          "spells": 1736
+        },
+        {
+          "comp": "uel",
+          "matches": 205,
+          "season": "1819",
+          "spells": 1679
+        },
+        {
+          "comp": "uel",
+          "matches": 197,
+          "season": "1920",
+          "spells": 1616
+        },
+        {
+          "comp": "uel",
+          "matches": 204,
+          "season": "2021",
+          "spells": 2102
+        },
+        {
+          "comp": "uel",
+          "matches": 139,
+          "season": "2122",
+          "spells": 1397
+        },
+        {
+          "comp": "uel",
+          "matches": 141,
+          "season": "2223",
+          "spells": 1503
+        },
+        {
+          "comp": "uel",
+          "matches": 141,
+          "season": "2324",
+          "spells": 1507
+        },
+        {
+          "comp": "uel",
+          "matches": 189,
+          "season": "2425",
+          "spells": 1968
+        },
+        {
+          "comp": "uel",
+          "matches": 189,
+          "season": "2526",
+          "spells": 1973
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "1415",
+          "spells": 10
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "1516",
+          "spells": 8
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "1617",
+          "spells": 6
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "1718",
+          "spells": 15
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "1819",
+          "spells": 10
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "1920",
+          "spells": 9
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "2021",
+          "spells": 16
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "2122",
+          "spells": 11
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "2223",
+          "spells": 8
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "2324",
+          "spells": 10
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "2425",
+          "spells": 9
+        },
+        {
+          "comp": "usc",
+          "matches": 1,
+          "season": "2526",
+          "spells": 12
+        },
+        {
+          "comp": "wc",
+          "matches": 64,
+          "season": "2018",
+          "spells": 515
+        },
+        {
+          "comp": "wc",
+          "matches": 64,
+          "season": "2022",
+          "spells": 660
+        },
+        {
+          "comp": "wc",
+          "matches": 104,
+          "season": "2026",
+          "spells": 1074
+        }
+      ],
+      "definition": "One row per formation spell: each time a team's formation or personnel changed. formation_slots is an ordered slot list, NOT a pitch coordinate: the file gives schieramento (chi gioca dove nello schema), non blocco, ampiezza, profondita' o altezza della linea. Nessuna conversione in BlockHeight/BlockWidth e' stata inventata.",
+      "formation_counts": {
+        "3142": 3505,
+        "3241": 243,
+        "3331": 105,
+        "3412": 7220,
+        "3421": 19187,
+        "343": 6623,
+        "343d": 183,
+        "3511": 2499,
+        "352": 15444,
+        "41212": 3903,
+        "4132": 1399,
+        "4141": 11822,
+        "4222": 2277,
+        "4231": 69164,
+        "4240": 37,
+        "4312": 4898,
+        "4321": 1451,
+        "433": 39703,
+        "4411": 7416,
+        "442": 33645,
+        "451": 2656,
+        "532": 6635,
+        "541": 5453
+      },
+      "label": "formations.parquet",
+      "matches": 26547,
+      "sha256": "279615d3899eca34e4fe359f7fbdc66b890bd5227c857ef7daea0611e57ecf4e",
+      "spells": 245468
+    }
+  ],
+  "granularity": "spell",
+  "label": "openplay — formation spells, release data-v0.1.0",
+  "licence": "CC BY 4.0 (dichiarata dal maintainer 29/11/2026); LICENSE letterale del repo: 'You may share and adapt the data for any purpose as long as you give credit -- testo integrale in CREDITS.md; il file LICENSE non nomina esplicitamente CC BY 4.0'",
+  "provenance_note": "Stesso provider di openplay.json e openplay_players.json, ma file separato: per rimuovere openplay dal bundle vanno cancellati TRE file (openplay.json, openplay_players.json, openplay_formations.json) e le relative righe in CREDITS.md. Grezzo: https://github.com/nlbair/openplay/releases/download/data-v0.1.0/formations.parquet (6.255.372 byte, sha256 qui sopra, calcolato sul parquet, non su questo JSON); copertura unita a matches.parquet per comp/stagione. Le definizioni colonna sono il testo letterale di DATA_DICTIONARY.md del release. Nessun numero e' stato scelto guardando il motore (A5-bis): sono conteggi del parquet. Ruolo research, non verita': uno schieramento non e' una decisione di gioco ne' una tendenza di blocco (ADR-116, LUNA). Per rimuovere la fonte: eliminare openplay_formations.json e la sua riga in CREDITS.md.",
+  "role": "research",
+  "url": "https://github.com/nlbair/openplay/releases/tag/data-v0.1.0"
+}

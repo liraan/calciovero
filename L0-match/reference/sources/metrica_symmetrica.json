@@ -1,0 +1,84 @@
+{
+  "actor_attributable": false,
+  "credit": "Tracking and event data: © Metrica Sports, published as open sample data. Script/analysis: Yang Peduto (symmetrica). La citazione e' obbligatoria per il codice (MIT) e richiesta dai dati (README).",
+  "datasets": [
+    {
+      "columns": {
+        "PPDA": "passaggi avversari nella zona / azioni difensive della squadra nella zona; zona = 60% del campo piu' lontano dalla propria porta; piu' basso = press piu' aggressivo; duelli aerei esclusi come nella definizione Opta",
+        "block_depth_m": "profondita' del blocco (conv hull / estremi)",
+        "block_width_m": "distanza tra i due giocatori di movimento piu' larghi della squadra; misura del blocco, non delle singole scelte",
+        "counter_press_regains_pct": "quota di perdite in gioco aperto riguadagnate entro 5 s",
+        "high_turnovers": "riguadagni in gioco aperto entro 40 m dalla porta avversaria",
+        "line_height_m": "altezza della linea rispetto alla propria porta, in attacco e in difesa"
+      },
+      "definition": "Valori PUBBLICATI nella tabella 'Results on the Metrica sample games' del README di symmetrica, 2 partite anonimizzate (4 squadre). Non sono misure ricalcolate da noi e non sono tarature.",
+      "label": "symmetrica README results (2 sample games)",
+      "matches": 2,
+      "published": {
+        "PPDA": {
+          "game1_away": 5.2,
+          "game1_home": 6.7,
+          "game2_away": 5.7,
+          "game2_home": 4.5
+        },
+        "block_area_out_of_possession_m2": {
+          "game1_away": 788,
+          "game1_home": 832,
+          "game2_away": 711,
+          "game2_home": 719
+        },
+        "block_width_x_depth_out_of_possession_m": {
+          "game1_away": [
+            38,
+            32
+          ],
+          "game1_home": [
+            37,
+            31
+          ],
+          "game2_away": [
+            35,
+            29
+          ],
+          "game2_home": [
+            36,
+            30
+          ]
+        },
+        "counter_press_regains_under_5s_pct": {
+          "game1_away": 41,
+          "game1_home": 45,
+          "game2_away": 38,
+          "game2_home": 46
+        },
+        "formation_out_in_possession": {
+          "game1_away": "5-3-2 / 3-5-2",
+          "game1_home": "4-4-2 / 4-2-3-1",
+          "game2_away": "4-4-2 / 4-2-3-1",
+          "game2_home": "4-4-2 / 3-5-2"
+        },
+        "high_turnovers": {
+          "game1_away": 15,
+          "game1_home": 16,
+          "game2_away": 28,
+          "game2_home": 20
+        }
+      }
+    },
+    {
+      "definition": "Misura locale gia' registrata in L0-match/balance/block.json:_source (SIM 127, corretta SIM 129), ricalcolata dai CSV Metrica Sample Games 1 e 2: larghezza del blocco in gioco aperto 47.2, 48.4, 46.0, 47.6 m con palla (media 47.3) e 37.0, 38.0, 36.7, 36.2 m senza palla (media 37.0); pendenza dello spostamento del centro del blocco sulla distanza della palla dal centro 0.24, 0.21, 0.26, 0.22 con palla e 0.29, 0.29, 0.31, 0.31 senza (media 0.27). Valori di partenza dichiarati dell'intenzione del coach, NON verita' e NON tarati sul motore (A5-bis).",
+      "label": "misura locale preesistente in block.json:16",
+      "published": {
+        "ball_side_shift_slope_mean": 0.27,
+        "width_in_possession_mean_m": 47.3,
+        "width_out_of_possession_mean_m": 37.0
+      }
+    }
+  ],
+  "granularity": "team-side aggregate",
+  "label": "Metrica Sports sample data + symmetrica — blocco, PPDA, counter-press (2 partite)",
+  "licence": "DATI Metrica: LICENZA NON DICHIARATA — il repo https://github.com/metrica-sports/sample-data contiene solo README.md, data/, documentation/ (nessun file LICENSE). Testo letterale README, sezione 'Legal stuff': 'Please be responsible with the use of this data.' / 'If you use it for anything public, please aknowledge the source.' CODICE symmetrica: MIT License, Copyright (c) 2026 Yang Peduto (testo integrale in CREDITS.md). I dati NON possono essere trattati come verita' ne' redistribuiti come grezzi: solo i valori aggregati pubblicati sono qui registrati come research.",
+  "provenance_note": "Licenza dei dati verificata come NON dichiarata (GitHub API contents del repo: README.md, data, documentation; nessun LICENSE). Codice: https://github.com/yangpeduto/symmetrica, LICENSE MIT 'Copyright (c) 2026 Yang Peduto'; README credits: 'Tracking and event data: © Metrica Sports, published as open sample data. Built by Yang Peduto'. symmetrica dichiara esplicitamente 'The raw data is downloaded from Metrica's repository into data/ and is not redistributed here': qui non e' stato scaricato alcun grezzo. I numeri del blocco 37x31 ... e PPDA 6.7/5.2/4.5/5.7 provengono dalla tabella pubblicata del README; due partite sono un campione troppo piccolo per tarare il motore (A5-bis) e per imporre scelte alle rose (DD-121). Mappa ammessa: PPDA e counter-press sono definizioni di analisi, non comandi al giocatore; block width/depth e line height sono misure d'insieme, non BlockHeight/Width del simulatore. Per rimuovere la fonte: eliminare metrica_symmetrica.json e la sua riga in CREDITS.md.",
+  "role": "research",
+  "url": "https://github.com/metrica-sports/sample-data ; https://github.com/yangpeduto/symmetrica"
+}

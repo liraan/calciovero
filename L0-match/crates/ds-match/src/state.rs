@@ -432,6 +432,7 @@ pub(crate) fn scene_from(
         penalty_kick: false,
         throw_in: false,
         dead_ball: false,
+        high_ball: false,
         runs: std::collections::BTreeMap::new(),
         run_pace: std::collections::BTreeMap::new(),
         horizon_cm: f64::MAX,

@@ -42,9 +42,17 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 247 — the high ball has the clearance option everywhere in his own half
+
+SIM 246 gave the header clearance the foot clearance's gates (`clear_zone_cm` 2500 and pressure), so beyond 25 m from his own goal `Actor::first_time` had no `Clear` candidate: the engine forced control instead of letting the player choose (header clearances 7.02 -> 1.57 per match, all 132 beyond 25 m gone). ADR-064 step 4 asks for the same choice in the air, so `PerceivedScene` now carries `high_ball` and `clear_candidate` skips the two foot-only gates only for the high ball. No number, threshold, option or event added (A5-bis). Guard replaced: the old twin flipped on ADR-062 by exploiting the gate; the new one changes only the mate the winner has looked at. Red with the gate restored, green with the fix. Secondary findings declared, not fixed: `arrival` reads real positions instead of perceived ones, `first_time_choice` uses the ball at the end of the tick rather than the contact point, and the `to` returned by `Actor::first_time` is discarded so the header pass is still unimplemented. Measurement in `L0-CALIBRATION.md` §247. Golden L0 and seeds regenerated (cup 67, level 43, kicks 67, header 44, decided 42).
+
 ## 245 — a distant blocker grades the shot, the block was already right (DD-109, DD-119)
 
 DD-109: `shot_clear` no longer zeroes the shot when the only contender is an opponent at infinite margin. In that case the margin is measured against the ball with the same `confidence` already used for the pass; no number, threshold or option added (A5-bis). Guard `a_distant_blocker_grades_the_shot_not_vetoes_it`: red (0 vs 0) before, green (0.3777 close, 0.4546 one metre away) after. DD-119: the block already reads `width_in_possession_cm` 4730 against 3700 and `ball_side_shift_milli` 270, and the wide man keeps his choices; closed without touching the model, with the mirror guard `the_block_slide_mirrors_the_ball_side_without_pinning_the_wide_man`. `clearances` 20.22 is explained as repertoire/definition, not a counting bug: ADR-064 step 4 (the header clearance as a choice) is still unimplemented, and Wyscout tags 58.30% of its clearances as interceptions; opened as DD-120 without tuning. Measurement in `L0-CALIBRATION.md` §245: unchanged from 244 (14/20 in band); golden and seeds unchanged.
+
+## 246 — the high ball chooses, the reference has no single truth (DD-120/121/122)
+
+DD-120: the aerial duel winner uses the existing first-time choice instead of an engine rule. DD-121: the reference is a union of equally weighted source intervals; `cop` is diagnostic, no source is absolute truth, and cross-check aggregates are never counted. Sources imported per provider in `reference/sources/` with exact licences and credits in `CREDITS.md`: Wyscout, openplay (per-match, per-player and formations), football-data.co.uk, SkillCorner Open Data, Metrica/symmetrica. Player estimates derive declared characteristics for L2 squads, not L0 tuning. DD-122: the source range is compared with a fixed 3x3 tactic envelope (block high/mid/low, width narrow/normal/wide), symmetric on both teams and identical for every metric. No number chosen from a band (A5-bis), no diktat on choices or squads. Tool-only for DD-121/122; the SIM change is DD-120.
 
 ## 244 — the restart is told, the receiver has his own nerves
 

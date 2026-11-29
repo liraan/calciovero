@@ -1,0 +1,848 @@
+{
+  "actor_attributable": false,
+  "credit": "Football-Data.co.uk",
+  "datasets": [
+    {
+      "competition": "Serie A",
+      "matches": 380,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 10.337,
+          "sd": 3.599
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 25.553,
+          "sd": 6.613
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.676,
+          "sd": 1.648
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.234,
+          "sd": 0.493
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 25.582,
+          "sd": 5.549
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.739,
+          "sd": 3.223
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 4.071,
+          "sd": 2.072
+        }
+      },
+      "season": "2017-18"
+    },
+    {
+      "competition": "La Liga",
+      "matches": 380,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.805,
+          "sd": 3.172
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 27.687,
+          "sd": 6.129
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.695,
+          "sd": 1.78
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.189,
+          "sd": 0.443
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 23.997,
+          "sd": 5.604
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.563,
+          "sd": 3.231
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 5.016,
+          "sd": 2.432
+        }
+      },
+      "season": "2017-18"
+    },
+    {
+      "competition": "Premier League",
+      "matches": 380,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 10.292,
+          "sd": 3.33
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 20.703,
+          "sd": 4.843
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.679,
+          "sd": 1.665
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.103,
+          "sd": 0.337
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 24.447,
+          "sd": 5.237
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.395,
+          "sd": 2.996
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.045,
+          "sd": 1.963
+        }
+      },
+      "season": "2017-18"
+    },
+    {
+      "competition": "Bundesliga",
+      "matches": 306,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.431,
+          "sd": 3.447
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 26.722,
+          "sd": 6.213
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.794,
+          "sd": 1.662
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.141,
+          "sd": 0.366
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 25.193,
+          "sd": 5.43
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 9.007,
+          "sd": 3.166
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.382,
+          "sd": 2.041
+        }
+      },
+      "season": "2017-18"
+    },
+    {
+      "competition": "Ligue 1",
+      "matches": 380,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.847,
+          "sd": 3.347
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 26.145,
+          "sd": 5.908
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.718,
+          "sd": 1.622
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.232,
+          "sd": 0.47
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 24.816,
+          "sd": 5.665
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.597,
+          "sd": 3.165
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.834,
+          "sd": 1.97
+        }
+      },
+      "season": "2017-18"
+    },
+    {
+      "competition": "Serie A",
+      "matches": 380,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 8.821,
+          "sd": 3.15
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 25.35,
+          "sd": 5.909
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.426,
+          "sd": 1.537
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.182,
+          "sd": 0.489
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 24.661,
+          "sd": 5.585
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.061,
+          "sd": 2.78
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.7,
+          "sd": 1.81
+        }
+      },
+      "season": "2025-26"
+    },
+    {
+      "competition": "La Liga",
+      "matches": 380,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.666,
+          "sd": 3.438
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 25.163,
+          "sd": 5.614
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.695,
+          "sd": 1.51
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.271,
+          "sd": 0.551
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 24.979,
+          "sd": 6.073
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.671,
+          "sd": 3.005
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 4.413,
+          "sd": 2.276
+        }
+      },
+      "season": "2025-26"
+    },
+    {
+      "competition": "Premier League",
+      "matches": 380,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.997,
+          "sd": 3.266
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 21.642,
+          "sd": 5.009
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.75,
+          "sd": 1.571
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.103,
+          "sd": 0.337
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 24.997,
+          "sd": 5.45
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.374,
+          "sd": 2.854
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.747,
+          "sd": 1.949
+        }
+      },
+      "season": "2025-26"
+    },
+    {
+      "competition": "Bundesliga",
+      "matches": 306,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.755,
+          "sd": 3.538
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 20.853,
+          "sd": 5.2
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 3.235,
+          "sd": 1.757
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.17,
+          "sd": 0.401
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 26.507,
+          "sd": 5.754
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 9.542,
+          "sd": 3.22
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.807,
+          "sd": 2.091
+        }
+      },
+      "season": "2025-26"
+    },
+    {
+      "competition": "Ligue 1",
+      "matches": 306,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.595,
+          "sd": 3.587
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 24.101,
+          "sd": 6.044
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.82,
+          "sd": 1.863
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.252,
+          "sd": 0.511
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 24.846,
+          "sd": 6.021
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.637,
+          "sd": 3.208
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.739,
+          "sd": 1.87
+        }
+      },
+      "season": "2025-26"
+    },
+    {
+      "competition": "Serie B",
+      "matches": 462,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.926,
+          "sd": 3.302
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 30.578,
+          "sd": 6.327
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.558,
+          "sd": 1.66
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.206,
+          "sd": 0.464
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 20.013,
+          "sd": 5.749
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.275,
+          "sd": 3.122
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 4.141,
+          "sd": 1.85
+        }
+      },
+      "season": "2017-18"
+    },
+    {
+      "competition": "Championship",
+      "matches": 552,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 10.292,
+          "sd": 3.425
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 24.194,
+          "sd": 5.179
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.553,
+          "sd": 1.611
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.15,
+          "sd": 0.401
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 25.098,
+          "sd": 5.709
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.087,
+          "sd": 2.984
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.48,
+          "sd": 1.966
+        }
+      },
+      "season": "2017-18"
+    },
+    {
+      "competition": "Segunda Division",
+      "matches": 462,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.957,
+          "sd": 3.435
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 29.801,
+          "sd": 6.182
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.307,
+          "sd": 1.473
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.232,
+          "sd": 0.493
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 22.79,
+          "sd": 5.219
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 7.868,
+          "sd": 2.889
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 5.128,
+          "sd": 2.331
+        }
+      },
+      "season": "2017-18"
+    },
+    {
+      "competition": "2. Bundesliga",
+      "matches": 306,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.837,
+          "sd": 3.231
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 28.605,
+          "sd": 5.812
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.755,
+          "sd": 1.626
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.15,
+          "sd": 0.44
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 26.35,
+          "sd": 5.554
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.977,
+          "sd": 2.925
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 4.095,
+          "sd": 1.925
+        }
+      },
+      "season": "2017-18"
+    },
+    {
+      "competition": "Ligue 2",
+      "matches": 380,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.745,
+          "sd": 3.247
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.724,
+          "sd": 1.61
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.245,
+          "sd": 0.582
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 19.647,
+          "sd": 4.948
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 9.697,
+          "sd": 3.539
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.679,
+          "sd": 1.82
+        }
+      },
+      "season": "2017-18"
+    },
+    {
+      "competition": "Serie B",
+      "matches": 380,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.542,
+          "sd": 3.237
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 29.866,
+          "sd": 5.951
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.561,
+          "sd": 1.49
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.237,
+          "sd": 0.54
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 26.166,
+          "sd": 6.032
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.437,
+          "sd": 3.208
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 4.453,
+          "sd": 2.038
+        }
+      },
+      "season": "2025-26"
+    },
+    {
+      "competition": "Championship",
+      "matches": 552,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 10.353,
+          "sd": 3.437
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 21.476,
+          "sd": 4.691
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.605,
+          "sd": 1.479
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.1,
+          "sd": 0.323
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 25.245,
+          "sd": 5.686
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.145,
+          "sd": 2.925
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.712,
+          "sd": 1.986
+        }
+      },
+      "season": "2025-26"
+    },
+    {
+      "competition": "Segunda Division",
+      "matches": 462,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.433,
+          "sd": 3.465
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 26.766,
+          "sd": 6.025
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.632,
+          "sd": 1.685
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.277,
+          "sd": 0.532
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 25.18,
+          "sd": 6.022
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 8.66,
+          "sd": 3.383
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 5.214,
+          "sd": 2.349
+        }
+      },
+      "season": "2025-26"
+    },
+    {
+      "competition": "2. Bundesliga",
+      "matches": 306,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 10.036,
+          "sd": 3.462
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 24.578,
+          "sd": 5.307
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.931,
+          "sd": 1.677
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.193,
+          "sd": 0.427
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 26.686,
+          "sd": 5.584
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 9.042,
+          "sd": 3.143
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 4.605,
+          "sd": 2.223
+        }
+      },
+      "season": "2025-26"
+    },
+    {
+      "competition": "Ligue 2",
+      "matches": 305,
+      "metrics": {
+        "corners": {
+          "definition": "HC + AC (corners)",
+          "mean": 9.249,
+          "sd": 3.053
+        },
+        "fouls": {
+          "definition": "HF + AF (fouls committed)",
+          "mean": 27.682,
+          "sd": 5.836
+        },
+        "goals": {
+          "definition": "FTHG + FTAG (full-time goals)",
+          "mean": 2.541,
+          "sd": 1.756
+        },
+        "red_cards": {
+          "definition": "HR + AR (red cards)",
+          "mean": 0.243,
+          "sd": 0.48
+        },
+        "shots": {
+          "definition": "HS + AS (shots)",
+          "mean": 22.679,
+          "sd": 5.711
+        },
+        "shots_on_target": {
+          "definition": "HST + AST (shots on target)",
+          "mean": 7.859,
+          "sd": 3.091
+        },
+        "yellow_cards": {
+          "definition": "HY + AY (yellow cards)",
+          "mean": 3.99,
+          "sd": 1.907
+        }
+      },
+      "season": "2025-26"
+    }
+  ],
+  "granularity": "aggregate",
+  "label": "football-data.co.uk — aggregate cross-check, 2017-18 and 2025-26 (top flights + second divisions)",
+  "licence": "NOT intended for commerical or AI data training projects (https://www.football-data.co.uk/contact.php); il maintainer ne accetta la contestazione (29/11/2026)",
+  "provenance_note": "Per riga: 'per' = match, both teams together. Aggregati di squadra dalle CSV storiche; media e DS campionari (ddof=1) arrotondati a 3 decimali. Codici: I1=Serie A, SP1=La Liga, E0=Premier League, D1=Bundesliga, F1=Ligue 1; 1718=2017-18, 2526=2025-26. Stagioni diverse da queste due NON sono state importate. Nessuna colonna richiesta (FTHG FTAG HS AS HST AST HF AF HY AY HR AR HC AC) e' mancante nelle 10 CSV. CLAUSOLA LETTERALE dalla pagina contact: \"It is NOT intended for commerical or AI data training projects which may involve the use of automated bots/scrapers placing heavy data demands on the host server.\" Il maintainer ne accetta la contestazione (29/11/2026). sha256 e' l'hash di un manifesto canonico 'URL SHA256' riga per riga, in questo ordine:\nhttps://www.football-data.co.uk/mmz4281/1718/I1.csv 664a8874d3a33923036120c4162e72f13887e0897b51effe27f89969c79c335d\nhttps://www.football-data.co.uk/mmz4281/1718/SP1.csv 5786719e06d1a5387cb90fac71597c890f496df19e8e1aa868bbc852f7e730fd\nhttps://www.football-data.co.uk/mmz4281/1718/E0.csv 4f3389365ef3f7ac966764ed8ba67cf3b79f5aebed18dd224099c4b2c98bc67b\nhttps://www.football-data.co.uk/mmz4281/1718/D1.csv 033227408247769568111af49de2a50f6951c87e6d43f9e1a01e73d647bced3e\nhttps://www.football-data.co.uk/mmz4281/1718/F1.csv 95997fd3c3e13be3101b216fe9b26a9ce6715ac6b76b115e44926c12b90977e6\nhttps://www.football-data.co.uk/mmz4281/2526/I1.csv 709ae279617d16af226312bcceac941e71241745ddaf950bdac2b83afad4fcbb\nhttps://www.football-data.co.uk/mmz4281/2526/SP1.csv 4ca2e285f3ee0702f6bc55fcaa4f5a15cb3aef6220735a1d15398131e21d63f5\nhttps://www.football-data.co.uk/mmz4281/2526/E0.csv 3e3a8352f9ada6789c508d6ca184424421fed56a30400904a4a327c583407e62\nhttps://www.football-data.co.uk/mmz4281/2526/D1.csv 618301a4b39918225a8ccc57f0f839d675e1abd92fa3a3ccd9a67acd7c79dd7f\nhttps://www.football-data.co.uk/mmz4281/2526/F1.csv 898b7ddcd373cfe955ae353b1a98cf7f1c8757ca10b69d53039f4e098e88f192\nhttps://www.football-data.co.uk/mmz4281/1718/I2.csv 3afb24479d5e7709661db114a13fde735457a092130949e9d503874fb97392a8\nhttps://www.football-data.co.uk/mmz4281/1718/E1.csv 04d07d578d818bdcd6b95d43e79f10a6a26be01b45be6190b09ebdeaeba0a7ce\nhttps://www.football-data.co.uk/mmz4281/1718/SP2.csv 2ebe70adceddcb8957f0e6f90a80d5d9c00f199ab524250e2f00cb29073f0bfd\nhttps://www.football-data.co.uk/mmz4281/1718/D2.csv e1477b5b276982911ab0076fd40d681ccf1a729c23af1c64789d58284fb1e4a1\nhttps://www.football-data.co.uk/mmz4281/1718/F2.csv e56a496b5fcd27cb3daada4beb8cff8d7e399120ea98a5352ab2cdd781bb625e\nhttps://www.football-data.co.uk/mmz4281/2526/I2.csv ed4bcece92bb8b09aa94768bc77d3529fa29339ec70fa7867a9fbc3ca0954731\nhttps://www.football-data.co.uk/mmz4281/2526/E1.csv 98954c319950f19158624b17a154ef1c56eb7b8d169ef317f28f06d11d0b9a74\nhttps://www.football-data.co.uk/mmz4281/2526/SP2.csv 4986060e5c1d55626aef24c4bbeaaea2278b27a0b7696927405705aaa57405de\nhttps://www.football-data.co.uk/mmz4281/2526/D2.csv 8bfb275286d7d620c20c7fdb164e4447e114be3de94b8372b7ac3773d71581ef\nhttps://www.football-data.co.uk/mmz4281/2526/F2.csv dcedf4dd66f3e0ac8efb8ccd2e5489882068e5630c041702b15c1d0fe70c6017\nHash del manifesto: 36e3cc67c35855162be1171e308f7670d95942e04ba45f9d7c3a9005731c74d5. Aggiunti successivamente 10 dataset delle serie inferiori: I2=Serie B, E1=Championship, SP2=Segunda Division, D2=2. Bundesliga, F2=Ligue 2; stesse due stagioni 2017-18 e 2025-26. Il manifesto copre ora tutte e 20 le CSV. Clausola letterale invariata. Ligue 2 2017-18: colonne ['HF', 'AF'] assenti, metrica 'fouls' NON calcolata Ligue 2 2025-26: 1 riga/e con statistiche mancanti scartata/e. Per rimuovere la fonte: eliminare football-data.json e la sua riga in CREDITS.md.",
+  "role": "cross-check",
+  "sha256": "36e3cc67c35855162be1171e308f7670d95942e04ba45f9d7c3a9005731c74d5",
+  "url": "https://www.football-data.co.uk/mmz4281/"
+}

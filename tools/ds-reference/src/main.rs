@@ -19,8 +19,10 @@ USAGE:
     ds-reference wyscout --events <PATH> --matches <PATH> --label <TEXT> [--out <PATH>]
         Per-match averages of the public Wyscout soccer-logs (CC BY 4.0).
         Without --out, print the JSON.
-    ds-reference compare --reference <PATH> [--seeds A..B]
+    ds-reference compare --reference <PATH> [--seeds A..B] [--no-envelope]
         Play the engine on the seeds (default 42..71) and print both sides.
+        The fixed 3x3 tactic envelope is measured unless --no-envelope is set;
+        use it to measure a full season (380 seeds) at the Mid/Normal baseline.
     ds-reference bundle --manifest <PATH> [--out <PATH>]
         Flatten a bundle of real-match sources into one reference file.
         A team aggregate may be listed but cannot be truth for a metric.
@@ -153,6 +155,46 @@ fn reference_json(label: &str, s: &Summary) -> serde_json::Value {
     })
 }
 
+/// A metric's verdict (DD-121 + DD-122). `covered` means the engine's
+/// fixed-grid envelope meets the real interval union, with at least two
+/// truth sources supporting the meeting when the bundle declares two or
+/// more. `cop` stays the historical count of truth intervals containing
+/// the printed Mid/Normal value; cross-check intervals are never counted.
+///
+/// Neither figure constrains a player or a squad: `uncovered` asks for an
+/// investigation with partita vera and LUNA, not for a corrected number.
+fn verdict(
+    real: &serde_json::Value,
+    mid: f64,
+    env: engine::Envelope,
+) -> (bool, usize, usize, usize) {
+    let cov = bundle::coverage(real, mid);
+    let (low, high) = match (
+        real["range"]["low"].as_f64(),
+        real["range"]["high"].as_f64(),
+    ) {
+        (Some(low), Some(high)) => (low, high),
+        // Old references have no bounds: their single mean/sd band is
+        // display_only legacy, and a single source keeps the old verdict.
+        _ => (
+            real["mean"].as_f64().unwrap_or(0.0) - real["sd"].as_f64().unwrap_or(0.0),
+            real["mean"].as_f64().unwrap_or(0.0) + real["sd"].as_f64().unwrap_or(0.0),
+        ),
+    };
+    let touching = real["bounds"].as_array().map_or(cov.cop, |bounds| {
+        bounds
+            .iter()
+            .filter(|b| {
+                b["role"].as_str() != Some("cross-check")
+                    && b["low"].as_f64().is_some_and(|lo| lo <= env.high)
+                    && b["high"].as_f64().is_some_and(|hi| env.low <= hi)
+            })
+            .count()
+    });
+    let covered = env.low <= high && low <= env.high && (cov.support_sources < 2 || touching >= 2);
+    (covered, cov.cop, touching, cov.support_sources)
+}
+
 fn parse_seeds(s: &str) -> Result<(u64, u64), String> {
     let (a, b) = s.split_once("..").ok_or("--seeds is A..B (inclusive)")?;
     let a: u64 = a.parse().map_err(|_| "--seeds: A is not a number")?;
@@ -163,6 +205,28 @@ fn parse_seeds(s: &str) -> Result<(u64, u64), String> {
     Ok((a, b))
 }
 
+/// The diagnostic banner: a range is a reading of the match, never a rule.
+fn print_notes(no_envelope: bool) {
+    println!(
+        "Reference ranges are unions of equally weighted source intervals; display ± is display_only."
+    );
+    if no_envelope {
+        println!(
+            "--no-envelope: Mid/Normal only; the tactic envelope is not measured in this run."
+        );
+    } else {
+        println!(
+            "The tactic envelope is min..max of the per-match means on the fixed 3x3 grid (both sides, same seeds): a diagnosis, not a constraint."
+        );
+    }
+    println!(
+        "A tactic gives tendencies: the player in the scene still chooses the act. cop counts real truth intervals holding the printed Mid/Normal value; coverage asks the envelope to meet the real union with >=2 truth sources when the bundle declares >=2."
+    );
+    println!(
+        "coverage is diagnostic, not a constraint: uncovered means investigate the behaviour with partita vera and LUNA, not correct the number."
+    );
+}
+
 fn run_compare(args: &[String]) -> Result<(), String> {
     let path = value(args, "--reference").ok_or("--reference is required")?;
     let reference: serde_json::Value = read(path)?;
@@ -171,6 +235,14 @@ fn run_compare(args: &[String]) -> Result<(), String> {
         .map(engine::play)
         .collect::<Result<Vec<_>, _>>()?;
     let ours = summarise(&played);
+    // `--no-envelope` plays only the Mid/Normal baseline: a full-season
+    // sample (380 seeds) without paying nine times for the tactic grid.
+    let no_envelope = args.iter().any(|a| a == "--no-envelope");
+    let grid = if no_envelope {
+        Vec::new()
+    } else {
+        engine::play_grid(first, last)?
+    };
     println!(
         "{} ({} matches)  vs  engine {} (seeds {first}..{last}, {} matches)",
         reference["label"].as_str().unwrap_or("reference"),
@@ -178,13 +250,21 @@ fn run_compare(args: &[String]) -> Result<(), String> {
         ds_match::SIM_VERSION,
         ours.matches
     );
+    print_notes(no_envelope);
     println!(
-        "{:<26} {:>9} {:>8} {:>9} {:>8} {:>8}",
-        "metric", "real", "±", "engine", "±", "ratio"
+        "{:<26} {:>9} {:>8} {:>9} {:>8} {:>8} {:>8} {:>8}  coverage (diagnostic)",
+        "metric", "union mid", "± half", "engine", "±", "ratio", "env low", "env high"
     );
     for m in Metric::ALL {
         let real = &reference["metrics"][m.key()];
-        let (rm, rs) = (real["mean"].as_f64(), real["sd"].as_f64());
+        let (rm, rs) = match (
+            real["range"]["low"].as_f64(),
+            real["range"]["high"].as_f64(),
+        ) {
+            (Some(low), Some(high)) => (Some(f64::midpoint(low, high)), Some((high - low) / 2.0)),
+            // Old references have no bounds; their band is display only.
+            _ => (real["mean"].as_f64(), real["sd"].as_f64()),
+        };
         let comparable = real["comparable"]
             .as_bool()
             .unwrap_or_else(|| m.comparable());
@@ -193,15 +273,34 @@ fn run_compare(args: &[String]) -> Result<(), String> {
             Some(x) if x.abs() > 1e-9 => format!("{:.2}", round3(e.mean / x)),
             _ => "-".into(),
         };
+        let env = if grid.is_empty() {
+            engine::envelope(std::iter::once(e.mean))
+        } else {
+            engine::envelope(
+                grid.iter()
+                    .map(|s| s.stat(m).expect("every metric is summarised").mean),
+            )
+        };
+        let verdict_text = if comparable {
+            let (covered, cop, touching, sources) = verdict(real, e.mean, env);
+            format!(
+                "  cop={cop}/{sources} touch={touching} {}",
+                if covered { "covered" } else { "uncovered" }
+            )
+        } else {
+            "  (not comparable)".to_owned()
+        };
         println!(
-            "{:<26} {:>9} {:>8} {:>9.2} {:>8.2} {:>8}{}",
+            "{:<26} {:>9} {:>8} {:>9.2} {:>8.2} {:>8} {:>8.2} {:>8.2}{}",
             m.key(),
             rm.map_or_else(|| "-".into(), |x| format!("{x:.2}")),
             rs.map_or_else(|| "-".into(), |x| format!("{x:.2}")),
             e.mean,
             e.sd,
             ratio,
-            if comparable { "" } else { "  (not comparable)" }
+            env.low,
+            env.high,
+            verdict_text
         );
     }
     for m in Metric::ALL {
@@ -221,4 +320,106 @@ fn run_compare(args: &[String]) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+
+    use super::*;
+
+    fn real_with(bounds: &[Value]) -> Value {
+        json!({
+            "mean": 10.0,
+            "sd": 1.0,
+            "range": { "low": 8.0, "high": 12.0 },
+            "bounds": bounds,
+        })
+    }
+
+    /// The envelope must meet the real union with two truth sources, and
+    /// `cop` is the historical count on the Mid/Normal value alone.
+    #[test]
+    fn coverage_needs_two_truth_sources_and_ignores_cross_checks() {
+        let real = real_with(&[
+            json!({ "source": "a", "role": "truth", "low": 9.5, "high": 10.5 }),
+            json!({ "source": "b", "role": "truth", "low": 8.0, "high": 12.0 }),
+            json!({ "source": "totals", "role": "cross-check", "low": 29.0, "high": 31.0 }),
+        ]);
+        let (covered, cop, touching, sources) = verdict(
+            &real,
+            11.0,
+            engine::Envelope {
+                low: 10.5,
+                high: 11.0,
+            },
+        );
+        assert!(covered);
+        assert_eq!(cop, 1);
+        assert_eq!(touching, 2);
+        assert_eq!(sources, 2);
+
+        let (covered, cop, touching, _) = verdict(
+            &real,
+            11.0,
+            engine::Envelope {
+                low: 11.0,
+                high: 13.0,
+            },
+        );
+        assert!(!covered, "only one truth source supports the meeting");
+        assert_eq!(cop, 1);
+        assert_eq!(touching, 1);
+
+        let (covered, cop, touching, _) = verdict(
+            &real,
+            30.0,
+            engine::Envelope {
+                low: 29.5,
+                high: 30.5,
+            },
+        );
+        assert!(!covered, "a cross-check is not a real range");
+        assert_eq!(cop, 0);
+        assert_eq!(touching, 0);
+    }
+
+    #[test]
+    fn one_source_keeps_the_historical_verdict() {
+        let real = json!({ "mean": 10.0, "sd": 1.0 });
+        let (covered, cop, _, sources) = verdict(
+            &real,
+            10.0,
+            engine::Envelope {
+                low: 10.8,
+                high: 11.2,
+            },
+        );
+        assert!(covered);
+        assert_eq!(cop, 1);
+        assert_eq!(sources, 1);
+    }
+
+    /// A subset of the fixed grid has an envelope inside the full one:
+    /// dropping a tactic can never earn a verdict the whole grid lacks.
+    #[test]
+    fn dropping_a_tactic_cannot_earn_a_verdict() {
+        let full = engine::Envelope {
+            low: 0.0,
+            high: 20.0,
+        };
+        let subset = engine::Envelope {
+            low: 5.0,
+            high: 9.0,
+        };
+        for (low, high) in [(1.0, 3.0), (5.5, 8.5), (9.0, 11.0), (19.0, 21.0)] {
+            let real = real_with(&[
+                json!({ "role": "truth", "low": low, "high": high }),
+                json!({ "role": "truth", "low": low, "high": high }),
+            ]);
+            let (whole, _, _, _) = verdict(&real, 10.0, full);
+            let (part, _, _, _) = verdict(&real, 10.0, subset);
+            assert!(!part || whole, "an envelope inside the grid cannot win");
+        }
+    }
 }

@@ -1,0 +1,282 @@
+{
+  "actor_attributable": true,
+  "credit": "SkillCorner (https://skillcorner.com); joint open-data initiative SkillCorner + PySport",
+  "datasets": [
+    {
+      "columns": {
+        "channel_start/channel_end": "center, half_space_left, half_space_right, wide_left, wide_right",
+        "duration": "phase length in seconds",
+        "frame_start / frame_end": "start/end video frame at 10 fps",
+        "match_id": "SkillCorner match ID",
+        "penalty_area_start / penalty_area_end": "ball inside penalty area (boolean)",
+        "period": "1 or 2",
+        "team_in_possession_id / team_out_of_possession_id": "provider team IDs; each in-possession phase has one paired out-of-possession phase",
+        "team_in_possession_length_start/end": "length in metres of the attacking team block at phase start/end",
+        "team_in_possession_phase_type": "attacking phase label: build_up, create, finish, direct, set_play, transition, quick_break, chaotic",
+        "team_in_possession_width_start/end": "width in metres of the attacking team block at phase start/end",
+        "team_out_of_possession_length_start/end": "length in metres of the defending team block at phase start/end",
+        "team_out_of_possession_phase_type": "defending label: high_block, medium_block, low_block, defending_direct, defending_set_play, defending_transition, defending_quick_break, chaotic — a PROVIDER label, not a threshold derived by us",
+        "team_out_of_possession_width_start/end": "width in metres of the defending team block at phase start/end",
+        "third_start/third_end": "defensive_third, middle_third, attacking_third",
+        "x_start/y_start / x_end/y_end": "ball position in metres, pitch centre at (0,0), x long axis, y short axis"
+      },
+      "definition": "One row per phase of play: start/end frames and the concurrent attacking and defending labels, ball zone and team block width/length in metres. Width and length are the provider's measurements of the team block, NOT our reconstruction from tracking and NOT a mapping to BlockHeight/Width of block.json.",
+      "label": "phases_of_play",
+      "matches": 20,
+      "metrics": {
+        "duration_s": {
+          "mean": 7.144,
+          "n": 8834,
+          "sd": 6.873
+        },
+        "team_in_possession_length_end_m": {
+          "mean": 56.226,
+          "n": 8748,
+          "sd": 10.583
+        },
+        "team_in_possession_length_start_m": {
+          "mean": 53.905,
+          "n": 8494,
+          "sd": 10.279
+        },
+        "team_in_possession_width_end_m": {
+          "mean": 43.336,
+          "n": 8748,
+          "sd": 11.059
+        },
+        "team_in_possession_width_start_m": {
+          "mean": 42.292,
+          "n": 8494,
+          "sd": 11.439
+        },
+        "team_out_of_possession_length_end_m": {
+          "mean": 51.16,
+          "n": 8748,
+          "sd": 13.074
+        },
+        "team_out_of_possession_length_start_m": {
+          "mean": 51.694,
+          "n": 8494,
+          "sd": 13.715
+        },
+        "team_out_of_possession_width_end_m": {
+          "mean": 34.599,
+          "n": 8748,
+          "sd": 7.196
+        },
+        "team_out_of_possession_width_start_m": {
+          "mean": 36.046,
+          "n": 8494,
+          "sd": 8.375
+        }
+      },
+      "out_of_possession_by_block": {
+        "chaotic": {
+          "length_start_m": {
+            "mean": 55.42,
+            "n": 1760,
+            "sd": 12.001
+          },
+          "phases": 1802,
+          "width_start_m": {
+            "mean": 36.672,
+            "n": 1760,
+            "sd": 10.016
+          }
+        },
+        "defending_direct": {
+          "length_start_m": {
+            "mean": 58.947,
+            "n": 606,
+            "sd": 11.409
+          },
+          "phases": 677,
+          "width_start_m": {
+            "mean": 35.552,
+            "n": 606,
+            "sd": 6.502
+          }
+        },
+        "defending_quick_break": {
+          "length_start_m": {
+            "mean": 48.072,
+            "n": 111,
+            "sd": 6.618
+          },
+          "phases": 111,
+          "width_start_m": {
+            "mean": 45.943,
+            "n": 111,
+            "sd": 11.391
+          }
+        },
+        "defending_set_play": {
+          "length_start_m": {
+            "mean": 19.291,
+            "n": 333,
+            "sd": 9.863
+          },
+          "phases": 360,
+          "width_start_m": {
+            "mean": 23.306,
+            "n": 333,
+            "sd": 7.714
+          }
+        },
+        "defending_transition": {
+          "length_start_m": {
+            "mean": 63.661,
+            "n": 185,
+            "sd": 6.713
+          },
+          "phases": 185,
+          "width_start_m": {
+            "mean": 40.4,
+            "n": 185,
+            "sd": 9.233
+          }
+        },
+        "high_block": {
+          "length_start_m": {
+            "mean": 60.783,
+            "n": 1142,
+            "sd": 8.173
+          },
+          "phases": 1196,
+          "width_start_m": {
+            "mean": 37.545,
+            "n": 1142,
+            "sd": 6.567
+          }
+        },
+        "low_block": {
+          "length_start_m": {
+            "mean": 43.53,
+            "n": 1623,
+            "sd": 10.05
+          },
+          "phases": 1623,
+          "width_start_m": {
+            "mean": 34.496,
+            "n": 1623,
+            "sd": 6.576
+          }
+        },
+        "medium_block": {
+          "length_start_m": {
+            "mean": 52.021,
+            "n": 2734,
+            "sd": 11.207
+          },
+          "phases": 2880,
+          "width_start_m": {
+            "mean": 36.903,
+            "n": 2734,
+            "sd": 7.331
+          }
+        }
+      },
+      "out_of_possession_phase_type_counts": {
+        "chaotic": 1802,
+        "defending_direct": 677,
+        "defending_quick_break": 111,
+        "defending_set_play": 360,
+        "defending_transition": 185,
+        "high_block": 1196,
+        "low_block": 1623,
+        "medium_block": 2880
+      },
+      "phases": 8834,
+      "sha256_manifest": {
+        "1874553": "e70054b64202a3f318b7208edec9a329da1f4cfcafeeb72ae197176c4a043a8c",
+        "1886347": "d1c3066f7ed0598069d0d1b317bb30261eca3d7786fd9d540985f395e4c8aea9",
+        "1899585": "e40562010c1b7c4aa6e0dbc17425dd236a1d82ce538ec03e77367a74e3f96b7e",
+        "1925299": "a1682a736a9cf1c311cb799f0a949f7e023dca4ebaa9dd294b138e8929271274",
+        "1927964": "9216447a63a912edcad1a4d36370372210dcc800a7f48fc10127fd7de9eae503",
+        "1953632": "9243e4be8efcc1922fe46f9cda56c781584329f1febe84a74ee808c8f4ff0b93",
+        "1959846": "63b33ce9c020cfd54be6e957cd01a42cebec2acacd1345c338196fff5ecd9a9f",
+        "1986691": "7589168484ae1305072afa397126a72f8925cf261b9eb121ecb0192083632cd3",
+        "1996435": "ff7ed406c900ad98bd48b6b9913e088c40bf176a3915f061430c1af7405ccb09",
+        "1996436": "e3729e8a66db43f4c7abed7ac096a0416d3ad0657dcad1604908aa4d617e81e5",
+        "2006229": "fa5e3927a24f5ee78df26b96f398b376146a9cdbad9da48721322341fc758c38",
+        "2006363": "651610758454913a5082b217dccd23ba0e002482dbe39b685528c542d3dcdab6",
+        "2007448": "4ec5ece7b261e8cbb87403cb8a54ac617f5a1b61412554afeaa967d46e841994",
+        "2007721": "cfb08b62ec61b54ecabfa3f2bed01c6f3dc49a4dbae4382dfcb1006648ef95a3",
+        "2010085": "c2c7ac0a4286b171681d11a1e65e1d82594bcc33ff9cc5faf34ae6a5d28fa9af",
+        "2011166": "b49e1482a2d6086f06805f138f40a00dd22b2d14767a4418fbda47114e263b4c",
+        "2013725": "02a4320f237512d0b3158d799a845cc1dc8a9d87c542fd64d27515afefb8354f",
+        "2015213": "4ccaa43d8c390ba1b4011bcdb63ee8208686a5d11f275ead130048239e8a0ba8",
+        "2016236": "cb162b42bd95306404da15071df07f70cb0458db9b532930dac2a1b0092242e9",
+        "2017461": "5331495ecea48056df56dc843864bf36f366f7bca3898d82273eba7a3a54eba5"
+      }
+    },
+    {
+      "columns": {
+        "event_type": "player_possession, passing_option, on_ball_engagement, off_ball_run",
+        "overall_pressure_start / overall_pressure_end": "provider 5-band label: no_pressure, low_pressure, medium_pressure, high_pressure, very_high_pressure; companion *_id is 1..5 where 1 is least constrained. Populated on player_possession rows only",
+        "passing_option_ease_start / passing_option_ease_end": "5-band label for availability of passing options",
+        "possession_epv_* / pass_epv_*": "provider EPV columns for start/end/for/against/delta/total; not read as truth or as a simulator reward",
+        "reception_difficulty_start": "5-band label very_easy..very_hard for the reception starting the possession",
+        "space_constraint_start": "5-band label for how tightly the player was hemmed in",
+        "time_to_impact_start / time_to_impact_end": "5-band label for how quickly an opponent could reach the player"
+      },
+      "definition": "One row per Game Intelligence dynamic event. Pressure and EPV are provider classifications on player_possession rows; no new threshold and no simulator output was used.",
+      "derived_tendency": {
+        "denominator": "rows with a non-null overall_pressure_start label; all are event_type=player_possession",
+        "high_pressure_plus_very_high_pressure": {
+          "count": 4089,
+          "share": 0.2463
+        },
+        "low_pressure_plus_no_pressure": {
+          "count": 8125,
+          "share": 0.4893
+        },
+        "rule": "Declared rule, computed only from the CSV label strings: high = overall_pressure_start in {high_pressure, very_high_pressure}; low = in {low_pressure, no_pressure}. These are the provider's five bands; no cut was chosen by looking at a metric of the engine (A5-bis). The remaining labels are medium_pressure. The rule is a descriptive count of provider labels, not a player decision and not a team instruction."
+      },
+      "event_type_counts": {
+        "off_ball_run": 9898,
+        "on_ball_engagement": 17445,
+        "passing_option": 48308,
+        "player_possession": 18710
+      },
+      "label": "dynamic_events",
+      "matches": 20,
+      "overall_pressure_start_counts": {
+        "high_pressure": 3384,
+        "low_pressure": 3442,
+        "medium_pressure": 4390,
+        "no_pressure": 4683,
+        "very_high_pressure": 705
+      },
+      "rows": 94361,
+      "sha256_manifest": {
+        "1874553": "92507490abbbeec7697227581c864cfb0a96c29b214dd63dcaa48929bb6c6408",
+        "1886347": "b21368b9b94eb8f83032fe14a2a8da88ab7eda048b4f8078c06d0e6955d12bfb",
+        "1899585": "14c62ffc99aa5fd62998c238036873509a9d82ced44354697a1db4251424d557",
+        "1925299": "2557acbdcba6547d764b9f7c277c3d7e81a4d58692d6c20c2bfa28625ae0cce3",
+        "1927964": "638747f76b43690974f95958952dfe62c9e50d64648f9456f43f66d5d91201f3",
+        "1953632": "d1f676ebb182da585da128fc80d468e27fb676e254abc47531daf920d977e51f",
+        "1959846": "aa3d08a927a84f2b42d976cc10401e9efc52468744e0a7a86cb0d3dc2e288058",
+        "1986691": "c2f7102092970368cc487353d6e93e06522f8d3f184326cced63fa167ca0d9f5",
+        "1996435": "379e5bbd90df47d2358a2bfc5b741f7626b934db780ff33d3337a8b1d5efc87c",
+        "1996436": "94e7d7cc23ace6fd3eda12fb869eb2a0fef49402d7d72b7fb8155b4b2588da2d",
+        "2006229": "6308c15890803ed5cd44e8bc2fbb1844cce20bd59d63b154aec82977af8c6588",
+        "2006363": "430d5f840723c4c667b907e161716265b5ae4b87b4466a4883d3b95b5b5e5a58",
+        "2007448": "076e7a85949a1aca485bf202823a2b04b6d5eb20212faac1e51d346c6f4ac2a7",
+        "2007721": "c102f35837a9e50f642bd3378f9303ccd4d9a40d07717a12423966c3fb66fe36",
+        "2010085": "792b2ac103e314835b4e7d5a213b67093497c4a8a3756dfae3ec66b059de6ee3",
+        "2011166": "7c2827cea8135395b77f70592c59721189da3b6c9abc94688884c073c3233a18",
+        "2013725": "20bd127c17768d70dade9a76b43c1201c2c5e10f6c89d420847250136270ad83",
+        "2015213": "1452564da8278500f4672152a27e361d3f5f1b9d741493e598e5bf7729a88811",
+        "2016236": "425274b44a124ec5e81ff8f2819cebd22702065d0f4e4f8070306db9ae97590a",
+        "2017461": "d4ce943cd9b912cfcf1f6d2744c9f4ecd6db4d5f7bcd6152b946e2f5ba308878"
+      }
+    }
+  ],
+  "granularity": "phase",
+  "label": "SkillCorner Open Data — A-League 2024/25, phase of play and dynamic events",
+  "licence": "REPO LICENSE (letterale): 'The MIT License / Copyright (c) 2020 SkillCorner. https://skillcorner.com / Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction ... THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND ...' — testo integrale in CREDITS.md. DATI: nessun LICENSE separato per i CSV; README letterale: 'Thus, if you use the data, we kindly ask that you credit SkillCorner and hope you'll notify us on Twitter so we can follow the great work being done with this data.' e 'Provide access to tracking data to researchers and the sports analytics community.' ZONA GRIGIA: il repo NON contiene la clausola letterale 'research-only' ne' un divieto commerciale esplicito per i dati; l'MIT copre il Software (codice documentazione). L'eventuale accordo commerciale separato NON e' verificabile nel repo e va dichiarato come richiesta del maintainer, non come testo della fonte.",
+  "provenance_note": "Scaricati in temp da https://raw.githubusercontent.com/SkillCorner/opendata/master/data/matches/<id>/<id>_phases_of_play.csv e <id>_dynamic_events.csv (20 directory in data/matches, 20 voci in matches.json). IL README DICE '10 matches' ma la directory data/matches del checkout contiene 20 partite: la discrepanza e' dichiarata, non risolta. matches.json: competition_id 61, season_id 95, date 2024-11-23 ... 2025-05-17, squadre A-League. Regola di aggregazione: media aritmetica e DS campionario (ddof=1) sulle righe con valore non nullo, 3 decimali; nessun valore e' stato scelto guardando il motore (A5-bis). Le etichette high/medium/low_block sono quelle del provider: non e' stata derivata una soglia propria. Gli hash sha256 sono dei CSV grezzi, non di questo JSON. Le righe con larghezza/lunghezza mancante restano escluse dalla media e il conteggio n e' riportato. Ruolo research/cross-check, non verita': i blocchi sono misure del provider su 20 partite, non descrivono come un giocatore legga la scena (ADR-116, filtro LUNA). Per rimuovere la fonte: eliminare skillcorner_opendata.json e la sua riga in CREDITS.md.",
+  "role": "research",
+  "url": "https://github.com/SkillCorner/opendata"
+}

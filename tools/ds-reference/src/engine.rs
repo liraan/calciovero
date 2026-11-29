@@ -6,16 +6,99 @@ use std::collections::HashSet;
 
 use ds_core::ids::ActorId;
 use ds_match::MatchConfig;
+use ds_match::{BlockHeight, Intention, Width};
 use ds_stats::{EventType, Half, MatchEvent};
 
-use crate::{MatchCounts, Metric};
+use crate::{MatchCounts, Metric, Summary, summarise};
 
-/// Plays the match of `seed` and counts it.
+/// The fixed tactic grid of DD-122.
+///
+/// Every block height with every width, declared before measuring (A5-bis)
+/// and applied symmetrically to both squads. The same nine tactics serve
+/// every metric; a tactic is a tendency the players read, never an act
+/// imposed on them.
+pub const TACTICS: [Intention; 9] = [
+    Intention {
+        block: BlockHeight::High,
+        width: Width::Narrow,
+    },
+    Intention {
+        block: BlockHeight::High,
+        width: Width::Normal,
+    },
+    Intention {
+        block: BlockHeight::High,
+        width: Width::Wide,
+    },
+    Intention {
+        block: BlockHeight::Mid,
+        width: Width::Narrow,
+    },
+    Intention {
+        block: BlockHeight::Mid,
+        width: Width::Normal,
+    },
+    Intention {
+        block: BlockHeight::Mid,
+        width: Width::Wide,
+    },
+    Intention {
+        block: BlockHeight::Low,
+        width: Width::Narrow,
+    },
+    Intention {
+        block: BlockHeight::Low,
+        width: Width::Normal,
+    },
+    Intention {
+        block: BlockHeight::Low,
+        width: Width::Wide,
+    },
+];
+
+/// The min and max of the per-match means under the tactics (DD-122).
+/// Diagnostic only: an envelope is a way of reading the game, not a band
+/// that fixes a squad's values or a player's choice.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Envelope {
+    /// The smallest per-tactic mean.
+    pub low: f64,
+    /// The largest per-tactic mean.
+    pub high: f64,
+}
+
+/// The min and max of the given per-tactic means.
+#[must_use]
+pub fn envelope(means: impl IntoIterator<Item = f64>) -> Envelope {
+    let (mut low, mut high) = (f64::INFINITY, f64::NEG_INFINITY);
+    for x in means {
+        low = low.min(x);
+        high = high.max(x);
+    }
+    Envelope { low, high }
+}
+
+/// Plays the match of `seed` with Mid/Normal, as `match_fixture` sets it.
 ///
 /// # Errors
 /// When the fixture squads cannot be built for `seed`.
 pub fn play(seed: u64) -> Result<MatchCounts, String> {
-    let m = ds_fixtures::match_fixture(seed)?;
+    play_intentions(seed, Intention::default(), Intention::default())
+}
+
+/// Plays the match of `seed` with a tactic for each side (DD-122). Only the
+/// coaches' intentions change: same seed, same eleven, same engine.
+///
+/// # Errors
+/// When the fixture squads cannot be built for `seed`.
+pub fn play_with(seed: u64, home: Intention, away: Intention) -> Result<MatchCounts, String> {
+    play_intentions(seed, home, away)
+}
+
+fn play_intentions(seed: u64, home: Intention, away: Intention) -> Result<MatchCounts, String> {
+    let mut m = ds_fixtures::match_fixture(seed)?;
+    m.home = m.home.with_intention(home);
+    m.away = m.away.with_intention(away);
     let result = ds_match::simulate_from_seed(&m, seed, MatchConfig::default());
     let mut c = count(result.events.events());
     c.add(
@@ -23,6 +106,36 @@ pub fn play(seed: u64) -> Result<MatchCounts, String> {
         f64::from(result.score.home) + f64::from(result.score.away),
     );
     Ok(c)
+}
+
+/// Plays the fixed grid over the seeds, one summary per tactic in
+/// [`TACTICS`] order. Computed once and read by every metric: no tactic is
+/// picked for a metric after seeing its number (A5-bis).
+///
+/// # Errors
+/// When a fixture squad cannot be built for a seed, or a tactic thread panics.
+#[allow(clippy::needless_collect)] // the collect starts all threads before the first join
+pub fn play_grid(first: u64, last: u64) -> Result<Vec<Summary>, String> {
+    std::thread::scope(|scope| {
+        let running: Vec<_> = TACTICS
+            .iter()
+            .map(|tactic| {
+                scope.spawn(move || -> Result<Summary, String> {
+                    let played = (first..=last)
+                        .map(|seed| play_with(seed, *tactic, *tactic))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    Ok(summarise(&played))
+                })
+            })
+            .collect();
+        running
+            .into_iter()
+            .map(|t| {
+                t.join()
+                    .unwrap_or_else(|_| Err("a tactic thread panicked".to_owned()))
+            })
+            .collect()
+    })
 }
 
 fn flag(e: &MatchEvent, key: &str) -> bool {
@@ -226,6 +339,78 @@ mod tests {
             assert!((a.get(m) - b.get(m)).abs() < 1e-12, "{}", m.key());
         }
         assert!(a.get(Metric::Passes) > 0.0);
+    }
+
+    /// DD-122: the grid is nine different combinations, covering all
+    /// blocks with all widths, including the Mid/Normal baseline.
+    #[test]
+    fn the_grid_has_all_nine_tactics_once() {
+        assert_eq!(TACTICS.len(), 9);
+        let mut seen = Vec::new();
+        for tactic in TACTICS {
+            let pair = (tactic.block, tactic.width);
+            assert!(!seen.contains(&pair), "duplicate tactic");
+            seen.push(pair);
+        }
+        assert!(seen.contains(&(BlockHeight::High, Width::Narrow)));
+        assert!(seen.contains(&(BlockHeight::Low, Width::Wide)));
+        assert!(TACTICS.contains(&Intention::default()));
+    }
+
+    /// The envelope is the extremes, and adding a tactic inside them does
+    /// not narrow it: it never picks a value to fit a band.
+    #[test]
+    fn the_envelope_is_min_max_and_a_third_tactic_does_not_narrow_it() {
+        let two = envelope([100.0, 40.0]);
+        assert_eq!(
+            two,
+            Envelope {
+                low: 40.0,
+                high: 100.0
+            }
+        );
+        assert_eq!(envelope([100.0, 40.0, 70.0]), two);
+    }
+
+    /// The grid is shared: one summary per tactic, and its Mid/Normal entry
+    /// is the historical `play` value.
+    #[test]
+    fn the_grid_is_shared_by_every_metric() {
+        let grid = play_grid(42, 42).unwrap();
+        assert_eq!(grid.len(), TACTICS.len());
+        assert!(grid.iter().all(|s| s.matches == 1));
+        let baseline = summarise(&[play(42).unwrap()]);
+        for m in Metric::ALL {
+            assert_eq!(
+                grid[4].stat(m).unwrap().mean,
+                baseline.stat(m).unwrap().mean,
+                "{}",
+                m.key()
+            );
+        }
+    }
+
+    /// Removing a tactic from the fixed grid can shrink an envelope, never
+    /// widen it: no subset can make a verdict look better by selection.
+    #[test]
+    fn dropping_a_tactic_never_widens_the_envelope() {
+        let grid = play_grid(42, 42).unwrap();
+        for m in Metric::ALL {
+            let full = envelope(grid.iter().map(|s| s.stat(m).unwrap().mean));
+            for omitted in 0..grid.len() {
+                let subset = envelope(
+                    grid.iter()
+                        .enumerate()
+                        .filter(|(i, _)| *i != omitted)
+                        .map(|(_, s)| s.stat(m).unwrap().mean),
+                );
+                assert!(
+                    subset.low >= full.low && subset.high <= full.high,
+                    "{}",
+                    m.key()
+                );
+            }
+        }
     }
 
     /// A pass an opponent takes is a pass that failed: it counts among the

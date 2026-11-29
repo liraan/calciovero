@@ -293,7 +293,10 @@ mod tests {
     /// gone; saved and reloaded, it is the same match.
     #[test]
     fn the_substitute_comes_on() {
-        let seed = 8;
+        // SIM 246: the seed changed because at 8 the outgoing striker is
+        // knocked out at the tenth minute of the second half, before the
+        // planned hour; the planned pair could no longer be told.
+        let seed = 1;
         let choices = Choices {
             subs: vec![parse_sub("60:J=P").expect("sub")],
             ..Choices::default()
