@@ -223,18 +223,14 @@ impl MatchState {
         if indirect && self.spatial.touches().deflected.is_none() {
             // Law 12/10: the first kick of an indirect free kick is attributed
             // to the taker, not to the goal he happens to cross. A shot into
-            // his own goal is a corner for the opponents (SIM 238, #7).
-            let last = self
-                .pending
-                .as_ref()
-                .and_then(|p| p.shot)
-                .map_or(self.possession, |s| {
-                    if ctx.match_.home.players.iter().any(|q| q.id == s.attacker) {
-                        Possession::Home
-                    } else {
-                        Possession::Away
-                    }
-                });
+            // his own goal is a corner for the opponents (SIM 238, #7). The
+            // pending is already cleared above: read the attacker kept from
+            // it, not the side that holds possession at the crossing.
+            let last = if ctx.match_.home.players.iter().any(|q| q.id == attacker) {
+                Possession::Home
+            } else {
+                Possession::Away
+            };
             if let Some(restart) =
                 crate::rules::out_of_play((curr.0, y_at), side_of(last), (pitch_length, width))
             {
@@ -554,6 +550,65 @@ mod tests {
             after_indirect,
             Some(crate::rules::RestartKind::GoalKick),
             "the indirect shot goes out for a goal kick, not {after_indirect:?}"
+        );
+    }
+
+    /// Law 12/10: the restart after the first kick of an indirect free kick
+    /// is told from who took the kick, not from the side that happens to own
+    /// the ball at the crossing. Same taker, same ball into his own goal; only
+    /// the possession field changes, and the corner must not. Before, the
+    /// reading looked at `pending` after it had been cleared, so it always
+    /// fell back to that field.
+    #[test]
+    fn an_indirect_kick_into_his_own_goal_is_told_from_the_taker() {
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let taker = m.home.players[3].id;
+        let keeper = m.home.players[0].id;
+        let centre = i32::from(m.pitch.width_m) * 100 / 2;
+        let restart = |possession: Possession| {
+            let mut hidden = GroundTruth::new(42, m.id);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: crate::context::MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            s.spatial.set_position(keeper, (0, 100));
+            s.spatial.played_by(taker);
+            s.spatial.set_ball_in_flight((0, centre, 0), (-200, 0, 0));
+            s.possession = possession;
+            s.pending = Some(Pending {
+                launched: 100,
+                shot: Some(crate::state::ShotPending {
+                    attacker: taker,
+                    struck: 100,
+                    from: (0, centre, 0),
+                }),
+                interceptor: None,
+                passer: None,
+                receiver: None,
+                closest_cm: None,
+                through: false,
+                cross: false,
+                foot: None,
+                restart: true,
+                throw_in: false,
+                indirect: true,
+            });
+            s.check_shot_crossing(&mut ctx, 100, (0, centre, 0), (-300, centre, 0));
+            s.restart_pass
+        };
+        assert_eq!(
+            restart(Possession::Home),
+            Some(crate::rules::RestartKind::Corner),
+            "a home taker's own goal is a corner for the away side"
+        );
+        assert_eq!(
+            restart(Possession::Away),
+            Some(crate::rules::RestartKind::Corner),
+            "the side holding the ball at the crossing cannot change the restart"
         );
     }
 

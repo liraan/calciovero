@@ -6,6 +6,8 @@
 //! his coach sees: names, roles, ages, results, the table, the bans, how
 //! tired his men are (plane B); never a characteristic (plane A, ADR-112).
 
+use std::collections::BTreeMap;
+
 use ds_season::{Season, SeasonError, SeasonSave};
 use ds_season_api::{MATCH_PLAYED, SeasonEvent, SeasonPlugin};
 use ds_world::{Club, Pack};
@@ -128,6 +130,30 @@ fn field(e: &SeasonEvent, key: &str) -> Option<u32> {
         .iter()
         .find(|(k, _)| k == key)
         .and_then(|(_, v)| v.parse().ok())
+}
+
+/// The newest body fact the record tells of each man (plane B): the final
+/// whistle of a match is newer than that morning's kick-off. A screen
+/// between two days must read the first, not the body he started with.
+fn tired_now(events: &[SeasonEvent]) -> BTreeMap<u32, f64> {
+    let mut out = BTreeMap::new();
+    for e in events.iter().rev() {
+        let told = e.kind == ds_body::BODIES_AT_KICK_OFF || e.kind == MATCH_PLAYED;
+        let text = told
+            .then(|| {
+                e.fields
+                    .iter()
+                    .find(|(k, _)| k == ds_body::BODIES_FIELD)
+                    .map(|(_, t)| t.as_str())
+            })
+            .flatten();
+        if let Some(text) = text {
+            for (id, fatigue, damage) in ds_body::read_bodies(text) {
+                out.entry(id).or_insert_with(|| fatigue.max(damage));
+            }
+        }
+    }
+    out
 }
 
 impl Career {
@@ -289,8 +315,7 @@ impl Career {
     #[must_use]
     pub fn squad(&self) -> Vec<SquadMan> {
         let events = self.season.events();
-        let today = self.season.day().saturating_sub(1);
-        let tired = ds_coach::tired_on(events, today);
+        let tired = tired_now(events);
         let banned = ds_discipline::banned_now(events);
         let cautions = ds_discipline::cautions_of(events);
         ds_roster::make_squad(&self.pack, self.seed, self.club)
@@ -321,7 +346,7 @@ impl Career {
         let events = self.season.events();
         let mut today = ds_coach::today_for(events, self.club, opponent, next.day);
         today.unavailable = ds_discipline::banned_now(events);
-        today.tired = ds_coach::tired_on(events, self.season.day().saturating_sub(1));
+        today.tired = tired_now(events);
         Some(ds_coach::choose(&self.pack, self.seed, self.club, &today))
     }
 
@@ -440,7 +465,8 @@ impl Career {
 
 #[cfg(test)]
 mod tests {
-    use super::Career;
+    use super::*;
+    use ds_season_api::MATCH_PLAYED;
 
     fn pack(clubs: usize) -> ds_world::Pack {
         ds_world::Pack::from_files(|name| {
@@ -500,5 +526,49 @@ mod tests {
         let ahead = career.advance_to_next_match().expect("plays");
         let resumed = back.advance_to_next_match().expect("plays");
         assert_eq!(ahead, resumed);
+    }
+
+    /// Twin (vista = record): between two days the squad reads the last
+    /// final whistle, not the kick-off before that match. With the old
+    /// helper a man who played ninety minutes read as fresh as he was that
+    /// morning. No number and no event is added: the body is already in the
+    /// `MatchPlayed` record.
+    #[test]
+    fn the_squad_reads_the_last_final_whistle() {
+        let mut career = Career::new(pack(4), 42, 1).expect("a career");
+        career.advance_to_next_match().expect("plays");
+        let events = career.events();
+        let last = events
+            .iter()
+            .rev()
+            .find(|e| e.kind == MATCH_PLAYED)
+            .expect("a match");
+        let text = last
+            .fields
+            .iter()
+            .find(|(k, _)| k == ds_body::BODIES_FIELD)
+            .expect("bodies")
+            .1
+            .clone();
+        let final_bodies: std::collections::BTreeMap<u32, f64> = ds_body::read_bodies(&text)
+            .into_iter()
+            .map(|(id, f, d)| (id, f.max(d)))
+            .collect();
+        let squad = career.squad();
+        let played: Vec<_> = squad
+            .iter()
+            .filter(|m| final_bodies.contains_key(&m.id))
+            .collect();
+        assert!(!played.is_empty(), "no man of mine in the last match");
+        for m in played {
+            let expected = final_bodies[&m.id];
+            assert!(
+                (m.tired - expected).abs() < 1e-3,
+                "man {}: screen {} vs record {}",
+                m.id,
+                m.tired,
+                expected
+            );
+        }
     }
 }

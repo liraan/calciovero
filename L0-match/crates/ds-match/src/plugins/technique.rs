@@ -148,13 +148,13 @@ impl MatchState {
             (gk, keeper_reach_cm),
             false,
         );
+        // The man who wins the header reads the same scene as the carrier and
+        // the first touch (ADR-062, DD-41): those he never looked at are not
+        // standing on his shot line at their true positions.
+        scene.positions = self.as_seen_by(winner, std::mem::take(&mut scene.positions));
+        crate::state::fill_reception_reading(&self.bodies, &self.intesa, winner, &mut scene);
         scene.ball_foot = None;
         scene.strike_error_rad = 0.0;
-        scene.reception.heights = scene
-            .positions
-            .keys()
-            .filter_map(|id| self.bodies.get(id).map(|b| (*id, b.height_cm)))
-            .collect();
         // His choice, with his own appetite and miss (ADR-112).
         ctx.hidden.choose_header_shot(winner, &scene, (bx, by))
     }
@@ -1443,6 +1443,54 @@ mod tests {
         assert!(
             seen < blind,
             "a seen man at the ball must shake his touch: {seen} vs {blind}"
+        );
+    }
+
+    /// ADR-062/DD-41 at the header: the same man, the same high ball in the
+    /// same area, the same defenders at the same spots. Only the look
+    /// changes, so the men he has not seen are not standing on his shot line
+    /// at their true positions. Before, `header_shot_choice` read the true
+    /// positions and gave the blind man the same answer as the one who
+    /// looked.
+    #[test]
+    fn an_unseen_defender_does_not_close_the_header_at_goal() {
+        use crate::context::MatchContext;
+        use crate::state::MatchState;
+        use ds_stats::EventChain;
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let winner = m.home.players[6].id;
+        let defender = m.away.players[5].id;
+        let keeper = m.away.players[0].id;
+        let length = i32::from(m.pitch.length_m) * 100;
+        let centre = i32::from(m.pitch.width_m) * 100 / 2;
+        let at = (length - 700, centre);
+        let choice = |seen: bool| {
+            let mut hidden = ds_orchestrator::GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: crate::context::MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            s.spatial.set_position(winner, at);
+            s.spatial.set_position(defender, (at.0 + 250, centre));
+            s.spatial.set_position(keeper, (length, centre));
+            let gaze = if seen { 90 } else { 270 };
+            s.perception.memory.see(&[
+                (crate::plugins::key(winner), at, gaze),
+                (crate::plugins::key(defender), (at.0 + 250, centre), 270),
+                (crate::plugins::key(keeper), (length, centre), 270),
+            ]);
+            s.header_shot_choice(&mut ctx, winner, at, (length, centre))
+        };
+        let blind = choice(false);
+        let seen = choice(true);
+        assert_ne!(
+            blind, seen,
+            "the same header cannot read men the winner never looked at: {blind:?} vs {seen:?}"
         );
     }
 

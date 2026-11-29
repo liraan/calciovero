@@ -1672,6 +1672,10 @@ fn pass_candidates(
         let tpos = here;
         #[allow(clippy::cast_precision_loss)] // cm on a pitch
         let d = distance_squared(pos, here).isqrt() as f64;
+        // The engine zeroed the receiver's run for a loft (thought.rs): its
+        // error is weighed to THIS distance, not to the ground pass's lead
+        // point. One v0 per kick, not one for two different targets.
+        let v0 = m.kick.weighed_pass_speed(d, scene.ground_keep);
         if d >= balance.loft_min_cm as f64 {
             // In the air it goes over the lines; who is first where it
             // lands, after its flight, less the spread of a long kick.
@@ -2770,6 +2774,49 @@ mod shot_perception_tests {
         assert!(
             worth(0.02) > worth(0.20),
             "the surer kicker expects more of the same loft"
+        );
+    }
+
+    /// Twin: the same kicker, the same receiver standing at the same spot,
+    /// the same opponent on him; only the run the passer sees on the receiver
+    /// changes. The engine plays a loft to where the man IS (the run is
+    /// zeroed for a loft, `thought.rs`), so its error must not be weighed with
+    /// the lead point of a ground pass. Before, a running man made the
+    /// imagined loft drift more than the kick the engine would strike.
+    #[test]
+    fn a_loft_to_a_running_man_is_read_at_where_he_is() {
+        let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+        let mate = PlayerId::new(2, 0);
+        let foe = PlayerId::new(105, 0);
+        let worth = |motion: (i16, i16)| {
+            let mut s = scene_with(None);
+            s.positions.insert(s.actor, (5000, 3400));
+            s.teammates.push(mate);
+            s.positions.insert(mate, (8000, 3000));
+            s.opponents.push(foe);
+            s.positions.insert(foe, (8100, 3000));
+            s.motion.insert(mate, motion);
+            s.reception.pass_miss_rad = 0.10;
+            build_choice(&s, Side::Right, 0.5, 0.04, &balance)
+                .0
+                .candidates
+                .into_iter()
+                .find_map(|c| match c.kind {
+                    ChoiceKind::Loft(p) if p == mate => Some(c.geometric),
+                    _ => None,
+                })
+                .expect("a contested loft to the mate")
+        };
+        let standing = worth((0, 0));
+        let running = worth((0, 150));
+        assert!(
+            standing.is_finite() && running.is_finite(),
+            "both lofts are options: {standing}, {running}"
+        );
+        assert_eq!(
+            standing.total_cmp(&running),
+            std::cmp::Ordering::Equal,
+            "a loft goes where he is, not where a ground pass would lead him"
         );
     }
 
