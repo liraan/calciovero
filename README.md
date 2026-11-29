@@ -11,7 +11,7 @@
 *No star ratings. No hidden dice. No secrets you are not allowed to read.*
 
 [![Status](https://img.shields.io/badge/status-early_prototype-orange)](#where-we-are-honestly)
-[![Tests](https://img.shields.io/badge/tests-660_passing-brightgreen)](https://github.com/liraan/calciovero)
+[![Tests](https://img.shields.io/badge/tests-731_passing-brightgreen)](https://github.com/liraan/calciovero)
 [![License](https://img.shields.io/badge/license-MIT_OR_Apache--2.0-blue)](LICENSE-MIT)
 [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen)](#build-it-with-us)
 [![Built with](https://img.shields.io/badge/docs-AI--assisted-purple)](#ai-disclosure)
@@ -146,7 +146,7 @@ classic Italian ones. The longer version is in
 the first season is being built: twenty invented clubs (real cities and
 colours, invented names), their squads, a calendar, every match played by
 the engine, the standings, a coach who picks his eleven and his plan, the
-body carried from one match to the next, cautions and bans. Engine version **231**; **660
+body carried from one match to the next, cautions and bans. Engine version **247**; **731
 tests** and a health check run on every commit.
 
 ### The road, level by level
@@ -155,7 +155,7 @@ The game is built in four concentric levels; each one widens the previous and de
 
 | Level | What it is | Status | Plan |
 |---|---|---|---|
-| **L0 · The match** | twenty-two players who think, a ball with physics, the Laws, the bench | 🟡 virtually closed: 15 of 20 comparable metrics in band, every one out with its cause; closed for real at 22 of 22 | [`L0-CALIBRATION`](context/plans/L0-CALIBRATION.md), [`CODE-AUDIT`](context/plans/CODE-AUDIT.md) |
+| **L0 · The match** | twenty-two players who think, a ball with physics, the Laws, the bench | 🟡 16 of 20 comparable metrics covered by the source range and the tactic envelope; each uncovered one has a declared cause | [`L0-CALIBRATION`](context/plans/L0-CALIBRATION.md), [`CODE-AUDIT`](context/plans/CODE-AUDIT.md) |
 | **L0 · Plugins** | the match split into plugins behind one contract, the commentary out of the engine | ✅ done ([ADR-063](doctrine/adr/063-the-match-split-into-plugins.md)) | [`PLUGINS`](context/plans/PLUGINS.md) |
 | **L1 · The season** | three divisions and the cup in the real Italian format, every match played by the engine | 🟡 in progress: the season contract ([ADR-113](doctrine/adr/113-the-season-contract.md)), the world as an editable folder, squads, calendar, matchday, standings; the coach ([ADR-114](doctrine/adr/114-an-actor-of-every-kind.md)) and the body, first rings | [`L1`](context/plans/L1.md) |
 | **L2 · The career** | contracts, market, scouts, academy, growth, finances, the dressing room, the coach's life | ⬜ planned | [ADR-060](doctrine/adr/060-the-season-is-true-the-career-builds.md) |
@@ -175,35 +175,41 @@ The game is built in four concentric levels; each one widens the previous and de
 | **1.0** | after L3 | the editor (a player is born from his statistics), the packs, the importer, external plugins, accessibility (screen reader, read-aloud on hover, radio commentary), the tutorial, on desktop |
 | **1.1** | after the 1.0 | Android, then the fans and the rest of the press |
 
-### The match against real football
+### Is the match believable?
 
-We measure the engine against real football instead of tuning it to a
-target. Sixty simulated matches against Serie A 2017-18 (380 real matches,
-Wyscout open data, CC BY 4.0). A metric is *in band* when it sits within one
-standard deviation of the real matches: a real match can end 0-0 or 4-3,
-so the question is whether a single simulated one is credible. **Today 10 of
-22 metrics are in band.** No number is ever fitted to hit a target: a metric
-out of band is a bug to find in how a player sees, thinks or moves, or in
-how the Laws are applied, so L0 closes for real at 22 of 22. The work on the
-season goes on meanwhile (the maintainer's decision of 24 November 2026).
+We measure the engine against real football; we do not tune it to a target.
 
-| In band | Real | Engine | | Not yet | Real | Engine |
-|---|---|---|---|---|---|---|
-| shots on target | 8.69 | 11.32 | | goals | 2.68 | 5.43 |
-| penalties | 0.33 | 0.23 | | own goals | 0.1 | 0.83 |
-| fouls | 26 | 27.35 | | shots | 24.6 | 42.37 |
-| yellow cards | 3.97 | 2.82 | | passes | 887.68 | 1626.17 |
-| red cards | 0.24 | 0.42 | | aerial duels | 38.14 | 6.15 |
-| corners | 10.3 | 10.6 | | ground duels | 182.63 | 213.62 |
-| goal kicks | 17.15 | 14.32 | | take-ons won | 16.03 | 27.23 |
-| free kicks | 29.45 | 34.4 | | throw-ins | 42.72 | 17.73 |
-| clearances | 29.53 | 22.5 | | offsides | 4.26 | 9.2 |
-| saves | 9.37 | 7.25 | | stoppage, 1st half (min) | 1.49 | 7.17 |
-|  |  |  | | stoppage, 2nd half (min) | 4.08 | 6.74 |
+- **The real range** is the union of the intervals declared by real sources
+  for Serie A 2017-18. No source is an absolute truth: Wyscout, openplay and
+  football-data all contribute their estimates, and every file has its own
+  licence and credit in [`CREDITS`](L0-match/reference/CREDITS.md).
+- **The engine range** is the minimum and maximum of 60 simulated matches
+  played with a fixed 3×3 grid of tactics (high/mid/low block ×
+  narrow/normal/wide width), the same grid for every metric. `Mid/Normal` is
+  the printed, narrative value; it is also measured over a full 380-match
+  season. A tactic gives tendencies — the player in the scene still chooses
+  what to do (see "The match: twenty-two people and one ball" above).
+- A metric is **covered** when the two ranges meet and at least two real
+  sources support the overlap. Coverage is a diagnosis, not a rule: an
+  uncovered metric means investigate the behaviour of the players with
+  partita vera and LUNA, never move a number.
 
-The full table, with the cause of every distance, is in
-[`L0-CALIBRATION`](context/plans/L0-CALIBRATION.md); the bugs still open are in
-[`CODE-AUDIT`](context/plans/CODE-AUDIT.md).
+**Today: 16 of 20 comparable metrics are covered.** Four metrics remain:
+
+| Uncovered | Real range | Engine (Mid/Normal) | Engine tactic envelope |
+|---|---|---|---|
+| aerial duels | 25.16–78.50 | 4.90 | 4.33–9.85 |
+| ground duels | 24.71–210.17 | 186.35 | 123.08–284.10 |
+| throw-ins | 33.80–51.70 | 18.87 | 13.30–27.02 |
+| clearances | 20.88–61.58 | 16.62 | 13.92–25.50 |
+
+Crosses, interceptions and the two stoppage-time rows are excluded: their
+definitions differ too much for a direct comparison. The full table, the
+cause of every uncovered metric and the sources are in
+[`L0-CALIBRATION`](context/plans/L0-CALIBRATION.md); the open bugs are in
+[`CODE-AUDIT`](context/plans/CODE-AUDIT.md). The order of work is always the
+same: first look for a bug in the chain from act to event to count, then look
+at how the players behave, then declare the cause.
 
 ## What the engine does, and what is coming
 
@@ -330,12 +336,13 @@ Codeberg is the backup, with the same gate on Woodpecker
 - **Trademarks**: the names "Calcio Vero" and "Deep Simulator", together or
   apart, and the logo are project trademarks; the licences do not grant trademark rights.
 
-Calcio Vero - Deep Simulator uses no licensed data: no real squads, no real players, no
-scraped databases. Players are fictional; the football is real. The engine is measured
-against an open dataset (Wyscout, Pappalardo et al. 2019, CC BY 4.0). Real names, crests
-and photos will only ever come from packs you build on your own computer, from open
-sources such as Wikidata (CC0) and openfootball (public domain); the project never
-hosts or links protected material ([decisions F-K](context/plans/DECISIONS-2026-11-15.md)).
+Players, squads and clubs are fictional; the football is real. Every statistical
+source used to measure the engine is a declared file with its own licence,
+credit and removal rule in [`CREDITS`](L0-match/reference/CREDITS.md). StatsBomb
+is deliberately **not** imported: its open data is research-only. Real names,
+crests and photos will only ever come from packs you build on your own computer,
+from open sources such as Wikidata (CC0) and openfootball (public domain)
+([decisions F-K](context/plans/DECISIONS-2026-11-15.md)).
 
 Football Manager is a trademark of Sports Interactive. Calcio Vero - Deep Simulator is
 not affiliated with it.
