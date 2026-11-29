@@ -1500,21 +1500,21 @@ impl GuiApp {
             "PASS%",
         ];
         let w = ui.available_width();
-        let mut weight = vec![0.06, 0.28, 0.22, 0.08, 0.16];
-        if w > 400. {
-            weight.push(0.09);
+        let mut weight = vec![0.05, 0.24, 0.18, 0.06, 0.13];
+        if w > 300. {
+            weight.push(0.07);
         }
-        if w > 450. {
-            weight.push(0.11);
-        }
-        if w > 500. {
+        if w > 340. {
             weight.push(0.08);
         }
-        if w > 550. {
-            weight.push(0.08);
+        if w > 380. {
+            weight.push(0.06);
         }
-        if w > 600. {
-            weight.push(0.09);
+        if w > 420. {
+            weight.push(0.06);
+        }
+        if w > 460. {
+            weight.push(0.07);
         }
         let total: f32 = weight.iter().sum();
         let widths: Vec<f32> = weight.into_iter().map(|x| x * w / total).collect();

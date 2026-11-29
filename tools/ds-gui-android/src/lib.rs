@@ -52,6 +52,75 @@ impl Colors {
     const AWAY: Color32 = Color32::from_rgb(0x6E, 0xA0, 0xFF);
     const HOME_TXT: Color32 = Color32::from_rgb(0x1A, 0x12, 0x06);
     const AWAY_TXT: Color32 = Color32::from_rgb(0x0E, 0x11, 0x14);
+    const CLUB_BG: Color32 = Color32::from_rgb(0x6E, 0x1E, 0x2A);
+    const CLUB_FG: Color32 = Color32::from_rgb(0xF2, 0xE6, 0xD0);
+}
+
+#[derive(Clone, Copy)]
+enum RailIcon {
+    Rosa,
+    Posta,
+    Giornata,
+    Istruzioni,
+    Statistiche,
+}
+
+/// Same line work as the desktop `GuiApp` `draw_icon`, in a 40x40 box.
+fn draw_rail_icon(ui: &egui::Ui, r: Rect, icon: RailIcon, color: Color32) {
+    let p = ui.painter();
+    let s = Stroke::new(1.6_f32, color);
+    let c = r.center();
+    let line = |a: (f32, f32), b: (f32, f32)| {
+        p.line_segment(
+            [
+                Pos2::new(c.x + a.0, c.y + a.1),
+                Pos2::new(c.x + b.0, c.y + b.1),
+            ],
+            s,
+        );
+    };
+    match icon {
+        RailIcon::Giornata => {
+            line((-9., -7.), (9., -7.));
+            line((-9., -7.), (-9., 8.));
+            line((9., -7.), (9., 8.));
+            line((-9., 8.), (9., 8.));
+            line((-9., -2.), (9., -2.));
+            line((-5., -10.), (-5., -4.));
+            line((5., -10.), (5., -4.));
+        }
+        RailIcon::Posta => {
+            line((-9., -6.), (9., -6.));
+            line((-9., -6.), (-9., 7.));
+            line((9., -6.), (9., 7.));
+            line((-9., 7.), (9., 7.));
+            line((-9., -6.), (0., 1.));
+            line((9., -6.), (0., 1.));
+        }
+        RailIcon::Rosa => {
+            p.circle_stroke(Pos2::new(c.x - 4., c.y - 4.), 3.5, s);
+            p.circle_stroke(Pos2::new(c.x + 4., c.y - 4.), 3.5, s);
+            line((-9., 7.), (-9., 3.));
+            line((-9., 3.), (1., 3.));
+            line((1., 3.), (1., 7.));
+            line((7., 7.), (7., 3.));
+            line((7., 3.), (9., 3.));
+        }
+        RailIcon::Istruzioni => {
+            line((-9., 0.), (9., 0.));
+            line((-9., -5.), (-9., 5.));
+            line((-5., -3.), (-5., 3.));
+            line((5., -3.), (5., 3.));
+            line((9., -5.), (9., 5.));
+        }
+        RailIcon::Statistiche => {
+            line((-8., 8.), (-8., 0.));
+            line((-3., 8.), (-3., -5.));
+            line((3., 8.), (3., 2.));
+            line((8., 8.), (8., -8.));
+            line((-10., 8.), (10., 8.));
+        }
+    }
 }
 
 /// The half title follows the record's half: the first half in stoppage can
@@ -904,30 +973,62 @@ impl AndroidApp {
     }
 
     fn paint_c_partita(&mut self, ui: &mut egui::Ui, full: Rect) {
-        let (team, fg) = self.team_colors();
+        let fg = Colors::CLUB_FG;
         let top = Rect::from_min_size(full.min, Vec2::new(full.width(), 48.0));
-        ui.painter().rect_filled(top, CornerRadius::ZERO, team);
+        ui.painter()
+            .rect_filled(top, CornerRadius::ZERO, Colors::CLUB_BG);
+        let logo = Rect::from_center_size(
+            Pos2::new(top.min.x + 32.0, top.center().y),
+            Vec2::splat(30.0),
+        );
+        ui.painter()
+            .circle_stroke(logo.center(), 14.0, Stroke::new(2.4_f32, Colors::ACCENT));
         ui.painter().text(
-            Pos2::new(top.min.x + 16.0, top.center().y),
-            Align2::LEFT_CENTER,
+            logo.center(),
+            Align2::CENTER_CENTER,
             "CV",
-            FontId::proportional(14.0),
+            FontId::proportional(10.0),
             Colors::ACCENT,
         );
         ui.painter().text(
-            Pos2::new(top.min.x + 54.0, top.center().y),
+            Pos2::new(top.min.x + 56.0, top.center().y),
             Align2::LEFT_CENTER,
             format!("{}'", self.minute()),
             FontId::proportional(15.0),
             fg,
         );
         let (home, away) = self.match_view.score();
+        let cx = top.center().x;
+        ui.painter().rect_filled(
+            Rect::from_center_size(Pos2::new(cx - 92.0, top.center().y), Vec2::splat(8.0)),
+            CornerRadius::same(2),
+            Colors::HOME,
+        );
         ui.painter().text(
-            top.center(),
-            Align2::CENTER_CENTER,
-            format!("{}  {home} – {away}  Valcastello", self.club_name()),
-            FontId::proportional(16.0),
+            Pos2::new(cx - 104.0, top.center().y),
+            Align2::RIGHT_CENTER,
+            self.club_name(),
+            FontId::proportional(14.0),
             fg,
+        );
+        ui.painter().text(
+            Pos2::new(cx, top.center().y),
+            Align2::CENTER_CENTER,
+            format!("{home} – {away}"),
+            FontId::monospace(20.0),
+            fg,
+        );
+        ui.painter().text(
+            Pos2::new(cx + 104.0, top.center().y),
+            Align2::LEFT_CENTER,
+            "Valcastello",
+            FontId::proportional(14.0),
+            fg,
+        );
+        ui.painter().rect_filled(
+            Rect::from_center_size(Pos2::new(cx + 92.0, top.center().y), Vec2::splat(8.0)),
+            CornerRadius::same(2),
+            Colors::AWAY,
         );
         let pause = Rect::from_center_size(
             Pos2::new(top.max.x - 30.0, top.center().y),
@@ -951,19 +1052,15 @@ impl AndroidApp {
             fg,
         );
 
+        // Android C prototype: pitch 500x324 at left 152, top 56.
+        let pitch = Rect::from_min_max(
+            Pos2::new(full.min.x + 152.0, top.max.y + 8.0),
+            Pos2::new(full.min.x + 652.0, top.max.y + 332.0),
+        );
         let left = Rect::from_min_max(
             Pos2::new(full.min.x, top.max.y),
-            Pos2::new(full.min.x + 148.0, full.max.y),
+            Pos2::new(pitch.min.x - 8.0, full.max.y),
         );
-        let right = Rect::from_min_max(
-            Pos2::new(full.max.x - 184.0, top.max.y),
-            Pos2::new(full.max.x, full.max.y),
-        );
-        let pitch = Rect::from_min_max(
-            Pos2::new(left.max.x + 4.0, top.max.y + 4.0),
-            Pos2::new(right.min.x - 4.0, full.max.y - 4.0),
-        );
-
         ui.painter().text(
             Pos2::new(left.min.x + 10.0, left.min.y + 12.0),
             Align2::LEFT_TOP,
@@ -1015,51 +1112,17 @@ impl AndroidApp {
             );
         }
 
-        self.paint_pitch(ui, pitch);
-
-        ui.painter().rect_filled(
-            right.shrink2(Vec2::new(4.0, 4.0)),
-            CornerRadius::same(10),
-            Colors::PANEL,
-        );
-        ui.painter().rect_stroke(
-            right.shrink2(Vec2::new(4.0, 4.0)),
-            CornerRadius::same(10),
-            Stroke::new(1.0_f32, Colors::LINE),
-            StrokeKind::Middle,
-        );
-        ui.painter().line_segment(
-            [
-                Pos2::new(right.min.x + 4.0, right.min.y + 4.0),
-                Pos2::new(right.max.x - 4.0, right.min.y + 4.0),
-            ],
-            Stroke::new(3.0_f32, Colors::ACCENT),
-        );
-        ui.painter().text(
-            Pos2::new(right.min.x + 14.0, right.min.y + 16.0),
-            Align2::LEFT_TOP,
-            "Cronaca",
-            FontId::proportional(13.0),
-            Colors::TEXT,
-        );
-        let mut y = right.min.y + 42.0;
-        for row in self.match_view.commentary(6) {
-            let goal = row.contains("GOAL");
-            ui.painter().text(
-                Pos2::new(right.min.x + 14.0, y),
-                Align2::LEFT_TOP,
-                row,
-                FontId::proportional(11.0),
-                if goal { Colors::ACCENT } else { Colors::TEXT },
-            );
-            y += 34.0;
-        }
+        // MatchView.paint allocates at the UI cursor: give it an explicit rect.
+        ui.scope_builder(egui::UiBuilder::new().max_rect(pitch), |ui| {
+            self.paint_pitch(ui, pitch);
+        });
     }
 
     fn paint_c_settimana(&mut self, ui: &egui::Ui, full: Rect) {
-        let (team, fg) = self.team_colors();
+        let fg = Colors::CLUB_FG;
         let top = Rect::from_min_size(full.min, Vec2::new(full.width(), 48.0));
-        ui.painter().rect_filled(top, CornerRadius::ZERO, team);
+        ui.painter()
+            .rect_filled(top, CornerRadius::ZERO, Colors::CLUB_BG);
         ui.painter().text(
             Pos2::new(top.min.x + 16.0, top.center().y),
             Align2::LEFT_CENTER,
@@ -1074,16 +1137,83 @@ impl AndroidApp {
             FontId::proportional(13.0),
             fg.gamma_multiply(0.85),
         );
-        let left = Rect::from_min_max(
+        // Week strip from the Android A prototype, laid out across the top.
+        let cal = Rect::from_min_max(
             Pos2::new(full.min.x, top.max.y),
+            Pos2::new(full.max.x, top.max.y + 52.0),
+        );
+        ui.painter()
+            .rect_filled(cal, CornerRadius::ZERO, Colors::PANEL);
+        ui.painter().line_segment(
+            [
+                Pos2::new(cal.min.x, cal.max.y),
+                Pos2::new(cal.max.x, cal.max.y),
+            ],
+            Stroke::new(1.0_f32, Colors::LINE),
+        );
+        let days = ["LUN", "MAR", "MER", "GIO", "VEN", "SAB", "DOM"];
+        let nums = [10, 11, 12, 13, 14, 15, 16];
+        let dw = cal.width() / 7.0;
+        for (i, (name, num)) in days.iter().zip(nums.iter()).enumerate() {
+            let r = Rect::from_min_max(
+                Pos2::new(cal.min.x + i as f32 * dw + 3.0, cal.min.y + 5.0),
+                Pos2::new(cal.min.x + (i + 1) as f32 * dw - 3.0, cal.max.y - 5.0),
+            );
+            let selected = self.view_day == 3;
+            if ui
+                .interact(r, ui.id().with(("cday", i)), Sense::click())
+                .clicked()
+            {
+                self.view_day = i as i32;
+                self.selected_day = i as i32;
+            }
+            ui.painter().rect_filled(
+                r,
+                CornerRadius::same(8),
+                if selected {
+                    Colors::PANEL2
+                } else {
+                    Color32::TRANSPARENT
+                },
+            );
+            ui.painter().rect_stroke(
+                r,
+                CornerRadius::same(8),
+                Stroke::new(
+                    1.0_f32,
+                    if selected {
+                        Colors::ACCENT
+                    } else {
+                        Colors::LINE
+                    },
+                ),
+                StrokeKind::Middle,
+            );
+            ui.painter().text(
+                Pos2::new(r.center().x, r.min.y + 10.0),
+                Align2::CENTER_CENTER,
+                *name,
+                FontId::proportional(9.0),
+                Colors::MUTED,
+            );
+            ui.painter().text(
+                Pos2::new(r.center().x, r.center().y + 8.0),
+                Align2::CENTER_CENTER,
+                num.to_string(),
+                FontId::proportional(13.0),
+                Colors::TEXT,
+            );
+        }
+        let left = Rect::from_min_max(
+            Pos2::new(full.min.x, cal.max.y),
             Pos2::new(full.min.x + 120.0, full.max.y),
         );
         let right = Rect::from_min_max(
-            Pos2::new(full.max.x - 220.0, top.max.y),
+            Pos2::new(full.max.x - 220.0, cal.max.y),
             Pos2::new(full.max.x, full.max.y),
         );
         let pitch = Rect::from_min_max(
-            Pos2::new(left.max.x + 4.0, top.max.y + 4.0),
+            Pos2::new(left.max.x + 4.0, cal.max.y + 4.0),
             Pos2::new(right.min.x - 4.0, full.max.y - 44.0),
         );
         let bottom = Rect::from_min_max(
@@ -1091,8 +1221,14 @@ impl AndroidApp {
             Pos2::new(right.min.x - 4.0, full.max.y),
         );
 
-        let tabs = ["Rosa", "Posta", "Giornata", "Istruz.", "Statist."];
-        for (i, lab) in tabs.iter().enumerate() {
+        let tabs = [
+            RailIcon::Rosa,
+            RailIcon::Posta,
+            RailIcon::Giornata,
+            RailIcon::Istruzioni,
+            RailIcon::Statistiche,
+        ];
+        for (i, icon) in tabs.iter().enumerate() {
             let r = Rect::from_min_size(
                 Pos2::new(left.min.x + 8.0, left.min.y + 12.0 + i as f32 * 46.0),
                 Vec2::new(left.width() - 16.0, 38.0),
@@ -1113,12 +1249,11 @@ impl AndroidApp {
                 Stroke::new(1.0_f32, if active { Colors::ACCENT } else { Colors::LINE }),
                 StrokeKind::Middle,
             );
-            ui.painter().text(
-                r.center(),
-                Align2::CENTER_CENTER,
-                *lab,
-                FontId::proportional(12.0),
-                Colors::TEXT,
+            draw_rail_icon(
+                ui,
+                r,
+                *icon,
+                if active { Colors::ACCENT } else { Colors::TEXT },
             );
         }
         Self::paint_week_pitch(ui, pitch, false, self.phase);
@@ -1209,6 +1344,61 @@ impl AndroidApp {
             FontId::proportional(11.0),
             Colors::MUTED,
         );
+        // Giornata from the Android A prototype: time, coloured dot, label.
+        let appointments = [
+            (
+                "10:00",
+                Color32::from_rgb(0x5B, 0x8D, 0xEF),
+                "Video · Real Valcastello",
+                "Blocco basso, ampiezza stretta.",
+            ),
+            (
+                "11:00",
+                Color32::from_rgb(0x3E, 0x9B, 0x6B),
+                "Allenamento · senza palla",
+                "Pressione sul loro terzino.",
+            ),
+            (
+                "15:00",
+                Color32::from_rgb(0x5B, 0x8D, 0xEF),
+                "Staff medico",
+                "Home 6 è stanco.",
+            ),
+        ];
+        let mut y = right.min.y + 96.0;
+        for (time, dot, title, detail) in appointments {
+            ui.painter().text(
+                Pos2::new(right.min.x + 14.0, y),
+                Align2::LEFT_TOP,
+                time,
+                FontId::monospace(11.0),
+                Colors::MUTED,
+            );
+            ui.painter()
+                .circle_filled(Pos2::new(right.min.x + 70.0, y + 5.0), 4.0, dot);
+            ui.painter().text(
+                Pos2::new(right.min.x + 82.0, y),
+                Align2::LEFT_TOP,
+                title,
+                FontId::proportional(12.0),
+                Colors::TEXT,
+            );
+            ui.painter().text(
+                Pos2::new(right.min.x + 82.0, y + 16.0),
+                Align2::LEFT_TOP,
+                detail,
+                FontId::proportional(10.0),
+                Colors::MUTED,
+            );
+            ui.painter().line_segment(
+                [
+                    Pos2::new(right.min.x + 14.0, y + 38.0),
+                    Pos2::new(right.max.x - 14.0, y + 38.0),
+                ],
+                Stroke::new(1.0_f32, Colors::LINE),
+            );
+            y += 46.0;
+        }
     }
 }
 
