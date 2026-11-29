@@ -182,6 +182,9 @@ impl MatchState {
             (gk, keeper_reach_cm),
             can_carry,
         );
+        // DD-116: he knows his own pace with the ball, the same the engine
+        // will apply when he carries it. The others keep their believed pace.
+        scene.own_pace_cm_per_tick = ctx.hidden.own_pace_cm_per_tick(attacker);
         // He places every man where he has seen him, not where he is: a man
         // he never saw is not in his scene (OI-106, decision A).
         scene.positions = self.as_seen_by(attacker, std::mem::take(&mut scene.positions));

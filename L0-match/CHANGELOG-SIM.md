@@ -42,6 +42,10 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 238 — the carrier knows his legs, the second man reads his tackle (DD-116, DD-117)
+
+Two decisions from `research_notes/.../audit_bug_repo_2.md` passed the filters of match truth and LUNA. DD-116: the carrier's carry forecast uses the pace he expects with the ball at his feet — the same `top_speed_base × with_ball_share` `resolve_movement` executes — instead of the generic pace believed of the opponents. DD-117: going into the carrier is a second man's phrase like a press; it is graduated by the danger the nearer mates leave (`left`) and is not inherited from a tick in which the same man was the first reader. No number, option or gate added (A5-bis). Twins: `the_carrier_sees_the_room_his_own_legs_cover`, `a_second_man_waits_a_tick_before_the_challenge`. Measurement in `L0-CALIBRATION.md` §238. Golden L0/L1 and seeds regenerated (cup and shoot-out 74 → 52, level at 90′ 44 → 50, header offside 42 → 52).
+
 ## 237 — the reading owns the man, the gloves and the kick (DD-113, DD-114, DD-115)
 
 The audit of `research_notes/.../audit_bug_repo.md` left four rule/reading defects and three decisions. SIM 237 applies them together, plus the placed-shot forecast already staged on disk: a mate reaching the shot line opens the strike and an opponent closes it (the old forecast counted only opponents and turned every reachable shot into zero).

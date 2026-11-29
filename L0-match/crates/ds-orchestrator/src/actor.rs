@@ -368,6 +368,7 @@ mod tests {
         let mut opponents = vec![forward];
         opponents.extend(upfield);
         let scene = crate::read::PerceivedScene {
+            own_pace_cm_per_tick: 0.0,
             ball_foot: None,
             shift: None,
             actor: me,

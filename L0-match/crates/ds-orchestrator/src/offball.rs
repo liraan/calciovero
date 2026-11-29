@@ -52,6 +52,9 @@ pub fn second_read(act: OffBallAct, s: &OffBallScene) -> bool {
         OffBallAct::Press => s.carrier.is_some_and(|c| c.rank >= 1),
         OffBallAct::Mark => s.to_mark.is_some_and(|m| m.rank >= 1),
         OffBallAct::GoToBall => s.loose_ball.is_some_and(|t| t.rank >= 1),
+        // DD-117: going into the carrier is a second man's phrase too, when
+        // he is not the nearest. The first man's tackle is a reflex.
+        OffBallAct::Challenge => s.carrier.is_some_and(|c| c.rank >= 1),
         _ => false,
     }
 }
@@ -348,7 +351,10 @@ impl crate::GroundTruth {
             } else {
                 l.technical.tackling
             };
-            offer(th.carrier * f64::from(skill), OffBallAct::Challenge);
+            // DD-117: the danger the nearer mates leave is the same reading
+            // that grades a press. A man already on the carrier leaves none.
+            let left = s.carrier.map_or(1.0, |c| c.left);
+            offer(th.carrier * left * f64::from(skill), OffBallAct::Challenge);
         }
         obey(&options, s.asked, discipline)
     }
@@ -383,7 +389,8 @@ impl crate::GroundTruth {
                 }
             }
         } else {
-            self.recognition.insert(s.actor, (act, s.target_id, tick));
+            // The first man's reflex is not a phrase he carries over to a
+            // later second-man reading of the same act (DD-117).
             tick
         };
         (act, available_at)
@@ -1032,6 +1039,29 @@ mod tests {
             ..scene()
         };
         assert_eq!(choose(&far), OffBallAct::GoToBall);
+    }
+
+    /// DD-117: going into the carrier is a second man's phrase too, and it
+    /// is not inherited from the tick in which the same man was first.
+    #[test]
+    fn a_second_man_waits_a_tick_before_the_challenge() {
+        let first = OffBallScene {
+            target_id: None,
+            carrier: at(80, 0),
+            carrier_in_reach: true,
+            ..scene()
+        };
+        let second = OffBallScene {
+            target_id: None,
+            carrier: at(80, 1),
+            carrier_in_reach: true,
+            ..scene()
+        };
+        let mut g = GroundTruth::new(42, MatchId::new(1, 0));
+        assert_eq!(g.choose_off_ball(&first, 10), (OffBallAct::Challenge, 10));
+        assert_eq!(g.choose_off_ball(&second, 11), (OffBallAct::Challenge, 12));
+        assert!(!second_read(OffBallAct::Challenge, &first));
+        assert!(second_read(OffBallAct::Challenge, &second));
     }
 
     /// Twin test (ADR-059 step 4): two players equal but for discipline,

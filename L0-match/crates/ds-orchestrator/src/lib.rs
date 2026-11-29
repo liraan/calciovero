@@ -1448,6 +1448,20 @@ impl GroundTruth {
             .mul_add(f64::from(max_speed), balance.top_speed_min_cm_per_tick)
     }
 
+    /// The pace this man expects with the ball at his feet (DD-116): the
+    /// same top speed and the same dribbling share `resolve_movement` will
+    /// apply. One number, read by the same body the engine executes with.
+    pub fn own_pace_cm_per_tick(&mut self, player: ds_core::ids::PlayerId) -> f64 {
+        let l = self.latents_for(player);
+        let share = (self.movement_balance.with_ball_share_max
+            - self.movement_balance.with_ball_share_min)
+            .mul_add(
+                f64::from(l.technical.dribbling),
+                self.movement_balance.with_ball_share_min,
+            );
+        self.top_speed_base(l.physical.max_speed) * share
+    }
+
     /// The `max_speed` characteristic that would give, fresh, the top speed
     /// a man of `max_speed` has as tired as `fatigue` (the top speed is
     /// affine in it): how the coach reads a tired man against the role.

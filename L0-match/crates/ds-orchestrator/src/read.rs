@@ -41,6 +41,10 @@ pub struct PerceivedScene {
     pub teammates: Vec<PlayerId>,
     /// The opponents.
     pub opponents: Vec<PlayerId>,
+    /// The carrier's own pace with the ball, cm/tick (DD-116): the same
+    /// `top_speed_base × with_ball_share` the engine will apply. Zero in a
+    /// scene that has no carrier or has not been given this reading.
+    pub own_pace_cm_per_tick: f64,
     /// Every player's position, in cm.
     pub positions: BTreeMap<PlayerId, (i32, i32)>,
     /// The goal the actor attacks, in cm.
@@ -505,6 +509,7 @@ fn carry_salience(
     dir: (f64, f64),
     opponents: &[(i32, i32)],
     risk_appetite: f64,
+    own_pace_cm_per_tick: f64,
     balance: &ds_calculator::shot_choice::ShotChoiceBalance,
 ) -> (f64, (i32, i32)) {
     let reference = balance.carry_room_ref_cm.max(1) as f64;
@@ -531,7 +536,14 @@ fn carry_salience(
         ahead.1.clamp(100, (width - 100).max(100)),
     );
     let m = mind();
-    let mine = step / m.thought.believed_speed_cm_per_tick;
+    // DD-116: his own legs, not the pace he believes of the opponents.
+    // Zero is the fallback of a scene without this reading (tests, probes).
+    let own_pace = if own_pace_cm_per_tick > 0.0 {
+        own_pace_cm_per_tick
+    } else {
+        m.thought.believed_speed_cm_per_tick
+    };
+    let mine = step / own_pace;
     let theirs = opponents
         .iter()
         .map(|o| {
@@ -1169,6 +1181,7 @@ fn carry_candidates(
                 dir,
                 opponent_positions,
                 risk_appetite,
+                scene.own_pace_cm_per_tick,
                 balance,
             );
             if carry.0 > 0.0 {
@@ -2139,6 +2152,7 @@ mod shot_perception_tests {
             positions.insert(keeper, (10500, y));
         }
         PerceivedScene {
+            own_pace_cm_per_tick: 0.0,
             ball_foot: None,
             shift: None,
             actor: shooter,
@@ -3040,6 +3054,7 @@ mod shot_perception_tests {
                 positions.insert(opp, o);
             }
             PerceivedScene {
+                own_pace_cm_per_tick: 0.0,
                 ball_foot: None,
                 shift: None,
                 actor: me,
@@ -3102,6 +3117,30 @@ mod shot_perception_tests {
             let kick = kick_pressure((5000, 3400), &s, &balance, 0);
             assert!(felt <= 0.0, "felt: {felt}");
             assert!(kick > 0.0, "kick: {kick}");
+        }
+
+        /// DD-116: the same scene and the same opponent, only the carrier's
+        /// own pace changes. The fast man sees more room and values carrying
+        /// more; the old generic pace gave both the same reading.
+        #[test]
+        fn the_carrier_sees_the_room_his_own_legs_cover() {
+            let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+            let opponents = [(6000, 3400)];
+            let salience = |pace| {
+                carry_salience(
+                    (5000, 3400),
+                    ((10500, 3400), (0, 3400)),
+                    (1.0, 0.0),
+                    &opponents,
+                    0.5,
+                    pace,
+                    &balance,
+                )
+                .0
+            };
+            let slow = salience(40.0);
+            let fast = salience(80.0);
+            assert!(fast > slow, "slow {slow}, fast {fast}");
         }
 
         fn pass_salience(s: &PerceivedScene, appetite: f64) -> f64 {

@@ -147,20 +147,34 @@ mod tests {
     /// seed's events, with only the claim flag telling the two apart.
     #[test]
     fn a_keepers_claim_is_not_a_save() {
+        // Do not depend on seed 42 happening to produce a claim: take one
+        // of its saves and mark only that copy as a claim.
         let ev = &*SEED42;
-        let saves = ev
+        let save = ev
+            .iter()
+            .find(|e| e.event_type == EventType::Save)
+            .expect("seed 42 has a save")
+            .clone();
+        let mut claimed = save;
+        claimed
+            .fields
+            .as_object_mut()
+            .expect("save fields are an object")
+            .insert("claim".to_string(), serde_json::json!(true));
+        let with_claim: Vec<_> = ev.iter().cloned().chain(std::iter::once(claimed)).collect();
+        let saves = with_claim
             .iter()
             .filter(|e| e.event_type == EventType::Save)
             .count();
-        let claims = ev
+        let claims = with_claim
             .iter()
             .filter(|e| e.event_type == EventType::Save && flag(e, "claim"))
             .count();
         #[allow(clippy::cast_precision_loss)]
         let (expected, total) = ((saves - claims) as f64, saves as f64);
-        assert!(claims > 0, "the seed has a claim to tell apart");
-        assert!((count(ev).get(Metric::Saves) - expected).abs() < 1e-9);
-        assert!(count(ev).get(Metric::Saves) < total);
+        assert_eq!(claims, 1);
+        assert!((count(&with_claim).get(Metric::Saves) - expected).abs() < 1e-9);
+        assert!(count(&with_claim).get(Metric::Saves) < total);
     }
 
     #[test]

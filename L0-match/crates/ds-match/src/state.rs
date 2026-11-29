@@ -392,6 +392,7 @@ pub(crate) fn scene_from(
         }
     }
     ds_orchestrator::PerceivedScene {
+        own_pace_cm_per_tick: 0.0,
         actor: attacker,
         ball_foot: spatial.ball_foot(),
         // A touch onto the better foot moves the ball across his body, two
