@@ -480,6 +480,21 @@ fn kick_pressure(
         })
 }
 
+/// The pressure a pass's miss reckons with: the pressure on the kick, except
+/// for a throw, which leaves the hands without that pressure (Law 15), as
+/// `resolve_pass` applies it.
+fn pass_error_pressure(
+    pos: (i32, i32),
+    scene: &PerceivedScene,
+    balance: &ds_calculator::shot_choice::ShotChoiceBalance,
+) -> f64 {
+    if scene.throw_in {
+        0.0
+    } else {
+        kick_pressure(pos, scene, balance, 0)
+    }
+}
+
 /// The directions he may carry the ball in, as unit vectors (thousandths):
 /// towards the goal, and turned 35 and 70 degrees to either side, so that
 /// he may take it into the space beside a man (fixed rotations, no trig in
@@ -1604,7 +1619,7 @@ fn pass_candidates(
         // (SIM 194, `resolve_pass`: `distance x error x contact`, the
         // contact anywhere across it): the share of it that stays within his
         // man's reach finds him; the rest runs on, missed.
-        let across = d * own_pass_spread(scene, v0, kick_pressure(pos, scene, balance, 0));
+        let across = d * own_pass_spread(scene, v0, pass_error_pressure(pos, scene, balance));
         // While it rolls he goes to it (his reach, and the ground he covers
         // once he has reacted, at the pace the passer believes).
         let rolling = m.kick.rolling_ticks(d, v0, scene.ground_keep);
@@ -1656,7 +1671,7 @@ fn pass_candidates(
             // The loft is struck under the kick's pressure, as the engine
             // resolves every pass (SIM 238, #3); `pressure` stays the felt
             // pressure that grades the decision, not the error of this kick.
-            let spread = d * own_pass_spread(scene, v0, kick_pressure(pos, scene, balance, 0))
+            let spread = d * own_pass_spread(scene, v0, pass_error_pressure(pos, scene, balance))
                 / m.thought.believed_speed_cm_per_tick;
             let arrival = |p: &ds_calculator::thought::Imagined| {
                 let run = dmath::hypot(f64::from(p.at.0 - tpos.0), f64::from(p.at.1 - tpos.1));
@@ -1718,7 +1733,7 @@ fn pass_candidates(
             // the lofted pass carries `distance x (1 + error)`): if that
             // takes it over his own goal line between the posts, he sees the
             // ball in his own net, not at his man's feet.
-            let long = d * own_pass_spread(scene, v0, kick_pressure(pos, scene, balance, 0));
+            let long = d * own_pass_spread(scene, v0, pass_error_pressure(pos, scene, balance));
             // DD 2: the lofted ball is valued at where it lands (ADR-101 /
             // SIM 213), so the room that grades it is the room there. No
             // lookahead past the landing, as ADR-101 requires.
@@ -2580,6 +2595,24 @@ mod shot_perception_tests {
             )),
             "a throw-in is only a throw to a mate: {thrown:?}"
         );
+    }
+
+    /// Twin test (Law 15): the same man with an opponent at his feet; only
+    /// the ball is held for a throw-in. A foot pass carries the pressure of
+    /// the kick; a throw leaves the hands without it, as `resolve_pass`
+    /// applies it. Before, the actor widened his throw's miss with a
+    /// pressure the engine never puts on it.
+    #[test]
+    fn a_throw_does_not_carry_the_kicks_pressure() {
+        let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
+        let rival = PlayerId::new(50, 0);
+        let mut s = scene_with(None);
+        s.positions.insert(rival, (1100, 3400));
+        s.opponents.push(rival);
+        let kicked = kick_pressure((1000, 3400), &s, &balance, 0);
+        assert!(kicked > 0.0, "an opponent at his feet presses the kick");
+        s.throw_in = true;
+        assert_eq!(pass_error_pressure((1000, 3400), &s, &balance), 0.0);
     }
 
     /// A dead ball is played with the foot or thrown (Laws 8, 13-17): the

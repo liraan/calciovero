@@ -134,8 +134,15 @@ impl Actor {
                 k.miss_reckoned(finishing, left.max(right), reading),
             )
         };
-        // His own pass's miss, as for his shot (SIM 194).
-        let pass_miss = own_pass_miss(hidden, self.player, scene.ball_foot);
+        // His own pass's miss, as for his shot (SIM 194). A throw-in is
+        // played with the hands, not the foot (Law 15): `resolve_pass` grades
+        // every thrown ball by goalkeeping, so the thrower must reckon that
+        // same miss, not the one his passing foot makes.
+        let pass_miss = if scene.throw_in {
+            own_throw_miss(hidden, self.player)
+        } else {
+            own_pass_miss(hidden, self.player, scene.ball_foot)
+        };
         // What he reckons of his teammates' reception (ADR-058): their
         // first touch, which he knows from playing with them, and the
         // difficulty, as well as he reads the game.
@@ -276,6 +283,16 @@ fn own_pass_miss(hidden: &mut GroundTruth, player: PlayerId, foot: Option<crate:
     hidden.kick_balance().miss_reckoned(passing, now, reading)
 }
 
+/// The base of his own throw's miss as he reckons it, radians: the hands'
+/// precision the engine applies to every thrown ball (`resolve_pass`), with
+/// no foot and no pressure on the hands, as well as he reads the game.
+fn own_throw_miss(hidden: &mut GroundTruth, player: PlayerId) -> f64 {
+    let mut custodian = hidden.custodian(player);
+    let reading = custodian.value(ds_calculator::Characteristic::GameReading);
+    let hands = f64::from(hidden.latents_for(player).technical.goalkeeping);
+    hidden.kick_balance().miss_reckoned(hands, 1.0, reading)
+}
+
 /// How far from his feet he believes each teammate reaches a ball passing
 /// him, cm (SIM 194): the control radius by the reactivity he believes of
 /// him, trusted as far as their intesa and his reading go (SIM 190).
@@ -344,6 +361,73 @@ mod tests {
     fn actor_is_a_player() {
         let a = Actor::new(PlayerId::new(7, 0));
         assert_eq!(a.player(), PlayerId::new(7, 0));
+    }
+
+    /// Twin test (Law 15): the same man, the same body, the same scene; only
+    /// the ball is held for a throw-in. The engine throws with his hands and
+    /// grades the throw by goalkeeping, so the thrower must reckon that miss
+    /// and not the one his passing foot makes. Before, both reads were the
+    /// foot's and a thrower with good hands and poor feet misjudged his throw.
+    #[test]
+    fn a_throw_is_reckoned_with_the_hands_not_the_passing_foot() {
+        use ds_core::ids::MatchId;
+        use std::collections::BTreeMap;
+        let mut g = GroundTruth::new(42, MatchId::new(1, 0));
+        let me = (0..=200_u32)
+            .map(|slot| PlayerId::new(slot, 0))
+            .find(|&p| {
+                (g.characteristic(p, "goalkeeping").unwrap()
+                    - g.characteristic(p, "passing").unwrap())
+                .abs()
+                    > 0.05
+            })
+            .expect("a man whose hands differ from his passing foot");
+        let scene = |throw_in| crate::read::PerceivedScene {
+            own_pace_cm_per_tick: 0.0,
+            ball_foot: Some(crate::Side::Right),
+            shift: None,
+            actor: me,
+            teammates: vec![me],
+            opponents: vec![],
+            positions: BTreeMap::from([(me, (1000, 3400))]),
+            goal: (10500, 3400),
+            own_goal: (0, 3400),
+            ground_keep: 0.957,
+            keeper: None,
+            keeper_reach_cm: 0.0,
+            can_carry: false,
+            penalty_kick: false,
+            throw_in,
+            dead_ball: throw_in,
+            runs: BTreeMap::new(),
+            run_pace: BTreeMap::new(),
+            horizon_cm: f64::MAX,
+            strike_error_rad: 0.0,
+            own_nerves: 1.0,
+            soon: BTreeMap::new(),
+            shield_keep: 0.0,
+            foresight: 1.0,
+            motion: BTreeMap::new(),
+            level_share: 0.0,
+            reception: crate::read::ReceptionReckoning::default(),
+        };
+        let reading = g.characteristic(me, "game_reading").unwrap();
+        let foot = g.characteristic(me, "right_foot").unwrap();
+        let hands = g.characteristic(me, "goalkeeping").unwrap();
+        let passing = g.characteristic(me, "passing").unwrap();
+        let k = g.kick_balance();
+        let thrown = Actor::new(me).own_scene(&scene(true), &mut g).0;
+        let kicked = Actor::new(me).own_scene(&scene(false), &mut g).0;
+        assert_eq!(
+            thrown.reception.pass_miss_rad,
+            k.miss_reckoned(hands, 1.0, reading),
+            "a throw leaves the hands"
+        );
+        assert_eq!(
+            kicked.reception.pass_miss_rad,
+            k.miss_reckoned(passing, foot, reading),
+            "a kick leaves the foot"
+        );
     }
 
     /// Twin test (ADR-064, SIM 134): the same defender in his own area, a

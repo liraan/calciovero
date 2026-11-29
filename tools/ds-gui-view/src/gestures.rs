@@ -57,13 +57,15 @@ pub(crate) fn gestures(
                     scene::Gesture::Jump
                 }
                 crate::animation::Animation::Dive => {
-                    // Towards the ball's side, as he faces.
+                    // Towards the ball's side, as he faces: the view draws
+                    // the gaze (ADR-034), not the run, so the dive uses the
+                    // same facing the token shows.
                     let side = r.agents.iter().find(|a| a.id == p).map_or(1.0, |a| {
                         #[allow(
                             clippy::disallowed_methods,
                             reason = "drawing only: the view never feeds the simulation"
                         )]
-                        let (s, c) = f32::from(a.heading).to_radians().sin_cos();
+                        let (s, c) = f32::from(a.gaze).to_radians().sin_cos();
                         #[allow(clippy::cast_precision_loss)]
                         let (dx, dy) = (
                             (r.ball.position.0 - a.position.0) as f32,
@@ -116,4 +118,68 @@ pub(crate) fn gestures(
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ds_core::ids::{ActorId, EventId, MatchId};
+    use ds_core::time::GameInstant;
+    use ds_match::{AgentFrame, BallFrame, BallState, Score, TickRecord};
+    use ds_stats::{EventType, Half, MatchEvent};
+
+    fn save(keeper: PlayerId) -> MatchEvent {
+        MatchEvent {
+            event_id: EventId::new(0, 0),
+            match_id: MatchId::new(1, 0),
+            actor: Some(ActorId::Player(keeper)),
+            half: Half::First,
+            timestamp_minute: 10,
+            timestamp_second: 0,
+            minutes_played_cumulative: 10,
+            event_type: EventType::Save,
+            fields: serde_json::json!({}),
+            created_at: GameInstant::from_raw(0),
+        }
+    }
+
+    /// The keeper, the ball and the save; only his run and his gaze move.
+    fn tick(keeper: PlayerId, heading: u16, gaze: u16) -> TickRecord {
+        TickRecord {
+            tick: 0,
+            half: Half::First,
+            half_seconds: 0,
+            ball: BallFrame {
+                position: (5_250, 4_400, 0),
+                state: BallState::InFlight,
+            },
+            carrier: None,
+            goalkeepers: None,
+            agents: vec![AgentFrame {
+                id: keeper,
+                position: (5_250, 3_400),
+                heading,
+                gaze,
+                fatigue_milli: 0,
+            }],
+            score: Score::default(),
+            events: 0..1,
+        }
+    }
+
+    /// The dive follows the gaze the token draws, not the body's run
+    /// (ADR-033/034: a man can run one way and look another). Same ball
+    /// north of the keeper, same west gaze: changing only the run must not
+    /// turn his dive around. With `heading`, the east run flipped the side.
+    #[test]
+    fn the_dive_follows_the_gaze_not_the_run() {
+        let keeper = PlayerId::new(0, 0);
+        let save = save(keeper);
+        let east_run = gestures(&[tick(keeper, 90, 270)], std::slice::from_ref(&save));
+        let west_run = gestures(&[tick(keeper, 270, 270)], std::slice::from_ref(&save));
+        let side =
+            |gestures: &BTreeMap<PlayerId, Vec<(usize, scene::Gesture)>>| gestures[&keeper][0].1;
+        assert_eq!(side(&east_run), side(&west_run), "the run flipped the dive");
+        assert_eq!(side(&west_run), scene::Gesture::Dive(1.0));
+    }
 }

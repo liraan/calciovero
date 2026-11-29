@@ -150,6 +150,10 @@ mod tests {
         // Do not depend on seed 42 happening to produce a claim: take one
         // of its saves and mark only that copy as a claim.
         let ev = &*SEED42;
+        let baseline_claims = ev
+            .iter()
+            .filter(|e| e.event_type == EventType::Save && flag(e, "claim"))
+            .count();
         let save = ev
             .iter()
             .find(|e| e.event_type == EventType::Save)
@@ -172,7 +176,7 @@ mod tests {
             .count();
         #[allow(clippy::cast_precision_loss)]
         let (expected, total) = ((saves - claims) as f64, saves as f64);
-        assert_eq!(claims, 1);
+        assert_eq!(claims, baseline_claims + 1);
         assert!((count(&with_claim).get(Metric::Saves) - expected).abs() < 1e-9);
         assert!(count(&with_claim).get(Metric::Saves) < total);
     }

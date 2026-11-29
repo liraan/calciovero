@@ -724,20 +724,7 @@ impl MatchState {
                 ticks_to_scan: 0,
             })
             .ticks;
-        let thought = ds_calculator::thought::ThoughtBalance::load();
-        let ball = self.spatial.ball();
-        #[allow(clippy::cast_precision_loss)]
-        let arrive = scene
-            .opponents
-            .iter()
-            .filter_map(|o| self.spatial.agent(*o))
-            .map(|a| distance_squared(a.position, ball).isqrt() as f64)
-            .fold(f64::INFINITY, f64::min)
-            / thought.believed_speed_cm_per_tick.max(1.0)
-            + thought.believed_reaction_ticks;
-        #[allow(clippy::cast_precision_loss)]
-        let challenged = thought.confidence(decide as f64 - arrive);
-        let kept = challenged.mul_add(-(1.0 - ctx.hidden.shield_confidence(id)), 1.0);
+        let kept = self.first_time_kept(ctx, id, &scene, decide);
         let Some(to) =
             ds_orchestrator::Actor::new(id).first_time(&scene, ctx.hidden, (controls, kept))
         else {
@@ -751,6 +738,34 @@ impl MatchState {
         };
         self.play_clearance(ctx, tick, id, to);
         true
+    }
+
+    /// How sure `id` is that he keeps the ball at his first touch: the man
+    /// on him runs at the pace he believes from where he has *seen* him
+    /// (ADR-062), against his own time to decide and his shield. The same
+    /// perceived reading the chain's latency uses (DD-41): an opponent he
+    /// never saw is not there for him, however near he really is.
+    fn first_time_kept(
+        &self,
+        ctx: &mut MatchContext<'_>,
+        id: PlayerId,
+        scene: &ds_orchestrator::PerceivedScene,
+        decide: u64,
+    ) -> f64 {
+        let thought = ds_calculator::thought::ThoughtBalance::load();
+        let ball = self.spatial.ball();
+        #[allow(clippy::cast_precision_loss)]
+        let arrive = scene
+            .opponents
+            .iter()
+            .filter_map(|o| scene.positions.get(o))
+            .map(|at| distance_squared(*at, ball).isqrt() as f64)
+            .fold(f64::INFINITY, f64::min)
+            / thought.believed_speed_cm_per_tick.max(1.0)
+            + thought.believed_reaction_ticks;
+        #[allow(clippy::cast_precision_loss)]
+        let challenged = thought.confidence(decide as f64 - arrive);
+        challenged.mul_add(-(1.0 - ctx.hidden.shield_confidence(id)), 1.0)
     }
 
     /// Whether `who`, an opponent of the passer, has not yet reacted to the
@@ -1363,6 +1378,66 @@ mod tests {
         assert_ne!(
             slot_keeper, near_keeper,
             "the same clearance met different pressure only because the gloves moved"
+        );
+    }
+
+    /// DD-41 at the first touch (ADR-062): the receiver reads the man on him
+    /// where he has seen him, as he does for the chain's latency. The two
+    /// scenes have the same men at the same spots; only the look differs.
+    /// Before, the arrival was read from `spatial.agent` (the true position),
+    /// so an opponent at his feet he had never seen talked him out of the
+    /// ball he could not know was coming.
+    #[test]
+    fn an_unseen_opponent_does_not_take_the_first_touch_away() {
+        use crate::context::{MatchConfig, MatchContext};
+        use crate::state::{MatchState, scene_from};
+        use ds_stats::EventChain;
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let me = m.home.players[5].id;
+        let opp = m.away.players[5].id;
+        let at = (5_000, 3_400);
+        let near = (at.0 + 10, at.1);
+        let kept = |seen: bool| {
+            let mut hidden = ds_orchestrator::GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            s.spatial.set_position(me, at);
+            s.spatial.set_position(opp, near);
+            if seen {
+                // He looked east: the opponent in front of him is seen, and
+                // nobody is looked at in the other scene.
+                s.perception.memory.see(&[
+                    (crate::plugins::key(me), at, 90),
+                    (crate::plugins::key(opp), near, 270),
+                ]);
+            }
+            let (length, width) = crate::state::pitch_cm(&ctx);
+            let goal = (length, width / 2);
+            let mut scene = scene_from(
+                &s.spatial,
+                me,
+                (goal, (length - goal.0, goal.1)),
+                vec![me],
+                vec![opp],
+                (None, 0.0),
+                false,
+            );
+            scene.positions = s.as_seen_by(me, std::mem::take(&mut scene.positions));
+            s.first_time_kept(&mut ctx, me, &scene, 10)
+        };
+        let blind = kept(false);
+        let seen = kept(true);
+        assert_eq!(blind, 1.0, "an unseen man cannot challenge his touch");
+        assert!(
+            seen < blind,
+            "a seen man at the ball must shake his touch: {seen} vs {blind}"
         );
     }
 }
