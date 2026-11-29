@@ -2,7 +2,7 @@
 
 **Cos'è.** Il segnalibro: dove siamo, cosa viene dopo, cosa resta aperto. Non è un diario: la storia è in `git log` (anche quella del vecchio `process/SESSION-STATE.md`). Le regole per aggiornarlo sono in `RULES.md` §E.
 
-**Last commit verified:** `e32d444` - "sim: the high ball has the clearance option everywhere (SIM 247)"
+**Last commit verified:** `9343b8d` - "docs(readme): describe the range model, the sources and SIM 247"
 
 ## Mandato attivo (2026-11-16)
 
