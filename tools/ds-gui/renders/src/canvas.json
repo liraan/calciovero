@@ -1,0 +1,415 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "A-Lavagna.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "page": "anteprima",
+      "title": "A · Lavagna: il gioco (cliccabile)",
+      "w": 1440,
+      "x": 0,
+      "y": 1020
+    },
+    "A-Rosa.dc.html": {
+      "h": 900,
+      "page": "prime",
+      "title": "A · Lavagna: la rosa, tra una partita e l'altra",
+      "w": 1440,
+      "x": 0,
+      "y": 1020
+    },
+    "Analisi.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "page": "analisi",
+      "title": "Analisi della partita: panoramica, tiri, giocatore, eventi (cliccabile)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Android-A-partita.dc.html": {
+      "h": 844,
+      "page": "android",
+      "radius": 36,
+      "title": "A · La lavagna e il cassetto: la partita",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "Android-A-settimana.dc.html": {
+      "h": 844,
+      "page": "android",
+      "radius": 36,
+      "title": "A · La lavagna e il cassetto: la settimana",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "Android-B-partita.dc.html": {
+      "h": 844,
+      "page": "android",
+      "radius": 36,
+      "title": "B · Un post-it alla volta: la partita",
+      "w": 390,
+      "x": 470,
+      "y": 1084
+    },
+    "Android-B-settimana.dc.html": {
+      "h": 844,
+      "page": "android",
+      "radius": 36,
+      "title": "B · Un post-it alla volta: la settimana",
+      "w": 390,
+      "x": 0,
+      "y": 1084
+    },
+    "Android-C-partita.dc.html": {
+      "h": 390,
+      "page": "android",
+      "radius": 36,
+      "title": "C · La lavagna con le linguette: la partita in orizzontale",
+      "w": 844,
+      "x": 470,
+      "y": 2168
+    },
+    "Android-C-settimana.dc.html": {
+      "h": 844,
+      "page": "android",
+      "radius": 36,
+      "title": "C · La lavagna con le linguette: la settimana",
+      "w": 390,
+      "x": 0,
+      "y": 2168
+    },
+    "Artboard-72yd.dc.html": {
+      "h": 600,
+      "handmade": true,
+      "page": "page-0dufoo",
+      "title": "Artboard 1",
+      "w": 800,
+      "x": 0,
+      "y": 0
+    },
+    "B-Notte-app.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "page": "anteprima",
+      "title": "B · Notte: il gioco (cliccabile)",
+      "w": 1440,
+      "x": 1520,
+      "y": 1020
+    },
+    "B-Notte.dc.html": {
+      "h": 900,
+      "page": "prime",
+      "title": "B · Notte: la partita",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Bacheca.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "page": "pannelli",
+      "title": "La bacheca: post-it liberi e sovrapponibili, con la barra di sistema (cliccabile)",
+      "w": 1440,
+      "x": 0,
+      "y": 1020
+    },
+    "C-Carta-app.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "page": "anteprima",
+      "title": "C · Carta: il gioco (cliccabile)",
+      "w": 1440,
+      "x": 3040,
+      "y": 1020
+    },
+    "C-Carta.dc.html": {
+      "h": 900,
+      "page": "prime",
+      "title": "C · Carta: la partita",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "Lavagna.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "page": "lavagna",
+      "title": "La lavagna tattica con i post-it e la barra di sistema (cliccabile)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Loghi.dc.html": {
+      "h": 900,
+      "page": "anteprima",
+      "title": "Il logo scelto: il monogramma della Notte, nelle tre varianti",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 900,
+      "page": "prime",
+      "title": "A · Lavagna: la partita (consigliata)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Pannelli.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "page": "pannelli",
+      "title": "Interfaccia totalmente personalizzabile, con la barra dei settori (cliccabile)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-14T12:30:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "page": "android",
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "t2",
+    "n2",
+    "n3",
+    "t1",
+    "n1",
+    "t3",
+    "n4",
+    "t4",
+    "n5",
+    "n6",
+    "t5",
+    "n7",
+    "t6",
+    "n8",
+    "n9",
+    "n10",
+    "n11",
+    "n12",
+    "n13"
+  ],
+  "notes": {
+    "n1": {
+      "fill": "orange",
+      "page": "prime",
+      "text": "Dati veri: seed 42, motore 102 (2-2, tiri 15-17, possesso 48-52, parate 8-5, i quattro gol e il perché del 62'). Le posizioni sul campo e le stime della rosa sono illustrative: i nomi veri e le stime degli osservatori arrivano con L1 e L2.",
+      "w": 360,
+      "x": 4560,
+      "y": 0
+    },
+    "n10": {
+      "fill": "blue",
+      "page": "android",
+      "text": "C · La lavagna con le linguette. La lavagna occupa tutto; i post-it chiusi sono linguette sui bordi (come le pile del PC in partita) e uno alla volta si apre sopra, con riduci e ingrandisci. In basso, a portata di pollice, la fase e Continua. La partita si gira in orizzontale: campo al centro, istruzioni a sinistra, cronaca a destra, e in trasparenza lo schieramento previsto.",
+      "w": 420,
+      "x": 1394,
+      "y": 2168
+    },
+    "n11": {
+      "fill": "orange",
+      "page": "android",
+      "text": "In tutte e tre: nessun post-it in meno rispetto al PC, solo un altro modo di aprirli; la barra prende i colori della squadra (qui granata e bianco); tocchi da almeno 44 px. Nomi e numeri sono di prova.",
+      "w": 420,
+      "x": 940,
+      "y": 620
+    },
+    "n12": {
+      "fill": "green",
+      "page": "android",
+      "text": "Scelta del maintainer (14 novembre): si parte dalla A, la lavagna e il cassetto. Prima si riempie di contenuti, poi la si migliora con i betatester.",
+      "w": 360,
+      "x": 1440,
+      "y": 0
+    },
+    "n13": {
+      "fill": "green",
+      "page": "android",
+      "text": "Scelta del maintainer (14 novembre): con il telefono in orizzontale vale la partita della C (campo al centro, istruzioni a sinistra, cronaca a destra, lo schieramento previsto in trasparenza). In verticale resta la A.",
+      "w": 420,
+      "x": 1394,
+      "y": 2640
+    },
+    "n2": {
+      "fill": "blue",
+      "page": "anteprima",
+      "text": "Premi Play su un'anteprima. Le schede si richiamano: dalla posta alla rosa o agli osservatori, dalla prossima partita alla tattica, dal perché del gol alla scheda del giocatore. In Tattica blocco e ampiezza spostano la squadra; in Partita Avvia fa scorrere il tempo; negli Osservatori puoi seguire un giocatore.",
+      "w": 440,
+      "x": 1520,
+      "y": 0
+    },
+    "n3": {
+      "fill": "orange",
+      "page": "anteprima",
+      "text": "Tutto ciò che è L1 e L2 è inventato per l'anteprima: club, nomi, classifica, posta, rapporti. Restano veri i principi: nessun numero nascosto mostrato come certo (stime a fascia, Plane C), il perché accanto a ogni evento, la fatica come stato del giocatore.",
+      "w": 440,
+      "x": 2040,
+      "y": 0
+    },
+    "n4": {
+      "fill": "blue",
+      "page": "analisi",
+      "size": 40,
+      "text": "Tutti i numeri sono veri: seed 42, motore 102. I tiri sono dove il motore li ha calciati, la mappa di calore è una posizione al secondo dal tick record, la lista è la catena degli eventi. Mancano di proposito xG e valutazioni: il motore non le ha, e non le inventiamo. Ispirata alle piattaforme di video-analisi, con il disegno della Notte.",
+      "w": 420,
+      "x": 1520,
+      "y": 0
+    },
+    "n5": {
+      "fill": "blue",
+      "page": "pannelli",
+      "text": "Premi Play. A sinistra l'unica parte fissa: i macrosettori della gestione (Scrivania, Rosa, Tattica, Allenamento, Partita, Osservatori, Mercato, Club e finanze, Mondo). Appuntata resta aperta; sganciata diventa una colonna di icone che si apre al passaggio del mouse. Ogni settore ha la sua disposizione. Ogni pannello: il contenuto si sceglie dal suo menu, ↔ e ↕ cambiano larghezza e altezza, ‹ › lo spostano, ⤢ lo porta a tutto schermo, × lo chiude; in alto se ne aggiungono altri, si ripristina o si salva la disposizione. Il contenuto si adatta allo spazio (la cronaca stretta mostra solo i gol, la formazione stretta diventa una griglia per energia). Nella GUI vera i pannelli si trascinano e si agganciano (egui_dock o egui_tiles).",
+      "w": 440,
+      "x": 1520,
+      "y": 0
+    },
+    "n6": {
+      "fill": "blue",
+      "page": "pannelli",
+      "text": "La bacheca, come l'abbiamo decisa. Premi Play. I post-it si trascinano dalla testata e si ridimensionano dall'angolo in basso a destra; si sovrappongono, e quello davanti ha il bordo ocra. Trascinando, si agganciano ai bordi degli altri e della bacheca (le linee ocra). Il lucchetto blocca tutto. La barra a sinistra, al passaggio del mouse o appuntata, è la barra di sistema: sotto il settore attivo ci sono i suoi post-it, un clic porta davanti, un altro riduce; 'nuovo' segnala la cronaca quando è coperta o ridotta; i chiusi si riaprono da lì. 'Mostra la bacheca' riduce tutto. Da decidere ancora: il ritaglio, e se la barra resta una o diventa due.",
+      "w": 440,
+      "x": 1520,
+      "y": 1020
+    },
+    "n7": {
+      "fill": "blue",
+      "page": "lavagna",
+      "text": "Premi Play. I post-it nascono chiusi: sono linguette a sinistra, divise per gruppi colorati (Scrivania, Squadra, Tattica, Partita). Un clic apre il post-it sopra la lavagna, un altro (o –) lo riduce di nuovo a linguetta, nella posizione in cui l'avevi lasciato. Doppio clic sulla testata (o ⤢) lo apre alla sua misura naturale. Due post-it espansi si agganciano: trascinane uno contro il bordo di un altro per affiancarli in una sola cornice (il divisorio si trascina), o sopra il suo centro per metterli a schede. ⇱ sgancia un post-it dal gruppo; – riduce il gruppo intero a una linguetta sola, in 'Gruppi', che lo riapre com'era. In partita c'è già un gruppo d'esempio: Cronaca + Statistiche. La barra in alto ha settori, calendario, colori, posta e tempo; i post-it non ci sono più.",
+      "w": 460,
+      "x": 1520,
+      "y": 0
+    },
+    "n8": {
+      "fill": "blue",
+      "page": "android",
+      "text": "A · La lavagna e il cassetto. La lavagna resta lo sfondo, come sul PC; i post-it diventano un cassetto che sale dal basso (tre altezze: linguetta, metà, tutto schermo) con le loro schede in fila: un tocco per passare dall'una all'altra. In alto la barra della squadra (il logo apre i settori) e il calendario. In partita il cassetto tiene la cronaca e le istruzioni rapide restano sempre sopra, a un tocco. È la più vicina al PC.",
+      "w": 420,
+      "x": 940,
+      "y": 0
+    },
+    "n9": {
+      "fill": "blue",
+      "page": "android",
+      "text": "B · Un post-it alla volta. Ogni post-it è una scheda a tutto schermo e si scorre di lato; la lavagna è una delle schede. In basso la barra dei settori, come nelle app Android. In partita il campo resta fisso in alto e sotto scorrono cronaca, statistiche, perché; un pulsante apre le istruzioni rapide. È la più comoda con una mano sola, ma perde la sovrapposizione dei post-it.",
+      "w": 420,
+      "x": 940,
+      "y": 1084
+    },
+    "t1": {
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "prime",
+      "text": "Tre direzioni per la GUI, stile Football Manager ma moderna",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t2": {
+      "kind": "title1",
+      "maxW": 2960,
+      "page": "anteprima",
+      "text": "Anteprima del gioco: un logo, tre varianti, sei schede collegate",
+      "w": 240,
+      "x": 1520,
+      "y": -300
+    },
+    "t3": {
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "analisi",
+      "text": "Analisi: la partita come la legge un match analyst",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t4": {
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "pannelli",
+      "text": "La GUI: tutto personalizzabile, tranne la barra dei settori",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t5": {
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "lavagna",
+      "text": "Una lavagna, i post-it sopra, il calendario sotto",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t6": {
+      "kind": "title1",
+      "maxW": 1400,
+      "page": "android",
+      "text": "Android: tre modi di portare lavagna e post-it sul telefono",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "B-Notte.dc.html",
+    "C-Carta.dc.html",
+    "A-Rosa.dc.html",
+    "Loghi.dc.html",
+    "A-Lavagna.dc.html",
+    "B-Notte-app.dc.html",
+    "C-Carta-app.dc.html",
+    "Analisi.dc.html",
+    "Pannelli.dc.html",
+    "Bacheca.dc.html",
+    "Lavagna.dc.html",
+    "Android-A-partita.dc.html",
+    "Android-A-settimana.dc.html",
+    "Android-B-partita.dc.html",
+    "Android-B-settimana.dc.html",
+    "Android-C-partita.dc.html",
+    "Android-C-settimana.dc.html",
+    "Artboard-72yd.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "android",
+      "name": "Android"
+    },
+    {
+      "id": "lavagna",
+      "name": "Lavagna tattica"
+    },
+    {
+      "id": "pannelli",
+      "name": "Interfaccia a pannelli"
+    },
+    {
+      "id": "anteprima",
+      "name": "Anteprima del gioco"
+    },
+    {
+      "id": "analisi",
+      "name": "Analisi (stile video-analisi)"
+    },
+    {
+      "id": "prime",
+      "name": "Prime proposte"
+    },
+    {
+      "id": "page-0dufoo",
+      "name": "Page 6"
+    }
+  ],
+  "title": "Calcio Vero - Deep Simulator · proposte GUI"
+}
