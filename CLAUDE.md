@@ -1,20 +1,56 @@
-# Calcio Vero: istruzioni per Claude alla ripresa
+@AGENTS.md
 
-Rispondi in italiano. Lavora in autonomia; chiedi solo per scelte che toccano la dottrina o che il maintainer deve prendere.
+# Calcio Vero: instructions for Claude on resume
 
-## Per prima cosa, a ogni ripresa
-1. Leggi `context/REVIEW-QUEUE.md` (le righe "aperto": il lavoro fatto dall'operatore senza di te) e la coda di `context/HANDOFF.md` §4 con il suo registro. Il prompt corto per ripartire è `context/prompts/CLAUDE-RESUME.md`.
-2. Leggi in `context/STATE.md` il bookmark ("Last commit verified") e il **Prossimo**; il resto dei piani solo se una riga lo chiede.
-3. `git status` e `git log --oneline -5`: lavoro su disco non committato va prima verificato e chiuso.
+Respond in Italian. Work autonomously; ask only for choices that touch the doctrine or that the maintainer must make.
 
-## Regole del progetto (non negoziabili)
-- **C2 verde prima di ogni push:** `cargo build --release`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `cargo fmt --all --check`, `ds-test-runner --check`, `gates.sh`.
-- **Commit in due passi:** prima il lavoro *senza* `context/STATE.md`, poi il commit del bookmark che porta "Last commit verified" a quell'hash (l'hook rifiuta un commit che tocca STATE.md con il bookmark diverso da HEAD). Niente force-push, niente tag.
-- **Cambio di comportamento:** bump di `SIM_VERSION` (`ds-match/src/save.rs`), voce in `CHANGELOG-SIM.md`, golden e semi rigenerati, un test di guardia, misura `ds-reference 42..101` scritta in `L0-CALIBRATION.md`.
-- **A5-bis:** mai scegliere un numero guardando la metrica che produce.
-- Decisioni delegate: riga DD in STATE.md e trailer `Delegated-Decision: DD-n` nel commit.
-- Un crate per responsabilità (ADR-041): formule in ds-calculator, Piano A solo in ds-db/ds-orchestrator (ADR-112), cronaca solo nelle viste.
-- Commit con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Mai segreti nei commit.
+## First thing, on every resume
+1. Read `context/REVIEW-QUEUE.md` (the "open" lines: work done by the operator without you) and the queue in `context/HANDOFF.md` §4 with its register. The short prompt to restart is `context/prompts/CLAUDE-RESUME.md`.
+2. Read in `context/STATE.md` the bookmark ("Last commit verified") and the **Next**; the rest of the plans only if a line asks for it.
+3. `git status` and `git log --oneline -5`: uncommitted work on disk must first be verified and closed.
 
-## Come si chiude L0
-Almeno 20 metriche confrontabili su 20 coperte dal range dichiarato (DD-121: unione degli intervalli delle fonti, `cop` diagnostico; con una fonte sola coincide con media ± 1 DS di ds-reference). Nessuna fonte è verità assoluta e il range non è un diktat: non impone scelte né valori alle rose. Ogni metrica coperta male si indaga prima come possibile bug, poi si raffina il comportamento in campo con partita vera e LUNA — non si tarano i numeri. Poi L1 (`context/plans/L1.md`).
+## Project rules (non-negotiable)
+- **C2 green before every push:** `cargo build --release`, `cargo clippy --workspace --all-targets -- -D warnings`, `bash context/scripts/session.sh check changed` (only the tests that guard the touched files; a shared module, another core crate or `Cargo.toml`/`Cargo.lock` selects the full suite), `cargo fmt --all --check`, `cargo run --release --bin ds-test-runner -- --check --seed 42`, `bash context/scripts/gates.sh`. `bash context/scripts/session.sh close` runs them in order; the reduced path `C2-ridotto` and the details are in `context/RULES.md` C2.
+- **Commit in two steps:** first the work *without* `context/STATE.md`, then the commit of the bookmark that brings "Last commit verified" to that hash (the hook rejects a commit that touches STATE.md with the bookmark different from HEAD). No force-push, no tags.
+- **Behavior change:** bump of `SIM_VERSION` (`ds-match/src/save.rs`), entry in `CHANGELOG-SIM.md`, golden and seeds regenerated, a guard test, measurement `ds-reference 42..101` written in `L0-CALIBRATION.md`.
+- **A5-bis:** never choose a number by looking at the metric it produces.
+- Delegated decisions: DD line in STATE.md and `Delegated-Decision: DD-n` trailer in the commit.
+- One crate per responsibility (ADR-041): formulas in ds-calculator, Plan A only in ds-db/ds-orchestrator (ADR-112), chronicle only in the views.
+- Commit with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never secrets in commits.
+
+## How L0 is closed
+At least 20 comparable metrics out of 20 covered by the declared range (DD-121: union of the sources' intervals, `cop` diagnostic; with a single source it coincides with mean ± 1 SD of ds-reference). No source is absolute truth and the range is not a diktat: it imposes no choices or values on the squads. Every poorly covered metric is investigated first as a possible bug, then the behavior in the field is refined with a real match and LUNA — numbers are not tuned. Then L1 (`context/plans/L1.md`).
+
+<!-- gortex:communities:start -->
+## Codebase Overview (generated by Gortex)
+
+- **Languages:** rust (primary), bash, contract, css, gitattributes, gitignore, html, image, javascript, js, json, markdown, pdf, toml, yaml
+- **Entry points:** `L0-match/crates/ds-orchestrator/examples/bench_resolve.rs`, `L1-season/crates/ds-world/src/main.rs`, `tools/ds-demo/src/main.rs`, `tools/ds-gui-android/src/main.rs`, `tools/ds-gui-android/src/main.rs`, `tools/ds-gui-android/src/main.rs`, `tools/ds-gui-desktop/src/main.rs`, `tools/ds-gui-desktop/src/main.rs`, `tools/ds-reference/examples/aerial_origin_probe.rs`, `tools/ds-reference/examples/seed_scan_probe.rs`, `tools/ds-reference/src/main.rs`, `tools/ds-test-runner/src/main.rs`
+- **Most-referenced symbols:** `iter` (577 usages), `Debug` (556 usages), `Clone` (526 usages), `PlayerId` (465 usages), `EventType` (361 usages), `Copy` (351 usages), `PartialEq` (339 usages), `Eq` (273 usages), `Deserialize` (229 usages), `b` (175 usages)
+- **Graph size:** 14739 nodes, 65238 edges
+- **Breakdown:** 44 builtins, 236 constants, 1 contracts, 2483 docs, 1411 fields, 537 files, 1755 functions, 17 generic_params, 22 images, 9 interfaces, 837 methods, 246 packages, 2135 params, 8 todos, 993 types, 4005 variables
+
+## MANDATORY: Use Gortex MCP tools instead of Read/Grep/Glob
+
+Gortex is running as an MCP server. You **MUST** prefer graph queries over file reads on every task in this repo — `search_symbols`, `find_usages`, `get_symbol_source`, `get_editing_context`, `smart_context`, `edit_symbol` / `edit_file` / `rename_symbol` / `batch_edit`. Hook posture is configurable; follow every Gortex hook instruction even when `Read` / `Grep` / `Glob` remain callable. The full per-tool catalog loads via `tools/list` — not restated here.
+
+### Calibration: the graph narrows scope, source confirms behavior
+
+The mandate above stands — but graph queries *narrow scope*, they do not *replace reading the implementation*. The graph tells you **where** the logic lives and **what** connects to it; the source tells you **how** it behaves. For the symbol you are about to change or depend on, read its full body with `get_symbol_source` — do not act on a one-line summary alone.
+
+Be especially deliberate with **behavior-critical code** — database migrations, retry / fallback / error-recovery paths, compatibility shims, concurrency-sensitive sections, and the tests that pin them. For these, call `get_symbol_source` and read the real implementation; never pass `compress_bodies:true`, which elides exactly the branches that carry the risk. Reserve compressed bodies and graph summaries for breadth (surveying many symbols); use full source for the few you are about to commit to.
+
+## Required workflow (every task on this repo)
+
+These are not suggestions — run each step at the trigger.
+
+1. Confirm the daemon is up with `index_health` (cheap liveness + scope). Call `graph_stats` only when you actually need node/edge counts or `per_repo` orientation — it returns a large payload and can block during warmup.
+2. If `total_nodes` is 0, **call** `index_repository` with `"."` before anything else.
+3. In multi-repo mode, **call** `get_active_project` to check scope; use `set_active_project` to switch.
+4. Open a non-trivial task with `smart_context` for orientation. For a single known symbol or file, go straight to `search_symbols` / `get_symbol_source` — don't front-load `smart_context` before every read.
+5. Before editing a file, **call** `get_editing_context` on it first.
+6. Before changing any function signature, **call** `verify_change` to catch broken callers and interface implementors (cross-repo).
+7. For any refactor, **call** `get_edit_plan` then `batch_edit` to apply atomically.
+8. Verify with the project's real build/test. Reserve `check_guards` for guard-relevant changes and `get_test_targets` to find the tests covering a substantive change — not mechanically after every edit.
+
+<!-- gortex:communities:end -->
