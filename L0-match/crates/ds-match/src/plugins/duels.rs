@@ -45,13 +45,8 @@ impl MatchState {
         let slide_reach = duel.slide_reach_cm();
         let (_, opponents) = self.squads(ctx);
         let keeper = Some(self.spatial.goalkeeper(self.possession == Possession::Away));
-        let Some(challenger) = opponents.players.iter().map(|p| p.id).find(|id| {
-            self.spatial.act(*id) == Some(ds_orchestrator::OffBallAct::Challenge)
-                && self.challenges.get(id).is_none_or(|t| tick >= *t)
-                && self.spatial.agent(*id).is_some_and(|a| {
-                    distance_squared(a.position, ball) <= slide_reach * slide_reach
-                })
-        }) else {
+        let ids: Vec<PlayerId> = opponents.players.iter().map(|p| p.id).collect();
+        let Some(challenger) = self.nearest_challenger(&ids, ball, slide_reach, tick) else {
             return;
         };
         let in_reach = self
@@ -131,6 +126,34 @@ impl MatchState {
             // slide that missed leaves him on the ground longer.
             self.challenges.insert(challenger, tick + down);
         }
+    }
+
+    /// Of the men who chose to challenge and can reach the ball with a
+    /// slide, the nearest goes in first (ADR-052: who gets there first).
+    /// Before, the first in the squad's order did, however far he was — the
+    /// same reading `block_shot` fixed for the man in a shot's way (T6).
+    fn nearest_challenger(
+        &self,
+        opponents: &[PlayerId],
+        ball: (i32, i32),
+        slide_reach: i64,
+        tick: u64,
+    ) -> Option<PlayerId> {
+        opponents
+            .iter()
+            .copied()
+            .filter(|id| {
+                self.spatial.act(*id) == Some(ds_orchestrator::OffBallAct::Challenge)
+                    && self.challenges.get(id).is_none_or(|t| tick >= *t)
+                    && self.spatial.agent(*id).is_some_and(|a| {
+                        distance_squared(a.position, ball) <= slide_reach * slide_reach
+                    })
+            })
+            .min_by_key(|id| {
+                self.spatial.agent(*id).map_or((i64::MAX, 0), |a| {
+                    (distance_squared(a.position, ball), id.slot())
+                })
+            })
     }
 
     /// The man who only jockeys makes no tackle, but his near pressure still
@@ -392,6 +415,57 @@ mod tests {
         let (_, past_behind, _) = stakes((5800, 3400));
         assert!(past_front > keep, "front: past {past_front} keep {keep}");
         assert!(past_behind < keep, "behind: past {past_behind} keep {keep}");
+    }
+
+    /// ADR-052 twin, the same reading the block's T6 fixed in `block_shot`:
+    /// two men of the same side chose to challenge. The one earlier in the
+    /// lineup is 150 cm out (inside a slide's 168 cm, outside a standing
+    /// 120 cm), the later one 30 cm from the ball. Only who is nearest
+    /// changes. The man on the ball goes in; before, the first slot did,
+    /// however far he was.
+    #[test]
+    fn the_man_nearest_the_ball_challenges_not_the_first_in_the_lineup() {
+        use crate::context::MatchContext;
+        use ds_orchestrator::OffBallAct;
+        use ds_stats::EventChain;
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let carrier = m.home.players[7].id;
+        let far = m.away.players[1].id;
+        let near = m.away.players[6].id;
+        let mut hidden = ds_orchestrator::GroundTruth::for_match(42, &m);
+        let mut chain = EventChain::new();
+        let mut ctx = MatchContext {
+            match_: &m,
+            hidden: &mut hidden,
+            chain: &mut chain,
+            config: crate::context::MatchConfig::default(),
+        };
+        let mut s = crate::state::MatchState::new(&m);
+        let (bx, by) = (6_000, 3_400);
+        assert!(s.spatial.set_position(carrier, (bx, by)));
+        assert!(s.spatial.set_position(far, (bx - 150, by)));
+        assert!(s.spatial.set_position(near, (bx - 30, by)));
+        s.spatial.set_ball_in_flight((bx, by, 0), (0, 0, 0));
+        s.spatial.set_carrier(Some(carrier));
+        for id in [far, near] {
+            s.spatial.set_act(id, OffBallAct::Challenge);
+        }
+        s.challenge_carrier(&mut ctx, 10_000);
+        // The chosen man leaves `Challenge` (he presses, or holds if the
+        // carrier beats him); the one left out keeps the act he chose.
+        assert_ne!(
+            s.spatial.act(near),
+            Some(OffBallAct::Challenge),
+            "the defender on the ball went in: far {:?}, near {:?}",
+            s.spatial.act(far),
+            s.spatial.act(near)
+        );
+        assert_eq!(
+            s.spatial.act(far),
+            Some(OffBallAct::Challenge),
+            "a man 150 cm out does not take the duel from one on the ball"
+        );
     }
 
     #[test]

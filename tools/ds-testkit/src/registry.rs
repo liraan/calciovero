@@ -89,10 +89,10 @@ impl RunReport {
         &self.outcomes
     }
 
-    /// `true` if every scenario passed.
+    /// `true` if at least one scenario ran and every scenario passed.
     #[must_use]
     pub fn is_ok(&self) -> bool {
-        self.outcomes.iter().all(|o| o.result.is_ok())
+        !self.outcomes.is_empty() && self.outcomes.iter().all(|o| o.result.is_ok())
     }
 
     /// Total number of checks across all scenarios.
@@ -128,6 +128,13 @@ mod panic_tests {
         fn run(&self, _: &mut TestContext) -> ScenarioResult {
             panic!("on purpose");
         }
+    }
+
+    /// The runner's `CheckReport` refuses an empty run, but this aggregate
+    /// verdict is public too: `all` over no outcomes would call it green.
+    #[test]
+    fn an_empty_run_is_not_green() {
+        assert!(!TestRegistry::new().run_all(42).is_ok());
     }
 
     /// A panicking scenario is reported as an error, and the run goes on.

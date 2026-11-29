@@ -334,6 +334,9 @@ impl Pack {
                 format!("{} club, le serie ne vogliono {total}", clubs.len()),
             ));
         }
+        // The total is not enough: the calendar takes the first series from
+        // the club list, the career sizes the season from `nation.json`.
+        let mut per_series = vec![0_u32; nation.series.len()];
         let mut names: Vec<&str> = Vec::new();
         let mut last_series = 0;
         for (i, c) in clubs.iter().enumerate() {
@@ -360,6 +363,7 @@ impl Pack {
                 ));
             }
             last_series = c.series;
+            per_series[c.series as usize] += 1;
             if let Some(n) = &c.name {
                 if names.contains(&n.as_str()) {
                     return Err(err(
@@ -370,6 +374,16 @@ impl Pack {
                     ));
                 }
                 names.push(n);
+            }
+        }
+        for (i, (have, want)) in per_series.iter().zip(&nation.series).enumerate() {
+            if *have != want.clubs {
+                return Err(err(
+                    "clubs.json",
+                    None,
+                    "series",
+                    format!("{have} club nella serie {i}, ne vogliono {}", want.clubs),
+                ));
             }
         }
         let squad_roles: Vec<String> =
@@ -796,6 +810,31 @@ mod tests {
         assert!(e.to_string().contains("nation.json"));
         let twice = r#"[{ "club": 0, "number": 1 }, { "club": 0, "number": 1 }]"#;
         assert_eq!(v1_with("players.json", twice).unwrap_err().entry, Some(1));
+    }
+
+    /// The counts in `nation.json` are the clubs the series actually has,
+    /// not just a total: the calendar takes its first series from the club
+    /// list, while the career sizes the season from `nation.json`. A pack
+    /// that only adds up could give an odd first series (no fixtures) or
+    /// let the human coach a club that is not in it.
+    #[test]
+    fn a_series_with_the_wrong_number_of_clubs_is_refused() {
+        let nation = r#"{ "format_version": 1, "nation": "Italia", "series": [
+            { "name": "Serie A", "clubs": 18, "bench": 15 },
+            { "name": "Serie B", "clubs": 2 }
+        ] }"#;
+        let e = Pack::from_files(|name| {
+            if name == "nation.json" {
+                Some(nation.to_string())
+            } else {
+                super::Pack::v1_file(name)
+            }
+        })
+        .expect_err("20 clubs declared as 18 + 2, all still in series 0");
+        assert_eq!(
+            (e.file.as_str(), e.field.as_str()),
+            ("clubs.json", "series")
+        );
     }
 
     /// The export writes a pack that loads back to the same world.

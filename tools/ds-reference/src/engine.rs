@@ -50,6 +50,7 @@ pub fn count(events: &[MatchEvent]) -> MatchCounts {
     // dribbles whose actor also won a ground duel on the same tick.
     let won_duels: HashSet<(Option<ActorId>, u64)> = events
         .iter()
+        .filter(|e| e.half != Half::Shootout)
         .filter(|e| e.event_type == EventType::Duel && !flag(e, "aerial"))
         .filter(|e| {
             !flag(e, "loose")
@@ -70,6 +71,11 @@ pub fn count(events: &[MatchEvent]) -> MatchCounts {
     // on target).
     let mut on_its_way = false;
     for e in events {
+        // Law 10: the shoot-out decides the winner after the whistle. Its
+        // kicks are not shots, saves or goals of the match (T14).
+        if e.half == Half::Shootout {
+            continue;
+        }
         if e.event_type == EventType::Block && e.fields.get("pass").is_none() && on_its_way {
             c.add(Metric::ShotsOnTarget, -1.0);
             on_its_way = false;
@@ -298,5 +304,43 @@ mod tests {
         let expected = (on - blocked_on) as f64;
         assert!(count(ev).get(Metric::ShotsOnTarget) <= expected + 1e-9);
         assert!(count(ev).get(Metric::ShotsOnTarget) >= 0.0);
+    }
+
+    /// The shoot-out decides the winner after the whistle: its kicks are
+    /// not the match's shots and saves (Law 10, T14). Twin: the same seed's
+    /// shot and save told again with only their phase changed.
+    #[test]
+    fn a_shootout_kick_is_not_a_match_statistic() {
+        let ev = &*SEED42;
+        let mut shot = ev
+            .iter()
+            .find(|e| e.event_type == EventType::Shot && flag(e, "on_target"))
+            .expect("seed 42 has an on-target shot")
+            .clone();
+        let mut save = ev
+            .iter()
+            .find(|e| e.event_type == EventType::Save)
+            .expect("seed 42 has a save")
+            .clone();
+        save.fields = serde_json::json!({});
+        let baseline = count(ev);
+        let mut in_match = ev.clone();
+        in_match.extend([shot.clone(), save.clone()]);
+        assert!(count(&in_match).get(Metric::Shots) > baseline.get(Metric::Shots));
+        assert!(count(&in_match).get(Metric::Saves) > baseline.get(Metric::Saves));
+        shot.half = Half::Shootout;
+        save.half = Half::Shootout;
+        let mut with_kicks = ev.clone();
+        with_kicks.extend([shot, save]);
+        let counted = count(&with_kicks);
+        for m in Metric::ALL {
+            assert!(
+                (baseline.get(m) - counted.get(m)).abs() < 1e-12,
+                "{}: {} vs {}",
+                m.key(),
+                baseline.get(m),
+                counted.get(m)
+            );
+        }
     }
 }

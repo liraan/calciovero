@@ -415,13 +415,12 @@ impl GroundTruth {
                 defender.technical.tackling,
             )
         };
-        let contest_foul =
-            ctx.duel_type == DuelType::Ground && (attacker_wins || loose) && fouls(false);
-        // Every ground contact is a press by the defender: he chose how to
-        // go in. Winning the ball does not make the way he went in clean;
-        // the same band at the sourced press threshold grades that choice.
-        let press_foul =
-            ctx.duel_type == DuelType::Ground && !attacker_wins && !loose && fouls(true);
+        // A jockey makes no contact (ADR-042 §2): only the sourced near
+        // pressure band grades him, whichever way the imagined answer goes.
+        let jockey = ctx.tackle == ds_calculator::duel::TackleKind::Jockey;
+        let ground = ctx.duel_type == DuelType::Ground;
+        let contest_foul = ground && !jockey && (attacker_wins || loose) && fouls(false);
+        let press_foul = ground && (jockey || (!attacker_wins && !loose)) && fouls(true);
         let foul = contest_foul || press_foul;
         let outcome = DuelOutcome {
             winner,
@@ -1730,6 +1729,37 @@ mod tests {
             ..ctx_duel()
         };
         assert_eq!(gt.resolve_duel(&ahead).winner, ahead.defender);
+    }
+
+    /// Twin (ADR-042 §2, ADR-102/OI-114): the same defender, the same
+    /// approach, the same carrier; only how he goes in changes. He stays in
+    /// front (jockey) or actually goes in standing. A jockey makes no
+    /// contact, so the contest band cannot grade him: his near pressure is
+    /// read with the sourced press band. Before, both went unpunished: the
+    /// jockey who let the carrier keep the ball was weighed at the contest
+    /// threshold, which he never reaches.
+    #[test]
+    fn a_jockey_is_judged_by_the_pressure_band_not_the_contest_band() {
+        let mut gt = GroundTruth::new(42, MatchId::new(1, 0));
+        let jockey = DuelContext {
+            attacker: PlayerId::new(0, 0),
+            defender: PlayerId::new(127, 0),
+            tackle: ds_calculator::duel::TackleKind::Jockey,
+            approach_cm_per_tick: gt.duel_balance().speed_ref_cm_per_tick,
+            ..ctx_duel()
+        };
+        let standing = DuelContext {
+            tackle: ds_calculator::duel::TackleKind::Standing,
+            ..jockey
+        };
+        assert!(
+            gt.resolve_duel(&jockey).foul_committed.is_some(),
+            "the near pressure keeps the carrier but fouls"
+        );
+        assert!(
+            gt.resolve_duel(&standing).foul_committed.is_none(),
+            "the same band at the contest threshold does not foul"
+        );
     }
 
     #[test]
