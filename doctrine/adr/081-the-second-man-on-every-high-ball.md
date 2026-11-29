@@ -6,7 +6,7 @@
 - **Depends on:** ADR-077, ADR-049, ADR-051
 - **Supersedes:** nothing; it would amend ADR-077 §Decision
 
-## Contesto
+## Context
 
 ADR-077 gave the second man (rank 1) a contest on a high ball, but its
 implementation in SIM 160 restricted the reading to the **defending** side and
@@ -63,21 +63,21 @@ The maintainer chose **C** on 2026-11-19. Applied in SIM 164.
 
 ---
 
-## DD-19 — Chiusura (2026-11-20)
+## DD-19 — Closure (2026-11-20)
 
-- **Scelta:** C. Ogni palla alta, entrambi i lati; il secondo va solo se può
-  arrivarci, con la corsa e la lettura già esistenti. Nessun numero nuovo.
-- **Attuazione:** `thought.rs` legge il drop point da entrambi i lati e il
-  `Target` aereo porta il rank vero (portiere 0); `offball.rs` decide con la
-  race sul passo del giocatore. SIM 164, golden rigenerati.
-- **Prova:** gemello `the_second_reaches_the_near_ball_and_holds_for_the_far_one`
-  (vicino 300 cm → `GoToBall`; lontano 8000 cm → `Hold`); test del piede
-  `swapped_wide_men_strike_with_the_feet_they_have` preservato.
-- **Esito:** nella tabella `L0-CALIBRATION.md`, aggiornata con la misura
-  SIM 164 sulle stesse 60 partite 42..101.
-- **Interazione (SIM 165):** da solo, SIM 164 abbassava la garanzia di
-  pressione ADR-070 sotto la soglia (46 cm di scarto medio contro i 50
-  richiesti da `more_pressing_closes_the_carrier_down`). L'attuazione
-  dell'emendamento ADR-071 in SIM 165 l'ha ripristinata senza indebolire
-  l'asserzione né accorciare i venti semi del test: le due cause sono
-  accoppiate nel golden 165.
+- **Choice:** C. Every high ball, both sides; the second man goes only if he can
+  reach it, with the run and the reading already in place. No new numbers.
+- **Implementation:** `thought.rs` reads the drop point from both sides and the
+  aerial `Target` carries the true rank (goalkeeper 0); `offball.rs` decides with the
+  race on the player's pace. SIM 164, goldens regenerated.
+- **Test:** twin `the_second_reaches_the_near_ball_and_holds_for_the_far_one`
+  (near 300 cm -> `GoToBall`; far 8000 cm -> `Hold`); foot test
+  `swapped_wide_men_strike_with_the_feet_they_have` preserved.
+- **Outcome:** in the `L0-CALIBRATION.md` table, updated with the
+  SIM 164 measure on the same 60 matches 42..101.
+- **Interaction (SIM 165):** on its own, SIM 164 pushed ADR-070's pressing guarantee
+  below the threshold (46 cm of average gap against the 50
+  required by `more_pressing_closes_the_carrier_down`). The implementation
+  of the ADR-071 amendment in SIM 165 restored it without weakening
+  the assertion or shortening the twenty seeds of the test: the two causes are
+  coupled in the golden 165.

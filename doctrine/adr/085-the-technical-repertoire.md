@@ -1,428 +1,368 @@
 # ADR-085 — One repertoire, every gesture distinguished (OI-129)
 
-- **Status:** Accepted — DD-25, maintainer directives of 2026-11-20: «fai un adr unico per TUTTI i gesti distinguendoli chiaramente», «devi aiutarmi a metterli tutti», «usa il filtro luna», «gli esempi che ti faccio ti danno una direzione, sta a te poi espandere l'orizzonte per essere il più completo possibile»
+- **Status:** Accepted — DD-25, maintainer directives of 2026-11-20: "make a single ADR for ALL the gestures, distinguishing them clearly", "you must help me put them all in", "use the LUNA filter", "the examples I give you give you a direction, it is up to you to expand the horizon to be as complete as possible". *[translated]*
 - **Date:** 2026-11-20
 - **Decision:** how the **whole** technical repertoire enters the engine: not as new event types with their own rules, but as choices of the same player
 - **Builds on:** ADR-051 (every act has its roots), ADR-084 (the possession is the movement), `L0-match/design/ACTIONS.md` (the catalogue, first census)
 
-## Il filtro LUNA
+## The LUNA filter
 
-Il maintainer dà esempi — passaggio filtrante, tacco, testata filtrante da palla
-alta, controllo aereo che scarta l'uomo, doppio passo — e poi corregge due
-volte: «i gesti tecnici non sono solo 5» e «gli esempi che ti faccio ti danno
-una direzione, sta a te poi espandere l'orizzonte per essere il più completo
-possibile». Gli esempi indicano la strada; il catalogo va esteso fino a coprire
-tutto ciò che un calciatore può fare, col pallone e senza, ed è aperto: nuove
-combinazioni di dito, contatto, spazio e intento sono gesti nuovi, non nuovi
-burattini. «Tutto sempre dipendente alle proprie capacità cognitive
-psicologiche fisiche e tecniche.»
+The maintainer gives examples — threaded pass, backheel, threaded header from a high
+ball, aerial control that beats the man, stepover — and then corrects twice:
+"technical gestures are not only 5" and "the examples I give you give you a direction, it is up to you to expand the horizon to be as complete as possible". *[translated]*
+The examples point the way; the catalogue must be extended to cover
+everything a footballer can do, with the ball and without, and it is open: new
+combinations of finger, contact, space and intent are new gestures, not new
+puppets. "Everything always dependent on one's own cognitive, psychological, physical and technical abilities." *[translated]*
 
-**Il dito** è ciò che cambia da un gesto all'altro: il piede, il tallone, la
-testa, il ginocchio, il petto, le mani del portiere, il corpo che finta,
-l'altezza del pallone, il momento del contatto, la direzione.
+**The finger** is what changes from one gesture to another: the foot, the heel, the
+head, the knee, the chest, the goalkeeper's hands, the body feinting, the height of the ball,
+the moment of contact, the direction.
 
-**La luna** è ciò che non cambia mai: lo stesso giocatore, dal primo all'ultimo
-minuto, con la sua identità e le sue capacità cognitive, psicologiche, fisiche
-e tecniche, che legge la posizione in campo, gli avversari e i compagni (o no) e
-sceglie. Cambia la stanchezza e cambia il fatto di avere palla: non cambia chi
-è. Non esiste un "uomo del tacco" o un "uomo della rovesciata": esiste un
-calciatore che in quella scena sceglie quel gesto perché le sue qualità e la
-lettura glielo rendono il migliore.
+**LUNA** is what never changes: the same player, from the first to the last
+minute, with his identity and his cognitive, psychological, physical
+and technical abilities, who reads his position on the pitch, the opponents and his team-mates
+(or not) and chooses. Fatigue changes and having the ball changes: who he
+is does not change. There is no "backheel man" or "overhead man": there is a
+footballer who in that scene chooses that gesture because his qualities and his
+reading make it the best one.
 
-Ogni riga del catalogo therefore ha due colonne gemelle: **dito** (ciò che
-cambia) e **luna** (l'identità che resta). Un gesto è ammesso solo se si riesce
-a riempire entrambe. Se per farlo funzionare occorre cambiare la luna — una
-regola nuova, un ruolo nuovo, un evento che comanda l'atto — non è un gesto: è
-un burattino e si rigetta. Aggiungere `EventType::Backheel` con una soglia, o
-`EventType::Stepover` che scatta a una distanza, farebbe arrivare il gesto al
-giocatore invece di essere qualcosa che lui fa. Ogni gesto è una **scelta** con
-quantità lette dalle radici già dichiarate in
+Each row of the catalogue therefore has two twin columns: **finger** (what
+changes) and **LUNA** (the identity that stays). A gesture is admitted only if both can be
+filled in. If making it work requires changing LUNA — a new rule, a new role,
+an event that commands the act — it is not a gesture: it
+is a puppet and is rejected. Adding `EventType::Backheel` with a threshold, or
+`EventType::Stepover` triggered at a distance, would bring the gesture to the
+player instead of being something he does. Every gesture is a **choice** with quantities read from the roots already declared in
 [`CHARACTERISTICS-AND-ABILITIES.md`](../../L0-match/design/CHARACTERISTICS-AND-ABILITIES.md):
-nessun numero nuovo, nessun dado, nessun bonus, nessun copione.
+no new numbers, no die, no bonus, no script.
 
-## Partita vera
+## Real match
 
-Lo stesso calciatore, con la stessa identità, fa cose diverse perché vede cose
-diverse. Il passaggio filtrante è il passer che vede lo spazio dietro l'ultimo
-difensore e il compagno che lo attacca, e mette la palla dove i due si
-incontrano. Il tacco è il calciatore che ha un uomo davanti e un compagno
-dietro e sceglie di giocare il pallone col tallone. La testata filtrante è lo
-stesso gesto con la testa su un pallone alto. Il controllo aereo e il doppio
-passo sono modi di battere l'uomo: il primo porta il pallone giù mentre lo si
-supera, il secondo manda il corpo da una parte e il pallone dall'altra. La
-rovesciata, la volée, il pallonetto sul portiere, la spazzata di testa, il
-tackle in scivolata sono tutti modi diversi di rispondere alla stessa scena.
-In ogni caso la luna è la stessa: il giocatore che legge e sceglie con le sue
-qualità.
+The same footballer, with the same identity, does different things because he sees
+different things. The threaded pass is the passer who sees the space behind the last
+defender and the team-mate attacking it, and puts the ball where the two
+meet. The backheel is the footballer who has a man in front and a team-mate
+behind and chooses to play the ball with his heel. The threaded header is the
+same gesture with the head on a high ball. Aerial control and the stepover
+are ways of beating the man: the first brings the ball down while going past him,
+the second sends the body one way and the ball the other. The overhead kick, the volley, the chip over the goalkeeper, the headed clearance, the
+sliding tackle are all different ways of answering the same scene.
+In every case LUNA is the same: the player who reads and chooses with his
+qualities.
 
-## Come si distingue un gesto dall'altro
+## How one gesture is distinguished from another
 
-Un gesto non si distingue per il nome dell'evento, ma per cinque domande sul
-**dito**, sempre con la stessa **luna**:
+A gesture is not distinguished by the event's name, but by five questions about the
+**finger**, always with the same **LUNA**:
 
-1. **Chi sceglie:** chi ha la palla, chi la riceve, chi la contende in aria, chi
-   difende, chi batte una ripresa. (La luna è quel giocatore, non un ruolo
-   nuovo.)
-2. **Il dito:** piede (destro/sinistro, interno/esterno, punta, suola), tallone,
-   testa (fronte, nuca), ginocchio, petto, coscia, mani del portiere, o solo il
-   corpo (finta, spalla, passo).
-3. **Il contatto:** palla ferma, in movimento (di prima), in aria, in discesa,
-   dopo un rimbalzo, fra due tocchi, sul terreno, al volo, a mezza volée.
-4. **La direzione e lo spazio:** avanti, indietro, di lato, nello spazio davanti
-   a un compagno, dietro la linea, lontano dalla propria porta, tra le mani,
-   sopra l'avversario, attorno al muro.
-5. **L'intento:** tenere, passare, filtrare, crossare, tirare, spazzare,
-   battere l'uomo, fermare, liberare, smarcarsi.
+1. **Who chooses:** whoever has the ball, whoever receives it, whoever contests it in the air, whoever
+   defends, whoever takes a restart. (LUNA is that player, not a new
+   role.)
+2. **The finger:** foot (right/left, inside/outside, toe, sole), heel,
+   head (forehead, back of the head), knee, chest, thigh, goalkeeper's hands, or just the
+   body (feint, shoulder, step).
+3. **The contact:** stationary ball, moving (first time), in the air, falling,
+   after a bounce, between two touches, on the ground, on the volley, on the half-volley.
+4. **The direction and the space:** forward, backward, to the side, into the space in front
+   of a team-mate, behind the line, away from one's own goal, between the hands,
+   over the opponent, around the wall.
+5. **The intent:** to hold, pass, thread, cross, shoot, clear,
+   beat the man, stop, release, move off the mark.
 
-Il repertorio è aperto perché nuove combinazioni di queste risposte sono gesti
-nuovi. Ogni gesto però entra con la stessa regola: una riga, le radici, il
-gemello, la visibilità.
+The repertoire is open because new combinations of these answers are new gestures. Every gesture, however, enters by the same rule: a row, the roots, the
+twin, visibility.
 
-## Scegliere, ricombinare, inventare (il confine L0/L2)
+## Choosing, recombining, inventing (the L0/L2 boundary)
 
-Il maintainer chiede se un giocatore con tecnica altissima potrebbe «inventarne
-di nuovi». Sì, ma vanno distinti tre livelli, e solo due sono di L0:
+The maintainer asks whether a player with very high technique could "invent
+new ones". Yes, but three levels must be distinguished, and only two are L0:
 
-1. **Scegliere un gesto raro.** Il calciatore con tecnica e creatività alte vede
-   il tacco, la testata filtrante, il doppio passo dove gli altri vedono solo il
-   passaggio corto. Non inventa nulla: sceglie un gesto che il repertorio già
-   contiene. Il motore lo fa già — `creativity` modula il filtro di visibilità
-   delle opzioni rare in `choice.rs` (ADR-052, piano 10b) — e qui si estende a
-   tutto il catalogo. **Non è esagerazione**: è il livello che stiamo attuando.
-2. **Ricombinare il dito.** Un gesto nuovo come combinazione delle cinque
-   domande — per esempio il tacco di prima su un pallone in movimento, o la
-   finta col corpo seguita dal controllo aereo — non richiede una capacità
-   nuova: usa le stesse radici in una scena diversa. Il catalogo è aperto proprio
-   per questo. **Non è esagerazione**: è una riga nuova in una famiglia, con lo
-   stesso gemello e nessun numero nuovo.
-3. **Inventare un gesto motorio mai visto.** Un movimento che nessuno ha fatto,
-   che richiede una capacità nuova o una crescita del latente. Qui la luna
-   cambia: non è più lo stesso atleta con le sue qualità, è un atleta che ha
-   imparato qualcosa. In L0 i latenti sono stabili (caso degenere) e la crescita
-   appartiene a L2 (ADR-060, la carriera che si costruisce). **A L0 è
-   esagerazione**, e se lo si attuasse con una regola sarebbe un burattino
-   travestito: il gesto arriverebbe al giocatore invece di nascere dalle sue
-   qualità. Si lascia a L2, con un riferimento esplicito in ADR-060.
+1. **Choosing a rare gesture.** The footballer with high technique and creativity sees
+   the backheel, the threaded header, the stepover where others see only the
+   short pass. He invents nothing: he chooses a gesture the repertoire already
+   contains. The engine already does this — `creativity` modulates the visibility filter
+   of rare options in `choice.rs` (ADR-052, plan 10b) — and here it is extended to
+   the whole catalogue. **This is not exaggeration**: it is the level we are implementing.
+2. **Recombining the finger.** A new gesture as a combination of the five
+   questions — for example the first-time backheel on a moving ball, or the
+   body feint followed by aerial control — does not require a
+   new ability: it uses the same roots in a different scene. The catalogue is open precisely
+   for this. **This is not exaggeration**: it is one new row in a family, with the
+   same twin and no new numbers.
+3. **Inventing a motor gesture never seen.** A movement nobody has made,
+   that requires a new ability or growth of the latent. Here LUNA
+   changes: it is no longer the same athlete with his qualities, it is an athlete who has
+   learned something. In L0 the latents are stable (degenerate case) and growth
+   belongs to L2 (ADR-060, the career that builds). **At L0 this is exaggeration**, and if it were implemented with a rule it would be a disguised
+   puppet: the gesture would arrive at the player instead of being born from his
+   qualities. It is left to L2, with an explicit reference in ADR-060.
 
-Con LUNA: nei livelli 1 e 2 cambia il **dito**, la **luna** è sempre lo stesso
-giocatore che sceglie con le sue capacità. Nel livello 3 cambierebbe la luna
-stessa: per questo non è L0.
+With LUNA: at levels 1 and 2 the **finger** changes, LUNA is always the same
+player choosing with his abilities. At level 3 LUNA itself would change: that is why it is not L0.
 
-Il maintainer aggiunge il complemento: «giocatori con minore tecnica riescono a
-fare solo alcuni trick». Il catalogo qui sopra è della **popolazione**: nessun
-calciatore lo possiede intero. Chi ha tecnica altissima attinge a quasi tutte le
-righe; chi ne ha meno ne vede e ne esegue solo alcune. Non è una lista di gesti
-assegnata per categoria — sarebbe un copione — ma il filtro delle radici che già
-esiste: `creativity` decide quali opzioni rare si vedono, `first_touch`,
-`dribbling`, `heading`, `foot` e le altre radici decidono se l'esecuzione è
-abbastanza buona da sceglierla. Cambia il **sottoinsieme disponibile**, non
-l'identità: la luna resta lo stesso giocatore, con le sue qualità. Il gemello di
-ogni gesto deve allora mostrare che due giocatori identici salvo che in una
-radice scelgono o eseguono un sottoinsieme diverso.
+The maintainer adds the complement: "players with less technique manage to do only some tricks". *[translated]*
+The catalogue above is that of the **population**: no footballer possesses it whole. Whoever has very high technique draws on almost all the
+rows; whoever has less sees and performs only some of them. This is not a list of gestures
+assigned by category — that would be a script — but the filter of roots that already
+exists: `creativity` decides which rare options are seen, `first_touch`,
+`dribbling`, `heading`, `foot` and the other roots decide whether the execution is
+good enough to be chosen. What changes is the **available subset**, not
+the identity: LUNA remains the same player, with his qualities. The twin of
+every gesture must therefore show that two players identical except for one
+root choose or perform a different subset.
 
-## Le caratteristiche nascoste sono il giocatore: la specializzazione si acquista in L2 e si esprime in L0
+## Hidden characteristics are the player: specialisation is acquired in L2 and expressed in L0
 
-Il maintainer aggiunge: «le caratteristiche nascoste che formano le abilità
-visibili sono il giocatore singolo, poi come nella vita reale ognuno sceglie in
-cosa *specializzarsi* in base alle proprie abilità per massimizzare il proprio
-impatto in partita (almeno questo lavoro dovrebbe essere coadiuvato con i
-preparatori e allenatore)», e corregge: «in una certa misura dovrebbe anche
-essere L0».
+The maintainer adds: "the hidden characteristics that form the visible abilities are the individual player, then as in real life everyone chooses what to specialise in based on their own abilities to maximise their impact on the match (at least this work should be supported by the fitness coaches and the coach)", and corrects: "to some extent it should also be L0". *[translated]*
 
-Quattro fatti, già nella dottrina, vanno tenuti distinti:
+Four facts, already in the doctrine, must be kept distinct:
 
-1. **Le caratteristiche nascoste sono il giocatore.** Sono il Piano A
-   (ADR-003), derivate in modo chiave dalla identità e dal seme del mondo
-   (ADR-029): non sono un ruolo, né una tabella di categorie. Le abilità visibili
-   sono il modo in cui quelle caratteristiche si esprimono nella scena letta.
-2. **La specializzazione è una scelta nel tempo, non durante la partita.**
-   ADR-060 mette in L2 lo sviluppo dei giocatori — allenamento che cresce le
-   caratteristiche, piani individuali, età e declino — e i preparatori come
-   attori (assistente, preparatore atletico, analisti, medici); mette in L1
-   l'allenatore del giorno della partita con undici, panchina, fasi e istruzioni
-   (ADR-059). L'allenatore coadiuva dicendo cosa privilegiare, il preparatore
-   lavora sul corpo: nessuno dei due scrive un gesto nuovo dentro il giocatore
-   durante la partita.
-3. **L'espressione della specializzazione è L0.** In partita i latenti sono
-   stabili, ma il profilo che il giocatore si è costruito deve cambiare ciò che
-   vede e sceglie nella stessa scena: quali gesti entrano nel suo campo delle
-   opzioni, quale gesto preferisce, come massimizza l'impatto con le qualità che
-   ha. Questo c'è già in parte: `creativity` modula la visibilità di `Through` e
-   `Loft` in `choice.rs`, e le radici comandano le quantità. Dove due giocatori
-   con radici diverse scelgono esattamente lo stesso gesto nella stessa scena,
-   quella è una mancanza di L0, da correggere una causa alla volta con il
-   gemello — non una nuova radice `specialization`, non una tabella di gesti per
-   categoria.
-4. **Ciò che non è L0** è crescere il latente, cambiare specialità a metà
-   partita o assegnare un'etichetta di specialista: cambierebbe la luna e
-   sarebbero i preparatori a scrivere il gesto dentro il giocatore.
+1. **Hidden characteristics are the player.** They are Plane A
+   (ADR-003), keyed-derived from identity and the world's seed
+   (ADR-029): they are neither a role nor a table of categories. Visible abilities
+   are how those characteristics express themselves in the scene read.
+2. **Specialisation is a choice over time, not during the match.**
+   ADR-060 puts player development in L2 — training that grows
+   characteristics, individual plans, age and decline — and the coaches as
+   actors (assistant, fitness coach, analysts, doctors); it puts in L1
+   the match-day coach with eleven, bench, phases and instructions
+   (ADR-059). The coach assists by saying what to prioritise, the fitness coach
+   works on the body: neither writes a new gesture inside the player
+   during the match.
+3. **The expression of specialisation is L0.** In a match the latents are
+   stable, but the profile the player has built must change what he
+   sees and chooses in the same scene: which gestures enter his field of
+   options, which gesture he prefers, how he maximises impact with the qualities he
+   has. This already exists in part: `creativity` modulates the visibility of `Through` and
+   `Loft` in `choice.rs`, and the roots command the quantities. Where two players
+   with different roots choose exactly the same gesture in the same scene,
+   that is an L0 shortcoming, to be corrected one cause at a time with the
+   twin — not a new `specialization` root, not a gesture table per category.
+4. **What is not L0** is growing the latent, changing speciality in the middle of
+   a match or assigning a specialist label: it would change LUNA and
+   it would be the coaches writing the gesture inside the player.
 
-Con LUNA: le caratteristiche nascoste **sono la luna**; il gesto è il dito. La
-specializzazione cambia quali diti sono disponibili nel corso della carriera
-(L2) e quali il giocatore sceglie in una data scena (L0): in entrambi i casi
-resta lo stesso giocatore. Il gemello di ogni gesto confronta giocatori diversi
-per una radice, non per un'etichetta di specialità. Solo la crescita e le
-istruzioni richiedono una decisione separata con specifica L2 (sviluppo
-individuale) e interfaccia L1 (istruzioni); l'espressione in partita è invece
-compito di questo ADR e dei suoi `SIM_VERSION`.
+With LUNA: hidden characteristics **are LUNA**; the gesture is the finger. Specialisation changes which fingers are available over the course of the career
+(L2) and which the player chooses in a given scene (L0): in both cases
+it remains the same player. The twin of every gesture compares players different
+by one root, not by a speciality label. Only growth and
+instructions require a separate decision with an L2 specification (individual
+development) and an L1 interface (instructions); expression in the match is instead
+the task of this ADR and of its `SIM_VERSION`s.
 
-## Il catalogo, famiglia per famiglia
+## The catalogue, family by family
 
-**Stato:** ✓ esiste e le quantità leggono le radici; ◐ esiste ma qualche quantità
-è una regola; — manca; 👁 esiste ma chi guarda non lo vede; **da censire** = il
-gesto è noto nel calcio ma non è ancora stato verificato nel codice: la prima
-azione è dire dove sta, non inventarlo. Le radici sono quelle dichiarate;
-nessuna nuova.
+**Status:** ✓ exists and the quantities read the roots; ◐ exists but some quantity
+is a rule; — missing; 👁 exists but whoever is watching does not see it; **to be surveyed** = the
+gesture is known in football but has not yet been verified in the code: the first
+action is to say where it is, not to invent it. The roots are those declared;
+no new ones.
 
-### 1. Il corpo (tutti)
+### 1. The body (everyone)
 
-La luna è il giocatore che si muove: cambia il modo del movimento, non chi si
-muove.
+LUNA is the player moving: what changes is the manner of the movement, not who
+moves.
 
-| Gesto | Dito (cambia) | Luna (resta) | Radici | Stato |
+| Gesture | Finger (changes) | LUNA (stays) | Roots | Status |
 |---|---|---|---|---|
-| Camminare, correre, sprintare | Le gambe, il ritmo | Il giocatore che si muove | max speed, explosive force, weight; fatigue | ✓ |
-| Accelerare, ripartire | La spinta iniziale | Il giocatore che si muove | explosive force, acceleration | ✓ |
-| Frenare, fermarsi | Il corpo che arresta | Il giocatore che si muove | body control | ✓ |
-| Girarsi, cambiare direzione, pivot | Il corpo che cambia asse | Il giocatore che si muove | joint mobility, body control, weight | ✓ |
-| Saltare, atterrare | Le gambe che spingono e assorbono | Il giocatore che si muove | explosive force, height, joint mobility | ◐ |
-| Tuffarsi, cadere, rialzarsi | Il corpo che si getta | Il giocatore che si muove | body control, courage | da censire (salto del portiere ✓) |
-| Reggere i 90 minuti | Tutto, che si consuma | Il giocatore che si muove | endurance | ✓ |
+| Walking, running, sprinting | The legs, the rhythm | The player moving | max speed, explosive force, weight; fatigue | ✓ |
+| Accelerating, setting off again | The initial push | The player moving | explosive force, acceleration | ✓ |
+| Braking, stopping | The body arresting itself | The player moving | body control | ✓ |
+| Turning, changing direction, pivot | The body changing axis | The player moving | joint mobility, body control, weight | ✓ |
+| Jumping, landing | The legs pushing and absorbing | The player moving | explosive force, height, joint mobility | ◐ |
+| Diving, falling, getting up | The body throwing itself | The player moving | body control, courage | to be surveyed (goalkeeper's jump ✓) |
+| Lasting the 90 minutes | Everything, wearing out | The player moving | endurance | ✓ |
 
-### 2. Gli occhi e la mente
+### 2. The eyes and the mind
 
-La luna è il giocatore che legge: cambia ciò che nota e il tempo che prende,
-non la sua identità.
+LUNA is the player reading: what changes is what he notices and the time he takes,
+not his identity.
 
-| Gesto | Dito (cambia) | Luna (resta) | Radici | Stato |
+| Gesture | Finger (changes) | LUNA (stays) | Roots | Status |
 |---|---|---|---|---|
-| Guardarsi intorno, scandagliare | Gli occhi, il cono | Il giocatore che legge | vision, game reading | ✓ |
-| Leggere il gioco, anticipare | Ciò che si nota | Il giocatore che legge | game reading | ✓ |
-| Decidere | Il tempo che si prende | Il giocatore che legge | decision making, concentration, crowding, fatigue | ✓ |
-| Gestire il rischio | Quanto si è disposti a perdere | Il giocatore che legge | risk_management | ✓ |
-| Concentrarsi, distrarsi | Quanto si mantiene l'attenzione | Il giocatore che legge | concentration | ◐ |
-| Comunicare (gridare, gestire) | La voce, le mani | Il giocatore che legge | — | da censire |
+| Looking around, scanning | The eyes, the cone | The player reading | vision, game reading | ✓ |
+| Reading the game, anticipating | What is noticed | The player reading | game reading | ✓ |
+| Deciding | The time he takes | The player reading | decision making, concentration, crowding, fatigue | ✓ |
+| Managing risk | How much he is willing to lose | The player reading | risk_management | ✓ |
+| Concentrating, being distracted | How much attention is kept | The player reading | concentration | ◐ |
+| Communicating (shouting, gesturing) | The voice, the hands | The player reading | — | to be surveyed |
 
-### 3. Ricezione e primo controllo
+### 3. Reception and first control
 
-La luna è chi riceve: cambia la parte del corpo e il modo in cui il pallone
-viene domato, non il giocatore.
+LUNA is whoever receives: what changes is the part of the body and the way the ball
+is tamed, not the player.
 
-| Gesto | Dito (cambia) | Luna (resta) | Radici | Stato |
+| Gesture | Finger (changes) | LUNA (stays) | Roots | Status |
 |---|---|---|---|---|
-| Controllo col piede (interno, esterno, suola) | Il piede che ammortizza | Chi riceve | first touch, foot, body control | ✓ (il piede come dito manca) |
-| Controllo di petto | Il petto | Chi riceve | first touch, body control | da censire |
-| Controllo di coscia o ginocchio | La coscia, il ginocchio | Chi riceve | first touch, body control | da censire |
-| Controllo di testa | La fronte, la nuca | Chi riceve | first touch, heading, body control | da censire |
-| Controllo di prima (di prima intenzione) | Il contatto senza fermare | Chi riceve | first touch, game reading | ◐ (tiro di prima provato e tolto) |
-| Controllo in corsa, smorzando | Il passo che si allunga | Chi riceve | first touch, dribbling, acceleration | ◐ (OI-123) |
-| Controllo in aria, portare giù | Il pallone alto che scende sotto controllo | Chi riceve | first touch, body control, heading | — |
-| Ricezione girandosi | Il corpo che ruota | Chi riceve | first touch, body control, joint mobility | da censire |
-| Ricezione a terra, schiacciando | Il piede che blocca | Chi riceve | first touch | da censire |
-| Spazzolata via, deviazione | Il piede che lascia passare | Chi riceve | first touch, passing | da censire |
+| Foot control (inside, outside, sole) | The foot cushioning | Whoever receives | first touch, foot, body control | ✓ (the foot as finger missing) |
+| Chest control | The chest | Whoever receives | first touch, body control | to be surveyed |
+| Thigh or knee control | The thigh, the knee | Whoever receives | first touch, body control | to be surveyed |
+| Head control | The forehead, the back of the head | Whoever receives | first touch, heading, body control | to be surveyed |
+| First-time control (first intention) | The contact without stopping | Whoever receives | first touch, game reading | ◐ (first-time shot tried and removed) |
+| Control while running, damping | The lengthening step | Whoever receives | first touch, dribbling, acceleration | ◐ (OI-123) |
+| Aerial control, bringing down | The high ball coming down under control | Whoever receives | first touch, body control, heading | — |
+| Receiving turning | The body rotating | Whoever receives | first touch, body control, joint mobility | to be surveyed |
+| Receiving on the ground, trapping | The foot blocking | Whoever receives | first touch | to be surveyed |
+| Flicking away, deflection | The foot letting it pass | Whoever receives | first touch, passing | to be surveyed |
 
-Non è un gesto nuovo ma la logica di un atto già censito: il **controllo sotto
-pressione** — l'avversario che aspetta e la palla fra due tocchi — è corretto in
-[ADR-086](086-control-under-pressure.md) (SIM 170), con la stessa lettura
-deterministica del contrasto. Nessuna riga nuova, nessun evento nuovo.
+This is not a new gesture but the logic of an already surveyed act: **control under
+pressure** — the opponent waiting and the ball between two touches — is correct in
+[ADR-086](086-control-under-pressure.md) (SIM 170), with the same deterministic reading of the challenge. No new row, no new event.
 
-### 4. Passaggio e costruzione
+### 4. Passing and build-up
 
-La luna è il portatore: cambia il piede, l'altezza, la direzione, non chi
-gioca.
+LUNA is the carrier: what changes is the foot, the height, the direction, not who
+plays.
 
-| Gesto | Dito (cambia) | Luna (resta) | Radici | Stato |
+| Gesture | Finger (changes) | LUNA (stays) | Roots | Status |
 |---|---|---|---|---|
-| Passaggio corto | Il piede, la direzione | Il portatore | passing, foot, vision, game reading, risk | ✓ |
-| Passaggio lungo, cambio di gioco | Il piede, l'altezza | Il portatore | passing, foot, explosive force, game reading | ✓ |
-| **Passaggio filtrante nello spazio** | Il piede, lo spazio davanti al compagno | Il portatore | game reading, vision, passing, decision making, risk | ✓ dal SIM 168: scelto dal SIM 79, ora narrato e disegnato |
-| **Colpo di tacco** | Il tallone, palla indietro/di lato | Il portatore | passing, first touch, body control, game reading | — |
-| Passaggio di esterno, curva | La parte esterna del piede | Il portatore | passing, foot, body control | da censire |
-| Passaggio schiacciato, rasoterra | Il piede che tiene il pallone a terra | Il portatore | passing, foot | da censire |
-| Pallonetto, chip | Il piede che solleva | Il portatore | passing, foot, explosive force | ✓ (come lob) |
-| Passaggio a muro, uno-due | Il piede, il compagno che restituisce | Il portatore | passing, game reading, decision making | da censire |
-| Passaggio a terzo uomo | Il piede, la terza corsa | Il portatore | passing, game reading, vision | da censire |
-| Cross basso, alto, cut-back | Il piede, l'area | Il portatore | passing, foot | ✓ |
-| **Testata filtrante da palla alta** | La testa, palla nello spazio per un compagno | Chi contende il pallone alto | heading, first touch, game reading, vision | — |
-| Passaggio di petto, di spalla | Il petto, la spalla | Il portatore | first touch, passing, body control | da censire |
-|Distribuzione del portiere (mani, piedi, rotolata) | Le mani o i piedi | Il portiere | passing, foot, vision, game reading | ✓ (mani e piedi; la rotolata da censire) |
+| Short pass | The foot, the direction | The carrier | passing, foot, vision, game reading, risk | ✓ |
+| Long pass, switch of play | The foot, the height | The carrier | passing, foot, explosive force, game reading | ✓ |
+| **Threaded pass into space** | The foot, the space in front of the team-mate | The carrier | game reading, vision, passing, decision making, risk | ✓ from SIM 168: chosen since SIM 79, now narrated and drawn |
+| **Backheel** | The heel, ball backwards/to the side | The carrier | passing, first touch, body control, game reading | — |
+| Outside-of-the-foot pass, curl | The outside of the foot | The carrier | passing, foot, body control | to be surveyed |
+| Trapped pass, along the ground | The foot keeping the ball down | The carrier | passing, foot | to be surveyed |
+| Chip, dink | The foot lifting | The carrier | passing, foot, explosive force | ✓ (as lob) |
+| Wall pass, one-two | The foot, the team-mate returning it | The carrier | passing, game reading, decision making | to be surveyed |
+| Third-man pass | The foot, the third run | The carrier | passing, game reading, vision | to be surveyed |
+| Low cross, high cross, cut-back | The foot, the box | The carrier | passing, foot | ✓ |
+| **Threaded header from a high ball** | The head, ball into space for a team-mate | Whoever contests the high ball | heading, first touch, game reading, vision | — |
+| Chest pass, shoulder pass | The chest, the shoulder | The carrier | first touch, passing, body control | to be surveyed |
+|Goalkeeper's distribution (hands, feet, roll-out) | The hands or the feet | The goalkeeper | passing, foot, vision, game reading | ✓ (hands and feet; the roll-out to be surveyed) |
 
-### 5. Dribbling e battere l'uomo
+### 5. Dribbling and beating the man
 
-La luna è il portatore: cambia il gesto con cui supera l'avversario, non chi
-è.
+LUNA is the carrier: what changes is the gesture with which he beats the opponent, not who
+he is.
 
-| Gesto | Dito (cambia) | Luna (resta) | Radici | Stato |
+| Gesture | Finger (changes) | LUNA (stays) | Roots | Status |
 |---|---|---|---|---|
-| Conduzione a testa alta | I piedi, il pallone avanti | Il portatore | dribbling, run, vision | ✓ |
-| Take-on, scarto in corsa | Il corpo che passa l'uomo | Il portatore | dribbling, explosive force, body control | ✓ come esito di duello |
-| **Doppio passo (finta, scissor)** | Il corpo va da una parte, la palla dall'altra | Il portatore | dribbling, body control, explosive force | — |
-| Finta di spalla, di passo | La spalla, il passo che inganna | Il portatore | body control, dribbling, game reading | da censire |
-| Roulette, girata su sé stesso | Il corpo che ruota sul pallone | Il portatore | dribbling, body control, joint mobility | da censire |
-| Cruyff turn, drag-back | Il pallone che torna indietro | Il portatore | dribbling, first touch, body control | da censire |
-| Nutmeg, pallone tra le gambe | Il pallone che passa tra le gambe | Il portatore | dribbling, first touch, vision | da censire |
-| **Controllo aereo + scarto** | Il pallone alto portato giù e superato | Chi contende il pallone alto | first touch, body control, dribbling, heading | — |
-| Cambiamento di ritmo | Il passo che si accelera dopo la finta | Il portatore | dribbling, explosive force | da censire |
-| Proteggere il pallone | Il corpo fra palla e avversario | Il portatore | maximal force, body control, first touch | ✓ |
-| Girarsi con il pallone | Il corpo che ruota e il pallone resta | Il portatore | dribbling, body control, joint mobility | da censire |
+| Dribbling with head up | The feet, the ball ahead | The carrier | dribbling, run, vision | ✓ |
+| Take-on, beating a man in a run | The body going past the man | The carrier | dribbling, explosive force, body control | ✓ as a duel outcome |
+| **Stepover (feint, scissor)** | The body goes one way, the ball the other | The carrier | dribbling, body control, explosive force | — |
+| Shoulder feint, step feint | The shoulder, the deceiving step | The carrier | body control, dribbling, game reading | to be surveyed |
+| Roulette, turning on himself | The body rotating over the ball | The carrier | dribbling, body control, joint mobility | to be surveyed |
+| Cruyff turn, drag-back | The ball coming back | The carrier | dribbling, first touch, body control | to be surveyed |
+| Nutmeg, ball through the legs | The ball passing between the legs | The carrier | dribbling, first touch, vision | to be surveyed |
+| **Aerial control + beat** | The high ball brought down and passed | Whoever contests the high ball | first touch, body control, dribbling, heading | — |
+| Change of pace | The step accelerating after the feint | The carrier | dribbling, explosive force | to be surveyed |
+| Shielding the ball | The body between ball and opponent | The carrier | maximal force, body control, first touch | ✓ |
+| Turning with the ball | The body rotating and the ball staying | The carrier | dribbling, body control, joint mobility | to be surveyed |
 
-### 6. Tiro e finalizzazione
+### 6. Shooting and finishing
 
-La luna è il tiratore: cambia il piede, il contatto, l'altezza, non chi tira.
+LUNA is the shooter: what changes is the foot, the contact, the height, not who shoots.
 
-| Gesto | Dito (cambia) | Luna (resta) | Radici | Stato |
+| Gesture | Finger (changes) | LUNA (stays) | Roots | Status |
 |---|---|---|---|---|
-| Tiro di piede, piazzato o potente | Il piede, la forza | Il tiratore | finishing, foot, explosive force, composure | ✓ |
-| **Tiro di prima** | Il contatto senza controllo | Il tiratore | first touch, finishing, game reading | ◐ (provato e tolto, OI-100) |
-| Tiro con il piede debole | L'altro piede | Il tiratore | finishing, foot | ✓ |
-| Volée | Il piede che incontra il pallone in aria | Il tiratore | finishing, first touch, body control | da censire |
-| Mezza volée | Il piede che incontra il pallone dopo il rimbalzo | Il tiratore | finishing, first touch, body control | da censire |
-| Testata in porta | La fronte | Il tiratore | heading, → jump, game reading | ✓ |
-| Testata tuffata | La fronte, il corpo in volo | Il tiratore | heading, → jump, body control, courage | da censire |
-| Rovesciata, overhead | Il piede sopra la testa | Il tiratore | finishing, body control, explosive force, courage | da censire |
-| Pallonetto sul portiere | Il piede che solleva oltre l'uomo | Il tiratore | finishing, passing, game reading | ✓ (come lob) |
-| Tiro curvo attorno al muro | La parte esterna del piede | Il tiratore | finishing, foot, body control | da censire |
-| Seguito di respinta | Il piede sulla seconda palla | Il tiratore | finishing, reactivity, game reading | da censire |
-| Rigore | Il piede dal punto | Il battitore | finishing, set pieces, composure | ✓ |
-| Punizione diretta, indiretta | Il piede, il muro | Il battitore | finishing, set pieces, foot | ✓ |
+| Foot shot, placed or powerful | The foot, the force | The shooter | finishing, foot, explosive force, composure | ✓ |
+| **First-time shot** | The contact without control | The shooter | first touch, finishing, game reading | ◐ (tried and removed, OI-100) |
+| Weak-foot shot | The other foot | The shooter | finishing, foot | ✓ |
+| Volley | The foot meeting the ball in the air | The shooter | finishing, first touch, body control | to be surveyed |
+| Half-volley | The foot meeting the ball after the bounce | The shooter | finishing, first touch, body control | to be surveyed |
+| Header at goal | The forehead | The shooter | heading, → jump, game reading | ✓ |
+| Diving header | The forehead, the body in flight | The shooter | heading, → jump, body control, courage | to be surveyed |
+| Overhead kick | The foot above the head | The shooter | finishing, body control, explosive force, courage | to be surveyed |
+| Chip over the goalkeeper | The foot lifting over the man | The shooter | finishing, passing, game reading | ✓ (as lob) |
+| Curved shot around the wall | The outside of the foot | The shooter | finishing, foot, body control | to be surveyed |
+| Follow-up on a rebound | The foot on the second ball | The shooter | finishing, reactivity, game reading | to be surveyed |
+| Penalty | The foot from the spot | The taker | finishing, set pieces, composure | ✓ |
+| Direct, indirect free kick | The foot, the wall | The taker | finishing, set pieces, foot | ✓ |
 
-### 7. Difendere, liberare, fermare
+### 7. Defending, clearing, stopping
 
-La luna è il difensore o il portiere: cambia il modo di fermare, non chi è.
+LUNA is the defender or the goalkeeper: what changes is the way of stopping, not who he is.
 
-| Gesto | Dito (cambia) | Luna (resta) | Radici | Stato |
+| Gesture | Finger (changes) | LUNA (stays) | Roots | Status |
 |---|---|---|---|---|
-| Spazzata di piede, di testa | Il piede o la testa, via dalla porta | Il difensore | passing, explosive force, heading | ✓ |
-| Salvataggio sulla linea | Il corpo sulla linea | Il difensore | reactivity, body control, courage | da censire |
-| Intercetto | Il corpo sulla linea del passaggio | Il difensore | game reading, reactivity, sprint | ✓ |
-| Blocco di tiro o passaggio | Il corpo che si para davanti | Il difensore | reactivity, first touch, courage | ✓ |
-| Contrasto in piedi, jockey | Il piede che aspetta | Il difensore | tackling, body control, discipline | ✓ |
-| Contrasto in scivolata | Il corpo che scivola | Il difensore | tackling, explosive force, body control | ✓ |
-| Presa, respinta, spill del portiere | Le mani che trattengono o lasciano | Il portiere | handling, body control | ✓ tranne lo spill |
-| Tuffo, parata | Le mani e il corpo in volo | Il portiere | reactivity, explosive force, height | ✓ |
-| Pugno | Il pugno che allontana | Il portiere | handling, explosive force | da censire |
-| Posizione, preparazione | Il corpo, l'angolo, i piedi a terra | Il portiere | game reading, concentration, reactivity | ◐ / — |
-| Uscita, uscita su cross | Le gambe, le mani in area | Il portiere | decision making, courage, → jump | ◐ |
+| Foot or head clearance | The foot or the head, away from goal | The defender | passing, explosive force, heading | ✓ |
+| Goal-line save | The body on the line | The defender | reactivity, body control, courage | to be surveyed |
+| Interception | The body on the passing line | The defender | game reading, reactivity, sprint | ✓ |
+| Block of a shot or pass | The body placed in front | The defender | reactivity, first touch, courage | ✓ |
+| Standing challenge, jockey | The foot waiting | The defender | tackling, body control, discipline | ✓ |
+| Sliding tackle | The body sliding | The defender | tackling, explosive force, body control | ✓ |
+| Goalkeeper's catch, parry, spill | The hands holding or letting go | The goalkeeper | handling, body control | ✓ except the spill |
+| Dive, save | The hands and the body in flight | The goalkeeper | reactivity, explosive force, height | ✓ |
+| Punch | The fist sending it away | The goalkeeper | handling, explosive force | to be surveyed |
+| Positioning, preparation | The body, the angle, the feet on the ground | The goalkeeper | game reading, concentration, reactivity | ◐ / — |
+| Coming off his line, coming out for a cross | The legs, the hands in the box | The goalkeeper | decision making, courage, → jump | ◐ |
 
-### 8. Gioco aereo
+### 8. Aerial play
 
-La luna è chi contende: cambia il punto e il modo dell'impatto, non il
-giocatore.
+LUNA is whoever contests: what changes is the point and the manner of the impact, not the
+player.
 
-| Gesto | Dito (cambia) | Luna (resta) | Radici | Stato |
+| Gesture | Finger (changes) | LUNA (stays) | Roots | Status |
 |---|---|---|---|---|
-| Duello aereo, salto in timing | La testa e il salto | Chi contende | heading, → jump, maximal force, height | ◐ (timing mancante) |
-| Testata di contesa, in attacco e in difesa | La fronte | Chi contende | heading, → jump, game reading | ✓ |
-| Flick di testa, deviazione alta | La nuca, la fronte che devia | Chi contende | heading, first touch, game reading | da censire |
-| Contesa su rimessa, angolo, punizione | Il corpo nell'area | Chi contende | heading, → jump, game reading | da censire |
+| Aerial duel, timed jump | The head and the jump | Whoever contests | heading, → jump, maximal force, height | ◐ (timing missing) |
+| Contested header, attacking and defending | The forehead | Whoever contests | heading, → jump, game reading | ✓ |
+| Header flick, high deflection | The back of the head, the forehead deflecting | Whoever contests | heading, first touch, game reading | to be surveyed |
+| Contest on a throw-in, corner, free kick | The body in the box | Whoever contests | heading, → jump, game reading | to be surveyed |
 
-### 9. Senza palla (la lettura che muove)
+### 9. Without the ball (the read that moves)
 
-La luna è il giocatore senza palla: cambia dove va e perché, non chi è.
+LUNA is the player without the ball: what changes is where he goes and why, not who he is.
 
-| Gesto | Dito (cambia) | Luna (resta) | Radici | Stato |
+| Gesture | Finger (changes) | LUNA (stays) | Roots | Status |
 |---|---|---|---|---|
-| Tenere il posto | Il corpo che resta | Il giocatore senza palla | game reading, discipline | ✓ |
-| Pressare | Il corpo che va addosso | Il giocatore senza palla | game reading, aggressiveness, work rate | ◐ |
-| Coprire, rientrare, stringere | Il corpo che torna e si accorcia | Il giocatore senza palla | game reading, work rate, run | ✓ |
-| Marcare, seguire l'uomo | Il corpo tra uomo e porta | Il giocatore senza palla | game reading, concentration, discipline | ◐ |
-| Offrirsi per il passaggio | Il corpo che si smarca | Il giocatore senza palla | game reading, decision making | ✓ |
-| Attaccare la profondità, smarcarsi | Le gambe oltre l'ultimo difensore | Il giocatore senza palla | game reading, sprint | ✓ |
-| Rientrare sul piede forte, check back | Il corpo che torna verso il pallone | Il giocatore senza palla | game reading, decision making | da censire |
-| Triangolare, terzo uomo in corsa | La corsa che apre la linea | Il giocatore senza palla | game reading, vision, sprint | da censire |
-| Fuorigioco, tenere la linea | Il corpo sulla linea | Il giocatore senza palla | game reading, discipline | ✓ |
+| Holding his place | The body staying | The player without the ball | game reading, discipline | ✓ |
+| Pressing | The body going at him | The player without the ball | game reading, aggressiveness, work rate | ◐ |
+| Covering, tracking back, squeezing | The body returning and shortening | The player without the ball | game reading, work rate, run | ✓ |
+| Marking, following the man | The body between man and goal | The player without the ball | game reading, concentration, discipline | ◐ |
+| Offering for the pass | The body moving off the mark | The player without the ball | game reading, decision making | ✓ |
+| Attacking the depth, moving off the mark | The legs beyond the last defender | The player without the ball | game reading, sprint | ✓ |
+| Checking back to the strong foot | The body coming back towards the ball | The player without the ball | game reading, decision making | to be surveyed |
+| Combining, third man running | The run opening the line | The player without the ball | game reading, vision, sprint | to be surveyed |
+| Offside, holding the line | The body on the line | The player without the ball | game reading, discipline | ✓ |
 
-### 10. Le riprese
+### 10. Restarts
 
-La luna è il battitore: cambia il piede e il punto, non il giocatore.
+LUNA is the taker: what changes is the foot and the spot, not the player.
 
-| Gesto | Dito (cambia) | Luna (resta) | Radici | Stato |
+| Gesture | Finger (changes) | LUNA (stays) | Roots | Status |
 |---|---|---|---|---|
-| Calcio d'inizio, rimessa, rinvio, angolo | Il piede, chi batte | Il battitore | role, passing, set pieces | ✓ |
-| Rimessa lunga, corta | Il piede, la distanza | Il battitore | passing, set pieces | da censire |
-| Angolo interno, esterno | Il piede, la curva | Il battitore | passing, foot, set pieces | da censire |
-| Punizione, rigore | Il piede, tiro o passaggio | Il battitore | finishing, set pieces, foot | ✓ |
-| Schemi di calcio piazzato | La corsa combinata | Il battitore e i compagni | game reading, passing, vision | da censire (L1) |
+| Kick-off, throw-in, goal kick, corner | The foot, who takes it | The taker | role, passing, set pieces | ✓ |
+| Long throw, short throw | The foot, the distance | The taker | passing, set pieces | to be surveyed |
+| Inswinging, outswinging corner | The foot, the curl | The taker | passing, foot, set pieces | to be surveyed |
+| Free kick, penalty | The foot, shot or pass | The taker | finishing, set pieces, foot | ✓ |
+| Set-piece routines | The combined run | The taker and team-mates | game reading, passing, vision | to be surveyed (L1) |
 
-## Decisione
+## Decision
 
-1. **Un solo repertorio, un solo ADR.** Tutti i gesti, non solo cinque: le
-   famiglie qui sopra sono il catalogo vivo, e l'elenco è aperto. Ogni gesto
-   nuovo entra con una riga in una famiglia, non con un ADR nuovo.
-2. **La prova LUNA per ogni gesto.** Un gesto si accetta solo se si riesce a
-   scrivere la riga dicendo insieme il dito che cambia e la luna che resta. Se
-   per farlo funzionare occorre cambiare la luna — regola nuova, ruolo nuovo,
-   evento che comanda l'atto — il gesto è rigettato come burattino.
-3. **Censire prima, inventare dopo.** Per ogni riga `da censire`, 👁 o ◐ la
-   prima azione è dire dov'è nel codice e perché non si vede o non è completa;
-   solo dopo si scrive il gesto. Nessuna quantità nuova senza una radice che
-   la chieda.
-4. **Nessun evento speciale con una regola propria.** Dove il gesto cambia solo
-   il modo del contatto, entra come **qualificatore** dell'atto che già esiste
-   (come `cross` e `through` oggi). Solo quando cambia la traiettoria o la
-   catena di decisioni serve una scelta nuova (`ChoiceKind`), presa nel punto
-   in cui il giocatore sceglie già, non in un evento a parte.
-5. **Ogni gesto nasce dalla scena letta.** La finestra di scelta è ciò che il
-   giocatore percepisce in quella posizione: uomo davanti, spazio dietro,
-   pallone alto, compagno in corsa. La zona del campo è un fattore della scena,
-   non una tabella di comportamenti (ADR-084, punto 5).
-6. **Tutte le quantità vengono dalle radici già dichiarate.** Nessun numero di
-   grado 3, nessun peso nuovo a mano, nessun dado: la frequenza di un gesto
-   cambia cambiando le qualità del giocatore, non una soglia di codice.
-7. **Ogni gesto ha il suo gemello.** Due giocatori identici tranne che per una
-   radice devono sceglierlo o eseguirlo diversamente; se cambia solo l'atto
-   senza cambiare lettura o abilità, il gesto è rigettato come burattino.
-8. **Ogni gesto deve essere visibile** in ciò che l'osservatore vede: evento
-   qualificato e movimento corrispondente nel tick record, così la 2.5D lo
-   mostra senza essere aggiornata (legge il tick record prodotto dal motore).
-9. **Una causa alla volta:** un `SIM_VERSION` +1, golden, test del repertorio,
-   gemelli, `fmt`, `clippy`, `cargo test --workspace`, gate `closing`, misura
-   42..101 e giudizio visivo del maintainer. I semi non si riducono e le
-   asserzioni non si indeboliscono. Nessun merge in `main` senza autorizzazione.
-10. **Il confine L0/L2:** si attuano la scelta del gesto raro e la ricombinazione
-    del dito; l'invenzione di un gesto motorio mai visto resta a L2 (ADR-060),
-    perché richiederebbe crescita dei latenti e cambierebbe la luna.
-11. **Il repertorio è individuale.** Il catalogo della popolazione non è
-   posseduto da tutti: il filtro delle radici (`creativity` per la visione delle
-   opzioni rare, le radici tecniche per l'esecuzione) determina il sottoinsieme
-   di gesti che ciascuno vede e sa fare. Nessuna tabella di gesti per categoria.
-12. **Le caratteristiche nascoste sono la luna; la specializzazione si acquista
-    in L2 e si esprime in L0.** Il giocatore è le sue caratteristiche (Piano A,
-    derivazione chiave). Preparatori e allenatore coadiuvano nello sviluppo
-    (ADR-060) e nelle istruzioni (ADR-059); in partita il profilo risultante deve
-    cambiare opzioni e scelte nella scena, con le radici già dichiarate e il
-    gemello come prova. Nessuna nuova radice `specialization`.
+1. **One repertoire, one ADR.** All gestures, not only five: the families above are the living catalogue, and the list is open. Every new gesture enters as a row in a family, not as a new ADR.
+2. **The LUNA test for every gesture.** A gesture is accepted only if its row can be written stating together the finger that changes and the LUNA that stays. If making it work requires changing LUNA — a new rule, a new role, an event that commands the act — the gesture is rejected as a puppet.
+3. **Survey first, invent later.** For every row marked `to be surveyed`, 👁 or ◐ the first action is to say where it is in the code and why it is not visible or not complete; only afterwards is the gesture written. No new quantity without a root asking for it.
+4. **No special event with a rule of its own.** Where the gesture changes only the manner of the contact, it enters as a **qualifier** of the act that already exists (as `cross` and `through` do today). Only when it changes the trajectory or the chain of decisions is a new choice needed (`ChoiceKind`), taken at the point where the player already chooses, not in a separate event.
+5. **Every gesture is born from the scene read.** The choice window is what the player perceives in that position: a man in front, space behind, a high ball, a team-mate running. The zone of the pitch is a factor of the scene, not a table of behaviours (ADR-084, point 5).
+6. **All quantities come from the roots already declared.** No grade-3 number, no new hand-set weight, no die: a gesture's frequency changes by changing the player's qualities, not a code threshold.
+7. **Every gesture has its twin.** Two players identical except for one root must choose or perform it differently; if only the act changes without the reading or ability changing, the gesture is rejected as a puppet.
+8. **Every gesture must be visible** in what the observer sees: a qualified event and the corresponding movement in the tick record, so the 2.5D shows it without being updated (it reads the tick record produced by the engine).
+9. **One cause at a time:** a `SIM_VERSION` +1, golden, repertoire test, twins, `fmt`, `clippy`, `cargo test --workspace`, gate `closing`, measure 42..101 and the maintainer's visual judgement. The seeds are not reduced and the assertions are not weakened. No merge into `main` without authorisation.
+10. **The L0/L2 boundary:** choosing the rare gesture and recombining the finger are implemented; inventing a motor gesture never seen stays in L2 (ADR-060), because it would require growth of the latents and would change LUNA.
+11. **The repertoire is individual.** The population catalogue is not possessed by all: the filter of roots (`creativity` for seeing rare options, the technical roots for execution) determines the subset of gestures each one sees and can do. No gesture table per category.
+12. **Hidden characteristics are LUNA; specialisation is acquired in L2 and expressed in L0.** The player is his characteristics (Plane A, keyed derivation). Fitness coaches and the coach assist in development (ADR-060) and instructions (ADR-059); in a match the resulting profile must change options and choices in the scene, with the roots already declared and the twin as proof. No new `specialization` root.
 
-## Ordine di lavoro
+## Order of work
 
-Si completa una famiglia prima di passare alla successiva; dentro una famiglia,
-prima censire, poi rendere visibile, poi aggiungere. L'ordine proposto:
+A family is completed before moving to the next; within a family, survey first, then make visible, then add. The proposed order:
 
-1. **Censimento — fatto:** per ogni riga `da censire`, 👁 e ◐, dire dove sta nel
-   codice e quale radice dovrebbe comandarla, senza codice nuovo. Il risultato è
-   [`context/plans/L0-REPERTOIRE-CENSUS.md`](../../context/plans/L0-REPERTOIRE-CENSUS.md):
-   due righe importanti emerse — `set pieces` non è più una radice dichiarata e
-   `comunicare` non ha radice — vanno decise prima di scrivere quei gesti.
-2. **Col pallone — il filtrante — fatto in SIM 168:** il qualificatore
-   `through` è letto dal narratore («threads it through», importanza `Medium`,
-   quindi visibile senza «every touch») e dalla 2.5D (gesto dedicato). La
-   scelta e lo stato della partita non cambiano, i golden restano identici;
-   misura su 42..101 e giudizio visivo del maintainer da fare.
-3. **Col pallone — il tacco:** passo qualificato, uomo davanti e compagno dietro.
-4. **Col pallone — la testata filtrante:** lo stesso passaggio su pallone alto.
-5. **Col pallone — il controllo aereo:** il pallone alto che diventa scarto.
-6. **Col pallone — il doppio passo:** la finta col corpo, senza toccare il pallone.
-7. **Il resto del catalogo:** famiglia per famiglia, nell'ordine 3, 5, 6, 4, 7,
-   8, 1, 2, 9, 10, una riga alla volta con la stessa regola e lo stesso gemello.
+1. **Census — done:** for every row marked `to be surveyed`, 👁 and ◐, say where it is in the code and which root should command it, with no new code. The result is [`context/plans/L0-REPERTOIRE-CENSUS.md`](../../context/plans/L0-REPERTOIRE-CENSUS.md): two important rows emerged — `set pieces` is no longer a declared root and `communicating` has no root — to be decided before writing those gestures.
+2. **With the ball — the threaded pass — done in SIM 168:** the `through` qualifier is read by the narrator ("threads it through", importance `Medium`, so visible without "every touch") and by the 2.5D (dedicated gesture). The choice and the match state do not change, the goldens stay identical; measure on 42..101 and the maintainer's visual judgement to be done.
+3. **With the ball — the backheel:** a qualified step, man in front and team-mate behind.
+4. **With the ball — the threaded header:** the same pass on a high ball.
+5. **With the ball — aerial control:** the high ball that becomes a beat.
+6. **With the ball — the stepover:** the body feint, without touching the ball.
+7. **The rest of the catalogue:** family by family, in the order 3, 5, 6, 4, 7, 8, 1, 2, 9, 10, one row at a time with the same rule and the same twin.
 
-Ogni passo ha la sua voce in `CHANGELOG-SIM` e il suo `SIM_VERSION`; l'ADR resta
-uno solo e ogni passo ne richiama la famiglia e la riga.
+Each step has its entry in `CHANGELOG-SIM` and its `SIM_VERSION`; the ADR stays
+one and each step recalls its family and row.
 
-## Conseguenze
+## Consequences
 
-ADR-051 e `ACTIONS.md` conservano il catalogo: questo ADR dice **come** i gesti
-del catalogo entrano nel motore e lo estende a tutto il repertorio, non lo
-sostituisce. ADR-084 resta l'invariante dell'identità del giocatore; questo ADR
-ne è l'applicazione al repertorio tecnico. OI-128 (il possesso come movimento) e
-OI-129 (il repertorio) restano aperti finché il maintainer non dà il giudizio
-visivo sulle partite misurate.
+ADR-051 and `ACTIONS.md` keep the catalogue: this ADR says **how** the gestures
+of the catalogue enter the engine and extends it to the whole repertoire, it does not
+replace it. ADR-084 remains the invariant of the player's identity; this ADR
+is its application to the technical repertoire. OI-128 (possession as movement) and
+OI-129 (the repertoire) stay open until the maintainer gives the visual
+judgement on the measured matches.

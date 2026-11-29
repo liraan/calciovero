@@ -1,119 +1,85 @@
-# ADR-094 — Il passaggio filtrante è una lettura, non una geometria (DD-35)
+# ADR-094 — The through pass is a reading, not a geometry (DD-35)
 
-- **Status:** Accepted (delegated, 2026-11-21) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-21) — to be reviewed by the maintainer
 - **Date:** 2026-11-21
 - **Decision:** DD-35
-- **Estende:** ADR-047 (l'istinto è riconoscimento), ADR-052 (ogni giocatore pensa), ADR-050 (il progresso del passaggio)
-- **Depends on:** ADR-035 (nessun dado), ADR-043 (l'attore decide), ADR-048 §4 (numeri dichiarati), ADR-083 (`BallState` resta etichetta)
+- **Extends:** ADR-047 (instinct is recognition), ADR-052 (every player thinks), ADR-050 (pass progress)
+- **Depends on:** ADR-035 (no dice), ADR-043 (the actor decides), ADR-048 §4 (declared numbers), ADR-083 (`BallState` remains a label)
 
-## Contesto
+## Context
 
-Il maintainer, 2026-11-21: «si procedi e ripristina». La bozza iniziale di
-questo ADR chiedeva di rimuovere cinque vincoli insieme (il rango fisso nella
-corsa alla palla libera, l'esclusione del portatore dalla marcatura, il ritiro
-di `Press`, la griglia 3×3 del posto, il calcolo di `brings()` gettato via).
-L'autorizzazione data copre solo la **modulazione del passaggio filtrante** e il
-**ripristino dell'istinto** di `goes_for_loose_ball`: gli altri quattro vincoli
-restano sospesi, non attuati e non dichiarati risolti.
+The maintainer, 2026-11-21: "go ahead and restore". The initial draft of this ADR asked to remove five constraints at once (the fixed rank in the chase for the loose ball, the exclusion of the carrier from marking, the withdrawal of `Press`, the 3×3 grid of the place, the discarded calculation of `brings()`). The authorisation given covers only the **modulation of the through pass** and the **restoration of the instinct** of `goes_for_loose_ball`: the other four constraints remain suspended, not implemented and not declared resolved.
 
-Il difetto era nel filtrante. `through_candidates` (`ds-orchestrator/src/read.rs`)
-spostava il punto d'incontro in avanti di un passo **generico** dell'uomo
-che corre, preso da `ThoughtBalance::believed_speed_cm_per_tick`. Due coppie con
-intesa diversa, due portatori con lettura diversa e due compagni con passo
-diverso mandavano il pallone esattamente nello stesso punto: la geometria
-decideva per loro.
+The defect was in the through pass. `through_candidates` (`ds-orchestrator/src/read.rs`) moved the meeting point forward by a **generic** step of the running man, taken from `ThoughtBalance::believed_speed_cm_per_tick`. Two pairs with different understanding, two carriers with different readings and two mates with different strides sent the ball to exactly the same point: geometry was deciding for them.
 
-Filtrando con LUNA: il **dito** è la corsa che il portatore vede e la velocità
-che legge da quella corsa, entro il cono; la **luna** è lo stesso portatore che
-decide quanto fidarsi di quella lettura — con l'intesa che ha con il compagno e
-con la propria `game_reading` — e sceglie dove mandare il pallone. Cambia il
-come esegue il passaggio, non chi prende il pallone, non la fisica della palla
-(ADR-083) e non il diritto del compagno a correre.
+Filtering with LUNA: the **finger** is the run the carrier sees and the velocity he reads from that run, within the cone; **LUNA** is the same carrier deciding how much to trust that reading — with the understanding he has with his mate and with his own `game_reading` — and choosing where to send the ball. What changes is *how* he executes the pass, not who takes the ball, not the physics of the ball (ADR-083) and not the mate's right to run.
 
-## Decisione
+## Decision
 
-1. In `thought.rs`, per ogni compagno che corre e che il portatore vede,
-   `scene.run_pace` riceve il passo **visto** (`scene.motion`, cioè la norma di
-   `agent.velocity` attraverso `dmath::hypot`), ponderato fra il passo generico
-   già dichiarato e quello visto:
+1. In `thought.rs`, for every mate who is running and whom the carrier sees,
+   `scene.run_pace` receives the **seen** stride (`scene.motion`, i.e. the norm
+   of `agent.velocity` via `dmath::hypot`), weighted between the generic stride
+   already declared and the seen one:
 
    `believed = (intesa * game_reading).mul_add(seen_pace - generic_pace, generic_pace)`
 
-   `intesa` è la già esistente memoria di coppia, `game_reading` la latente del
-   portatore già letta per il filtrante. Con intesa o lettura a zero si resta al
-   passo generico di prima: nessun comportamento nuovo per una coppia che non si
-   conosce. Nessun numero nuovo, nessun dado (ADR-035), nessun latente nuovo
-   (ADR-047 §4): l'intesa e la lettura sono la forma in cui il portatore
-   riconosce la corsa del compagno.
+   `intesa` is the existing pair memory, `game_reading` the carrier's latent
+   already read for the through pass. With zero understanding or reading we
+   stay at the old generic stride: no new behaviour for a pair that does not
+   know each other. No new number, no dice (ADR-035), no new latent
+   (ADR-047 §4): understanding and reading are the form in which the carrier
+   recognises the mate's run.
 
-2. In `read.rs`, `through_candidates` usa `scene.run_pace` del singolo compagno
-   (default: il passo generico, minima 1 cm/tick) al posto del passo generico.
-   Il punto d'incontro resta calcolato dalla stessa formula, con il tempo di
-   volo della palla e il lead già limitato a 2000 cm: cambia solo di quanto il
-   portatore crede che quel compagno corra.
+2. In `read.rs`, `through_candidates` uses the individual mate's `scene.run_pace`
+   (default: the generic stride, minimum 1 cm/tick) instead of the generic
+   stride. The meeting point is still calculated by the same formula, with the
+   ball's flight time and the lead already limited to 2000 cm: only how fast
+   the carrier believes that mate runs changes.
 
-3. `offball.rs` `goes_for_loose_ball`: il rank 0 torna a essere istinto (`true`
-   a qualsiasi distanza), come prima della bozza. La corsa alla palla libera non
-   è un premio al più vicino per regola, è il riconoscimento del giocatore che
-   vede quella palla (ADR-052, ADR-084); il gate `seen.contains(id)` resta,
-   nessuna lettura onnisciente del target altrui.
+3. `offball.rs` `goes_for_loose_ball`: rank 0 returns to being instinct (`true`
+   at any distance), as before the draft. The chase for the loose ball is not
+   a reward for the nearest player by rule, it is the recognition of the player
+   who sees that ball (ADR-052, ADR-084); the gate `seen.contains(id)` remains,
+   no omniscient reading of another's target.
 
-## Verifica sulla partita vera
+## Verification on the real match
 
-Confronto A/B, stessi semi, stessi input, SIM 178 contro SIM 179:
+A/B comparison, same seeds, same inputs, SIM 178 against SIM 179:
 
 | seed 42 | SIM 178 | SIM 179 |
 | --- | --- | --- |
-| passaggi | 1255 | 1195 |
-| filtranti | 20 | 22 |
-| passaggi completati | 1130 | 1087 |
-| gol | 9 | 5 |
-| carrier oltre 90 / 200 / 500 cm | 1398 / 160 / 0 | 1460 / 225 / 0 |
-| picco del gap | 373 cm | 370 cm |
+| passes | 1255 | 1195 |
+| through balls | 20 | 22 |
+| completed passes | 1130 | 1087 |
+| goals | 9 | 5 |
+| carrier beyond 90 / 200 / 500 cm | 1398 / 160 / 0 | 1460 / 225 / 0 |
+| peak of the gap | 373 cm | 370 cm |
 
 | seed 53 | SIM 178 | SIM 179 |
 | --- | --- | --- |
-| passaggi | 1205 | 1251 |
-| filtranti | 20 | 24 |
-| passaggi completati | 1113 | 1140 |
-| gol | 3 | 18 |
-| carrier oltre 90 / 200 / 500 cm | 1456 / 152 / 0 | 1393 / 173 / 0 |
-| picco del gap | 352 cm | 377 cm |
+| passes | 1205 | 1251 |
+| through balls | 20 | 24 |
+| completed passes | 1113 | 1140 |
+| goals | 3 | 18 |
+| carrier beyond 90 / 200 / 500 cm | 1456 / 152 / 0 | 1393 / 173 / 0 |
+| peak of the gap | 352 cm | 377 cm |
 
-I filtranti aumentano su entrambi i semi A/B e, sui 12 semi 42-53, salgono in
-5 casi, restano uguali in 3 e calano in 4: il resto è divergenza caotica
-legittima di una simulazione deterministica (un passo diverso cambia gli
-antecedenti di tutto il seguito). Il salto di gol del seed 53
-e l'episodio di 1141 cm del seed 46 (34 tick oltre 500 cm, tick 38857-38891,
-inizialmente un ricevitore che corre via dal primo tocco) sono **non risolti**:
-rientrano nel caso del primo tocco già aperto in OI-123 e non in questa
-decisione. Nessuna statistica è stata usata per scegliere un numero: gli unici
-fattori sono intesa, lettura e passo già visti.
+Through balls increase on both seeds A/B and, over the 12 seeds 42-53, rise in 5 cases, stay the same in 3 and drop in 4: the rest is legitimate chaotic divergence of a deterministic simulation (a different stride changes the antecedents of everything that follows). The goal jump of seed 53 and the 1141 cm episode of seed 46 (34 ticks beyond 500 cm, ticks 38857-38891, initially a receiver running away from the first touch) are **unresolved**: they fall under the first-touch case already open in OI-123 and not under this decision. No statistic was used to choose a number: the only factors are understanding, reading and stride already seen.
 
-Guardiano gemello: `the_pace_he_believes_of_the_runner_moves_the_through_ball`
-— stessa corsa, cambia solo l'intesa/lettura del portatore e il passo del
-compagno; il punto del passaggio cambia. Verdi anche
-`a_man_sent_running_stops_at_his_place` e `no_restart_stops_the_match`, che
-bloccano le riprese: il primo modello, che usava la velocità latente del
-compagno, lanciava il pallone troppo lungo e faceva morire il pallone 1213 tick
-su seed 50 contro la soglia di 1212; leggere il passo **visto** riporta il
-guardiano verde senza toccare la soglia.
+Twin guard: `the_pace_he_believes_of_the_runner_moves_the_through_ball`
+— same run, only the carrier's understanding/reading and the mate's stride change; the pass point changes. Also green are
+`a_man_sent_running_stops_at_his_place` and `no_restart_stops_the_match`, which
+block restarts: the first model, which used the mate's latent velocity, threw
+the ball too long and made the ball die for 1213 ticks on seed 50 against the
+threshold of 1212; reading the **seen** stride brings the guard back to green
+without touching the threshold.
 
-## Scartate
+## Rejected
 
-- **Usare `hidden.top_speed_now` come passo del compagno:** è una lettura
-  onnisciente del latente altrui e fa scadere il guardiano delle riprese; il
-  portatore può fidarsi solo del passo che vede.
-- **Cancellare il passo generico:** la memoria di coppia e la lettura sono un
-  peso sulla percezione, non una sostituzione: chi non conosce il compagno resta
-  al passo dichiarato, non indovina.
-- **Attuare gli altri quattro vincoli della bozza:** non autorizzati in DD-35;
-  restano aperti come scelte separate, con la loro partita vera e il loro SIM.
+- **Using `hidden.top_speed_now` as the mate's stride:** it is an omniscient reading of another's latent and makes the restart guard fail; the carrier can only trust the stride he sees.
+- **Cancelling the generic stride:** pair memory and reading are a weight on perception, not a replacement: whoever does not know the mate stays at the declared stride, does not guess.
+- **Implementing the other four constraints of the draft:** not authorised in DD-35; they remain open as separate choices, with their own real match and their own SIM.
 
-## Conseguenze
+## Consequences
 
-`SIM_VERSION` 179, golden e semi rigenerati (coppa 48 → 64, pareggio al 90'
-44 → 49, decisivo 42 → 50, shoot-out di soli tiri 86 → 64). La festa dopo il
-gol resta fuori: non è una correzione di una lettura, è un nodo di decisione che
-non esiste e si affronta con SIM 180. Le decisioni delle Leggi del gioco restano
-in `plugins/referee.rs` (DD-31).
+`SIM_VERSION` 179, golden and seeds regenerated (cup 48 → 64, draw at 90' 44 → 49, decisive 42 → 50, shoot-out of shots only 86 → 64). The celebration after the goal remains out: it is not a correction of a reading, it is a decision node that does not exist and is addressed with SIM 180. The decisions of the Laws of the Game remain in `plugins/referee.rs` (DD-31).

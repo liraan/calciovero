@@ -1,1522 +1,1526 @@
-# L0 — la taratura fine (2026-11-15)
+# L0 — fine calibration (2026-11-15)
 
-**Cos'è.** La fase 4 del mandato del maintainer del 2026-11-15: il motore misurato contro il calcio reale, metrica per metrica, con la sua banda e, per ogni metrica fuori banda, la causa nel modello o l'OI che la cerca. Nessun numero è stato ritoccato per rientrare in una banda (RULES A5-bis).
+**What it is.** Phase 4 of the maintainer's mandate of 2026-11-15: the engine measured against real football, metric by metric, with its band and, for every out-of-band metric, the cause in the model or the OI looking for it. No number has been tweaked to fall back into a band (RULES A5-bis).
 
-## Come si misura
+## How it is measured
 
-- **Strumento:**
+- **Tool:**
   ```bash
   cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101
   ```
-  Finestra di taratura 42..101 (60 partite), squadre di prova, blocco medio e ampiezza normale. Non è un numero statistico: la banda è già la dispersione della partita vera (decisione Y), la finestra serve solo a rileggere la stessa partita più volte e a confrontare misure diverse. **Non fa parte dei controlli di chiusura** (RULES C2, 2026-11-20): si esegue quando serve una decisione sulle metriche, non a ogni intervento.
-- **Riferimento:** Serie A 2017-18, 380 partite, Wyscout (Pappalardo et al. 2019, *Scientific Data* 6, 236; CC BY 4.0), per partita ed entrambe le squadre.
-- **Motore:** `SIM_VERSION` 247 (in codice, bug della spazzata aerea); ultima misura: **16 su 20 coperte con envelope tattico DD-122** (60 semi), 12 su 20 con il solo valore Mid/Normal su 380 semi (sezione "La misura del 247"). Prima: `SIM_VERSION` 245, 14 su 20 (sezione "La misura del 245"); `SIM_VERSION` 244, 14 su 20 (sezione "La misura del 244"); `SIM_VERSION` 243 (sesto loop audit/fix), 13 su 20 (sezione "La misura del 243"); `SIM_VERSION` 242 (quinto loop audit/fix), 13 su 20 (sezione "La misura del 242"); `SIM_VERSION` 241 (quarto loop audit/fix), 13 su 20 (sezione "La misura del 241"); `SIM_VERSION` 240 (terzo loop audit/fix), 13 su 20 (sezione "La misura del 240"); `SIM_VERSION` 239 (finding senza DD), 12 su 20 (sezione "La misura del 239"); `SIM_VERSION` 238 (DD-116/117), 12 su 20 (sezione "La misura del 238"); `SIM_VERSION` 237 (DD-113/114/115), 11 su 20 (sezione "La misura del 237"); `SIM_VERSION` 236 (DD-112), 12 su 20 (sezione "La misura del 236"); `SIM_VERSION` 235 (DD-110), 12 su 20 (sezione "La misura del 235"); `SIM_VERSION` 234 (DD-108), 12 su 20 (sezione "La misura del 234"); `SIM_VERSION` 233 (DD-106), 12 su 20 (sezione "La misura del 233"); `SIM_VERSION` 232 (DD-105), 12 su 20 (sezione "La misura del 232"); `SIM_VERSION` 231 (DD-104), 12 su 20 (sezione "La misura del 231"); `SIM_VERSION` 230 (DD-103), 13 su 20 (sezione "La misura del 230"); `SIM_VERSION` 229 (DD-102), 13 su 20 (sezione "La misura del 229"); `SIM_VERSION` 228 (DD-101), 13 su 20 (sezione "La misura del 228"); 227 (DD-100), 13 su 20 (sezione "La misura del 227"); 226 (DD-99), 13 su 20 (sezione "La misura del 226"); 225 (DD-98), 13 su 20 (sezione "La misura del 225"); 224 (DD-97), 14 su 20 (sezione "La misura del 224"); 223 (DD-95), 15 su 20 (sezione "La misura del 223"). Storia: il 195 era 4 su 22, il 192 (DD-52/ADR-110) 6 su 22. Il conteggio "10 su 22" / "9 su 22" scritto prima per il 188 era sbagliato (tre righe segnate in banda fuori banda). Il SIM 189 (DD-49) è accantonato sul branch `sim-189-first-time`. Il 187 (DD-47) era 6/22 con parate 14.65. Il 185 ha spostato i `Threats` da `ds-match` all'orchestratore con aritmetica identica e nessuna misura nuova. La tabella storica sotto è l'ultima misura riga per riga del **171** (6 su 22), lasciata come confronto: le sue cause e i suoi OI valgono ancora dove non sono stati chiusi. SIM 167 (il possesso è il movimento) e SIM 168 (solo osservatori, golden identico) non cambiano il conteggio. Storia delle misure: al 168, dopo ADR-084 e ADR-085 (gol 4.80, passaggi 1237, duelli aerei 10.82, rimesse 17.87, 6 su 22); al 166, la palla libera conserva la velocità e continua a rotolare (gol 5.22, passaggi 1254, duelli aerei 10.62, rimesse 18.08, 6 su 22); al 165, l'emendamento ADR-071 sul posto senza palla letto dal giocatore (gol 5.22, duelli aerei 10.85, rimesse 18.27, 6 su 22); al 164, la scelta C di OI-102 (ADR-081): gol 5.25, duelli aerei 11.02, 6 su 22; al 163, i calci morti e il battitore scelto per ruolo (DD-21, ADR-080): gol 5.20, duelli aerei 10.82, 6 su 22; al 154, la posizione senza palla (ADR-071): 9 su 22; al 151, 11 su 22; al 147, i passi piccoli (ADR-069): gol 2.95, rimesse 25.9, 11 su 22; al 141, il colpo che costringe al cambio (ADR-066): 12 su 22. La taratura è ferma finché i comportamenti non sono giusti (decisione BK). La misura del 116, del 117 e del 118 è identica riga per riga: il 117 e il 118 cambiano solo le partite di coppa e le squadre con l'allenatore che reagisce. **SIM 170** (la pressione rimette alla prova il controllo del portatore, ADR-086) non è stato misurato separatamente: la misura 42..101 è stata fatta al 171, quando il difetto angolare di OI-100 chiedeva una decisione sulle metriche, non un rito di chiusura (RULES C2).
-- **La banda (emendata il 2026-11-29 da DD-121):** range = unione degli intervalli `[mediaᵢ − DSᵢ, mediaᵢ + DSᵢ]` dichiarati dalle fonti; con una fonte sola coincide con media reale ± una deviazione standard delle 380 partite reali. `cop` conta le fonti che contengono il valore del motore ed è **diagnostica, non un diktat**: non impone scelte né valori alle rose; se una metrica è fuori, si indaga il comportamento con partita vera e LUNA. **Il suo significato (decisione Y, maintainer, 2026-11-16):** L0 si chiude sulla credibilità della singola partita: una partita vera può finire 0-0 o 4-3, e la dispersione delle partite vere dice cosa è credibile. L1 si chiuderà sulle medie del campionato, con la banda sull'errore della media su una stagione intera, perché i totali di stagione (gol, capocannoniere) mostrano ogni scarto nelle medie. La fonte è lo stesso riferimento. È una regola sola per tutte le metriche, presa dalla dispersione del calcio vero e non dai valori del motore. Il caos del motore (circa 1.5 gol fra due esecuzioni che differiscono di un bit, SIM 101) sta dentro questa larghezza.
-- **Procedura per una metrica coperta male (maintainer, 29/11/2026).** (1) Si tratta prima da **bug reale**: si segue la catena emissione → evento → conteggio con `file:riga` e si corregge la causa radice con un guard. (2) Se la catena è corretta, si analizza il **comportamento dei giocatori in campo** con partita vera e LUNA: la valutazione e l'azione sono **sempre del giocatore in campo**, lo stesso uomo che legge la scena e sceglie come agire — non del motore, del referto o di uno strumento; non un peso o una soglia. La **tattica conta**: prima di attribuire uno scarto al giocatore si tiene fissa l'istruzione e si confronta con la stessa partita con la **tattica media** (`Intention::default()` = `BlockHeight::Mid` + `Width::Normal`, `ds-model/src/squad.rs:46-81`, già applicata a entrambe le squadre da `match_fixture` e `Choices::default()`), poi con una variante (alto/basso, stretto/largo) a parità di seme. DD-122 generalizza il confronto: il motore produce un **envelope tattico** `[min, max]` sulla griglia fissa `block ∈ {high, mid, low} × width ∈ {narrow, normal, wide}` applicata a entrambe le squadre, e lo si confronta con l'intervallo reale DD-121. Il valore Mid/Normal si misura su **380 semi (una stagione)** per eguagliare il campione reale; l'envelope resta su 60 semi per costo (9 × 380 partite sono troppe per un indicatore di varianza). Le statistiche prodotte dal motore **non sono una fonte**: sono misure del motore; le fonti reali non dichiarano blocco/ampiezza per partita, quindi la varianza tattica resta dichiarata, non inventata. Blocco, ampiezza, pressing e ruoli spostano le medie di squadra: sono tendenze, non atti imposti. La tattica dà **tendenze**, non impone l'atto: se cambia solo tendenza, la causa è di stile, non di abilità o di regola. (3) Se anche il comportamento e la tattica sono corretti, si dichiara la causa di definizione o di fonte e si lascia la riga scoperta. **Mai correggere numeri per numeri** (A5-bis): nessun valore è scelto per rientrare nel range.
-- **Non confrontabili:** cross, intercetti e i due recuperi (T14-bis). Le definizioni Wyscout e del motore differiscono (`ds-reference`, nota della tabella).
+  Calibration window 42..101 (60 matches), test teams, medium block and normal width. It is not a statistical number: the band is already the dispersion of the real match (decision Y), the window only serves to reread the same match several times and to compare different measurements. **It is not part of the closing checks** (RULES C2, 2026-11-20): it is run when a decision on metrics is needed, not at every change.
+- **Reference:** Serie A 2017-18, 380 matches, Wyscout (Pappalardo et al. 2019, *Scientific Data* 6, 236; CC BY 4.0), per match and for both teams.
+- **Engine:** `SIM_VERSION` 248 (in code, perceived reception and header-pass fix); measurement in progress at the session stop (section "The measurement of 248" will be filled from `measure248-season.log` and `measure248-envelope.log"). Before: `SIM_VERSION` 247 (headed-clearance bug), 16 of 20 covered with the DD-122 tactical envelope (60 seeds), 12 of 20 with Mid/Normal alone on 380 seeds (section "The measurement of 247"). Before: `SIM_VERSION` 245, 14 of 20 (section "The measurement of 245"); `SIM_VERSION` 244, 14 of 20 (section "The measurement of 244"); `SIM_VERSION` 243 (sixth audit/fix loop), 13 of 20 (section "The measurement of 243"); `SIM_VERSION` 242 (fifth audit/fix loop), 13 of 20 (section "The measurement of 242"); `SIM_VERSION` 241 (fourth audit/fix loop), 13 of 20 (section "The measurement of 241"); `SIM_VERSION` 240 (third audit/fix loop), 13 of 20 (section "The measurement of 240"); `SIM_VERSION` 239 (finding without DD), 12 of 20 (section "The measurement of 239"); `SIM_VERSION` 238 (DD-116/117), 12 of 20 (section "The measurement of 238"); `SIM_VERSION` 237 (DD-113/114/115), 11 of 20 (section "The measurement of 237"); `SIM_VERSION` 236 (DD-112), 12 of 20 (section "The measurement of 236"); `SIM_VERSION` 235 (DD-110), 12 of 20 (section "The measurement of 235"); `SIM_VERSION` 234 (DD-108), 12 of 20 (section "The measurement of 234"); `SIM_VERSION` 233 (DD-106), 12 of 20 (section "The measurement of 233"); `SIM_VERSION` 232 (DD-105), 12 of 20 (section "The measurement of 232"); `SIM_VERSION` 231 (DD-104), 12 of 20 (section "The measurement of 231"); `SIM_VERSION` 230 (DD-103), 13 of 20 (section "The measurement of 230"); `SIM_VERSION` 229 (DD-102), 13 of 20 (section "The measurement of 229"); `SIM_VERSION` 228 (DD-101), 13 of 20 (section "The measurement of 228"); 227 (DD-100), 13 of 20 (section "The measurement of 227"); 226 (DD-99), 13 of 20 (section "The measurement of 226"); 225 (DD-98), 13 of 20 (section "The measurement of 225"); 224 (DD-97), 14 of 20 (section "The measurement of 224"); 223 (DD-95), 15 of 20 (section "The measurement of 223"). History: 195 was 4 of 22, 192 (DD-52/ADR-110) 6 of 22. The "10 of 22" / "9 of 22" count previously written for 188 was wrong (three rows marked in band were out of band). SIM 189 (DD-49) is shelved on branch `sim-189-first-time`. 187 (DD-47) was 6/22 with saves 14.65. 185 moved `Threats` from `ds-match` to the orchestrator with identical arithmetic and no new measurement. The historical table below is the last row-by-row measurement of **171** (6 of 22), left as a comparison: its causes and OIs still hold where they have not been closed. SIM 167 (possession is movement) and SIM 168 (scouts only, identical golden) do not change the count. Measurement history: at 168, after ADR-084 and ADR-085 (goals 4.80, passes 1237, aerial duels 10.82, throw-ins 17.87, 6 of 22); at 166, the loose ball keeps its speed and keeps rolling (goals 5.22, passes 1254, aerial duels 10.62, throw-ins 18.08, 6 of 22); at 165, the ADR-071 amendment on the off-ball place read by the player (goals 5.22, aerial duels 10.85, throw-ins 18.27, 6 of 22); at 164, OI-102's choice C (ADR-081): goals 5.25, aerial duels 11.02, 6 of 22; at 163, dead balls and the taker chosen by role (DD-21, ADR-080): goals 5.20, aerial duels 10.82, 6 of 22; at 154, the off-ball position (ADR-071): 9 of 22; at 151, 11 of 22; at 147, small steps (ADR-069): goals 2.95, throw-ins 25.9, 11 of 22; at 141, the knock forcing a substitution (ADR-066): 12 of 22. Calibration is frozen until the behaviors are right (decision BK). The measurements of 116, 117 and 118 are row-by-row identical: 117 and 118 change only cup matches and teams with the reacting coach. **SIM 170** (pressure re-tests the carrier's control, ADR-086) was not measured separately: the 42..101 measurement was made at 171, when OI-100's angular defect called for a metric decision, not a closing ritual (RULES C2).
+- **The band (amended on 2026-11-29 by DD-121):** range = union of the intervals `[meanᵢ − SDᵢ, meanᵢ + SDᵢ]` declared by the sources; with a single source it coincides with the real mean ± one standard deviation of the 380 real matches. `cop` counts the sources containing the engine's value and is **diagnostic, not a diktat**: it imposes no choices or values on the squads; if a metric is out, the behavior is investigated with a real match and LUNA. **Its meaning (decision Y, maintainer, 2026-11-16):** L0 closes on the credibility of the single match: a real match can end 0-0 or 4-3, and the dispersion of real matches says what is credible. L1 will close on league averages, with the band on the error of the mean over a whole season, because season totals (goals, top scorer) show every deviation in the averages. The source is the same reference. It is a single rule for all metrics, taken from the dispersion of real football and not from the engine's values. The engine's chaos (about 1.5 goals between two runs differing by one bit, SIM 101) is inside this width.
+- **Procedure for a poorly covered metric (maintainer, 29/11/2026).** (1) It is treated first as a **real bug**: follow the emission → event → count chain with `file:line` and fix the root cause with a guard. (2) If the chain is correct, analyze the **behavior of the players on the field** with a real match and LUNA: evaluation and action are **always the on-field player's**, the same man who reads the scene and chooses how to act — not the engine's, the report's or a tool's; not a weight or a threshold. **Tactics matter**: before attributing a gap to the player, hold the instruction fixed and compare with the same match with **average tactics** (`Intention::default()` = `BlockHeight::Mid` + `Width::Normal`, `ds-model/src/squad.rs:46-81`, already applied to both teams by `match_fixture` and `Choices::default()`), then with a variant (high/low, narrow/wide) at the same seed. DD-122 generalizes the comparison: the engine produces a **tactical envelope** `[min, max]` over the fixed grid `block ∈ {high, mid, low} × width ∈ {narrow, normal, wide}` applied to both teams, and it is compared with DD-121's real interval. The Mid/Normal value is measured on **380 seeds (one season)** to match the real sample; the envelope stays at 60 seeds for cost (9 × 380 matches are too many for a variance indicator). The engine's statistics **are not a source**: they are engine measurements; real sources do not declare block/width per match, so tactical variance stays declared, not invented. Block, width, pressing and roles shift team averages: they are tendencies, not imposed acts. Tactics give **tendencies**, not imposed acts: if only the tendency changes, the cause is style, not ability or rule. (3) If behavior and tactics are also correct, declare the definition or source cause and leave the row uncovered. **Never correct numbers for numbers** (A5-bis): no value is chosen to fall inside the range.
+- **Not comparable:** crosses, interceptions and the two stoppages (T14-bis). The Wyscout and engine definitions differ (`ds-reference`, table note).
 
-## Il fascicolo delle fonti (DD-96, ADR-116)
+## The dossier of sources (DD-96, ADR-116)
 
-Il riferimento non è legato a un solo fornitore: `L0-match/reference/bundle.json`
-dichiara, metrica per metrica, le fonti reali che la descrivono. DD-121 emenda
-la formulazione originaria: **nessuna fonte è verità assoluta**; tutte
-contribuiscono solo con i propri estremi (`range` = unione, `cop` = fonti che
-contengono il motore). Una nuova fonte entra come dati (e, per un formato nuovo,
-un lettore in `ds-reference`), senza un nuovo ADR e senza toccare il motore. Il
-filtro resta partita vera + LUNA: un totale di squadra può essere un cross-check
-(`football-data.json`), non la verità su una scelta. Le fonti in zona grigia
-hanno un file separato e Credit esatto in `L0-match/reference/CREDITS.md`, così
-una richiesta di rimozione si risolve cancellando un solo file.
-`ds-reference bundle` appiattisce il fascicolo e `compare` legge `comparable`
-e `note` dal reference con fallback all'enum. Il fascicolo attuale contiene
-solo Wyscout 2017-18: numeri, bande e conteggio in banda non cambiano.
+The reference is not tied to a single provider: `L0-match/reference/bundle.json`
+declares, metric by metric, the real sources that describe it. DD-121 amends
+the original formulation: **no source is absolute truth**; all
+contribute only their extremes (`range` = union, `cop` = sources that
+contain the engine). A new source enters as data (and, for a new format,
+a reader in `ds-reference`), without a new ADR and without touching the engine. The
+filter stays real match + LUNA: a team total can be a cross-check
+(`football-data.json`), not the truth about a choice. Gray-area sources
+have a separate file and exact Credit in `L0-match/reference/CREDITS.md`, so
+a removal request is resolved by deleting a single file.
+`ds-reference bundle` flattens the dossier and `compare` reads `comparable`
+and `note` from the reference with fallback to the enum. The current dossier contains
+only Wyscout 2017-18: numbers, bands and in-band count do not change.
 
-## I due filtri e il test del burattino (maintainer, 2026-11-19)
+## The two filters and the puppet test (maintainer, 2026-11-19)
 
-- **Partita vera** = confrontare ciò che si vede nel gioco con ciò che si vedrebbe
-  in una partita reale, annotare le differenze e da lì capire cosa migliorare.
-- **LUNA** = non fermarsi al dito: espandere la prospettiva e guardare la bigger
-  picture a cui i fatti puntano (il saggio indica la luna, lo stolto guarda il dito).
-- **Obiettivo (maintainer, 2026-11-19):** non 22 burattini belli e ordinati in campo,
-  ma 22 giocatori belli e ordinati **perché loro stessi sanno cosa fare in ogni
-  situazione di campo**: ognuno con la sua storia di formazione, le sue abilità e
-  la sua cognizione calcistica evoluta. L'ordine va letto come **effetto** della
-  cognizione, non imposto dall'esterno come causa. Per questo ADR-071 (il posto
-  senza palla pesato dalla disciplina) è il primo salto negativo della bisection:
-  più ordine esterno, meno calcio.
-- **Test del burattino — criterio di accettazione di ogni causa.** Nella stessa
-  scena, cambiare solo la lettura (o l'intesa, o l'abilità) del giocatore: se
-  l'atto non cambia, il giocatore non stava decidendo, stava obbedendo a una
-  forma; se cambia, stava giocando a calcio. I twin test già presenti
+- **Real match** = comparing what is seen in the game with what would be seen
+  in a real match, noting the differences and from there understanding what to improve.
+- **LUNA** = not stopping at the finger: expanding the perspective and looking at the bigger
+  picture the facts point to (the sage points at the moon, the fool looks at the finger).
+- **Goal (maintainer, 2026-11-19):** not 22 beautiful, orderly puppets on the field,
+  but 22 beautiful, orderly players **because they themselves know what to do in every
+  field situation**: each with his training history, his abilities and
+  his evolved football cognition. Order must be read as an **effect** of
+  cognition, not imposed from outside as a cause. That is why ADR-071 (the off-ball
+  place weighted by discipline) is the first negative jump of the bisection:
+  more external order, less football.
+- **Puppet test — acceptance criterion for every cause.** In the same
+  scene, change only the player's reading (or understanding, or ability): if
+  the act does not change, the player was not deciding, he was obeying a
+  form; if it changes, he was playing football. The twin tests already present
   (`swapped_wide_men_strike_with_the_feet_they_have`,
-  `a_teammate_he_knows_yields_the_loose_ball`) sono questo criterio applicato al
-  piede e all'intesa; valgono come gate dell'obiettivo, non solo come regressione.
-- **Regola di sequenza:** ogni causa deve passare **sia** il test del burattino
-  **sia** la misura sulle stesse 60 partite. Una causa che alza le metriche ma
-  lascia l'atto invariato al cambiare della lettura è un burattino più ordinato
-  e va respinta. La soglia (22 su 22 dal 2026-11-24, `CLAUDE.md`) resta la misura; il giudizio finale è lo
-  sguardo sul campo: *si vede un giocatore che ha giocato migliaia di ore?*
+  `a_teammate_he_knows_yields_the_loose_ball`) are this criterion applied to the
+  foot and to understanding; they count as a gate of the goal, not just as regression.
+- **Sequence rule:** every cause must pass **both** the puppet test
+  **and** the measurement on the same 60 matches. A cause that raises the metrics but
+  leaves the act unchanged when the reading changes is a more orderly puppet
+  and must be rejected. The threshold (22 of 22 since 2026-11-24, `CLAUDE.md`) remains the measure; the final judgment is the
+  look on the field: *does one see a player who has played thousands of hours?*
 
-## La cipolla (maintainer, 2026-11-19)
+## The onion (maintainer, 2026-11-19)
 
-La partita è una cipolla, e il filtro LUNA è il modo di guardarla: **ciò che si
-vede è la cipolla intera** (la *partita vera*: il confronto con una partita
-reale si fa sull'insieme, non su una riga); dentro ci sono gli strati, ognuno
-un fattore che la forma. Fermarsi alla superficie è guardare il dito; seguire
-gli strati fino al nocciolo è guardare la luna.
+The match is an onion, and the LUNA filter is the way to look at it: **what is
+seen is the whole onion** (the *real match*: the comparison with a real
+match is made on the whole, not on a single row); inside there are layers, each
+a factor shaping it. Stopping at the surface is looking at the finger; following
+the layers to the core is looking at the moon.
 
-Gli strati sono quelli che il progetto ha già, dal più interno al più esterno
-(`BEHAVIOURS.md`, `STRUCTURE.md`: le dipendenze fluiscono verso l'interno — non
-è una gerarchia nuova):
+The layers are the ones the project already has, from innermost to outermost
+(`BEHAVIOURS.md`, `STRUCTURE.md`: dependencies flow inward — it is not
+a new hierarchy):
 
-| Strato della cipolla | Fattore | Dove vive già |
+| Onion layer | Factor | Where it already lives |
 |---|---|---|
-| **Nocciolo** — formazione calcistica cognitiva del giocatore | come si gioca a pallone: scopo, misura del gioco, pallone/spazio/tempo, lettura dell'avversario | Strato 1, ADR-052; abilità e anni di formazione nei latenti |
-| **Ruoli e coppie** | chi occupa quale spazio; intesa, movimenti complementari, divisione dei compiti | Strati 2 e 3, ADR-071, ADR-073, ADR-074 |
-| **Tattica** | la lavagna che coordina i movimenti di squadra, sposta le zone, aggiunge responsabilità | Strato 4 (AL, AG, AO, AP), ADR-070 |
-| **Il mondo** | allenatore, staff tecnico, allenamento, società, tifosi, media | L1-L3 (season, career, meta): il contesto che nutre la cipolla da fuori |
+| **Core** — the player's cognitive football training | how football is played: purpose, measure of the game, ball/space/time, reading the opponent | Layer 1, ADR-052; abilities and years of training in the latents |
+| **Roles and pairs** | who occupies which space; understanding, complementary movements, division of tasks | Layers 2 and 3, ADR-071, ADR-073, ADR-074 |
+| **Tactics** | the board coordinating team movements, shifting zones, adding responsibilities | Layer 4 (AL, AG, AO, AP), ADR-070 |
+| **The world** | coach, staff, training, club, fans, media | L1-L3 (season, career, meta): the context feeding the onion from outside |
 
-**I tre criteri letti insieme con LUNA.** La cipolla si costruisce dal nocciolo
-verso l'esterno, ma ogni strato esterno è **letto** dal nocciolo, non imposto ad
-esso: la forma dà la zona da cui il giocatore guarda (ADR-071 §1), l'allenatore
-dà responsabilità che il giocatore pesa con la sua disciplina, l'intesa fa
-prevedere il compagno senza copione. È la differenza fra ordine-imposto
-(burattino) e ordine-effetto-della-cognizione (obiettivo). Uno strato che
-sostituisce la lettura del nocciolo con un punto o un copione è un burattino,
-anche se la cipolla è ordinata.
+**The three criteria read together with LUNA.** The onion is built from the core
+outwards, but every outer layer is **read** by the core, not imposed on
+it: the form gives the zone from which the player looks (ADR-071 §1), the coach
+gives responsibilities the player weighs with his discipline, understanding makes
+it possible to predict the mate without a script. This is the difference between imposed order
+(puppet) and order-as-effect-of-cognition (the goal). A layer that
+replaces the core's reading with a point or a script is a puppet,
+even if the onion is orderly.
 
-**Regola di sequenza delle cause — dal nocciolo verso l'esterno.** Si aggiusta
-prima il nocciolo (il giocatore che sa cosa fare), poi via via gli strati che
-lo avvolgono; non si mette tattica o disciplina a mascherare un nocciolo che
-non legge. È la luna della bisection: ADR-071 (posto senza palla, uno strato
-esterno che imponeva il punto) è il primo salto negativo 12/22 → 9/22; OI-102
-(il secondo uomo che non legge la palla alta) è un danno al nocciolo e viene
-prima. Ogni causa va localizzata nello strato giusto e passa il test del
-burattino (il nocciolo decide ancora?) **e** la misura sulle 60 partite.
+**Sequence rule of causes — from the core outwards.** Fix
+the core first (the player who knows what to do), then the layers that
+wrap it in turn; do not put tactics or discipline to mask a core that
+does not read. This is the moon of the bisection: ADR-071 (off-ball place, an outer
+layer imposing the point) is the first negative jump 12/22 → 9/22; OI-102
+(the second man not reading the high ball) is damage to the core and comes
+first. Every cause must be located in the right layer and pass the puppet
+test (does the core still decide?) **and** the measurement on the 60 matches.
 
-## La demo, la simulazione e la sensazione di partita reale (maintainer, 2026-11-19)
+## The demo, the simulation and the feel of a real match (maintainer, 2026-11-19)
 
-Alla fine è un **gioco simulativo**, ed è questa la luna sotto la demo. La demo
-ha parti abbozzate, perché interi strati della cipolla non sono ancora
-sviluppati nel gioco (il mondo L1-L3 — carriera, società, tifosi — è contesto,
-non richiesto in L0). Ma essere una demo non cambia la natura del prodotto: la
-**sensazione di una partita reale** non è un effetto scenico da rifinire, è
-l'esito del modello che gira. La dottrina lo dice (`00-foundations.md` §4-5:
-determinismo per costruzione, nessun dado, esiti dalle transizioni locali ed
-emergenti degli attori): qui non si recita una partita, la si simula.
+In the end it is a **simulation game**, and that is the moon under the demo. The demo
+has sketchy parts, because entire layers of the onion are not yet
+developed in the game (the L1-L3 world — career, club, fans — is context,
+not required in L0). But being a demo does not change the product's nature: the
+**feel of a real match** is not a special effect to polish, it is
+the outcome of the model running. The doctrine says so (`00-foundations.md` §4-5:
+determinism by construction, no dice, outcomes from local and emergent
+transitions of the actors): here a match is not acted out, it is simulated.
 
-Il vincolo non è la completezza degli strati né la lucidatura, è la qualità del
-nocciolo. Uno strato esterno può essere grezzo — una lavagna semplice,
-un'intesa iniziale, una forma di base — senza che la partita sembri falsa,
-purché il nocciolo legga: 22 giocatori che scelgono da ciò che vedono, con le
-loro abilità, e da cui l'ordine in campo **emerge**. Se il nocciolo è un
-burattino, nessuna rifinitura degli strati esterni restituisce la sensazione di
-simulazione; se il nocciolo legge, anche una demo con strati abbozzati si guarda
-come calcio vero.
+The constraint is not the completeness of the layers nor polishing, it is the quality of the
+core. An outer layer can be rough — a simple board,
+initial understanding, a basic form — without the match looking false,
+as long as the core reads: 22 players choosing from what they see, with their
+abilities, from whom order on the field **emerges**. If the core is a
+puppet, no finishing of the outer layers restores the feel of
+simulation; if the core reads, even a demo with sketchy layers is watched
+as real football.
 
-È il giudizio finale già scritto sopra (*si vede un giocatore che ha giocato
-migliaia di ore?*) detto in termini di simulazione: **la misura è la sensazione
-che il modello produce, non la completezza né la vetrina**. Le 60 partite e la
-soglia (22 su 22) misurano quella sensazione; il test del burattino la garantisce.
-Non si giustifica un comportamento da burattino dicendo "è solo una demo": in
-un gioco simulativo è proprio quello che non può succedere.
+It is the final judgment already written above (*does one see a player who has played
+thousands of hours?*) stated in simulation terms: **the measure is the feeling
+the model produces, not completeness nor showmanship**. The 60 matches and the
+threshold (22 of 22) measure that feeling; the puppet test guarantees it.
+A puppet behavior is not justified by saying "it's only a demo": in
+a simulation game that is exactly what cannot happen.
 
-## La tabella
+## The table
 
-| Metrica | Reale | ± | Motore 171 | Banda | Dentro? | Causa o OI |
+| Metric | Real | ± | Engine 171 | Band | Inside? | Cause or OI |
 |---|---|---|---|---|---|---|
-| gol | 2.68 | 1.65 | 5.07 | 1.03–4.33 | no | OI-100: dal 163 le ripartenze libere e i piedi migliori (da tarare a L3); il tiro troppo preciso |
-| autogol | 0.10 | 0.31 | 0.85 | 0–0.41 | no | OI-100: dal 132 la spazzata sotto pressione devia di più; da guardare |
-| tiri | 24.60 | 5.46 | 32.35 | 19.1–30.1 | no | OI-100: troppi tiri, dalla catena dei passaggi e delle ripartenze |
-| tiri in porta | 8.69 | 3.22 | 13.20 | 5.5–11.9 | no | ADR-087/DD-27 ha portato lo specchio sotto gli 11 m dal 96% al 54,6% (reale 46%) senza ritoccare il conteggio; restano troppi tiri in tutto. `ds-reference` conta i tiri respinti fuori dallo specchio, come Wyscout e StatsBomb |
-| rigori | 0.33 | 0.56 | 0.03 | 0–0.89 | sì | — |
-| passaggi | 887.7 | 122.8 | 1254.63 | 765–1011 | no | OI-100: troppi passaggi, e troppi intercettati (157 a partita); `ds-reference` conta anche i passaggi intercettati, che il motore racconta solo come `Interception` |
-| passaggi riusciti | 739.2 | 124.8 | 1009.67 | 614–864 | no | OI-100: troppi passaggi in tutto, con una quota di riuscita inferiore all'83,3% vero |
-| duelli aerei | 38.14 | 12.98 | 10.52 | 25.2–51.1 | no | OI-102: causa trovata e attuata in SIM 164 (ADR-081, scelta C), rimisurata al 166: il drop point letto da entrambi i lati e il rank vero; il conteggio resta basso (10.82 → 11.02 → 10.62 → 10.52), la causa è chiusa ma l'OI resta aperta sul divario |
-| duelli a terra | 182.6 | 27.5 | 207.30 | 155–210 | sì | — |
-| dribbling riusciti | 16.03 | 5.67 | 27.92 | 10.4–21.7 | no | OI-103: dal 137 il portatore punta l'uomo nel 35% dei contatti (Wyscout 18,6%) |
-| falli | 26.00 | 6.69 | 14.93 | 19.3–32.7 | no | OI-114: dal 131 il difensore vince più contrasti, e un contrasto vinto non è fallo (ADR-042 §4) |
-| gialli | 3.97 | 1.96 | 5.87 | 2.0–5.9 | sì | — |
-| rossi | 0.24 | 0.49 | 0.07 | 0–0.73 | sì | — |
-| angoli | 10.30 | 3.58 | 18.05 | 6.7–13.9 | no | OI-100: la catena dei troppi tiri |
-| rimesse laterali | 42.72 | 8.92 | 19.20 | 33.8–51.6 | no | OI-100: raddoppiate dal 127 (3.85) con il rimbalzo; nel calcio vero il 21,5% segue una spazzata, il 19,7% un tocco, il 31% un duello, il 24% un passaggio sbagliato (Wyscout); nel motore un duello non manda quasi mai la palla fuori e il passaggio sbaglia poco. DD-83 (RUN 76): nessuna modifica; il 31,2% è prossimità temporale, non causalità, e non si confronta con il 2,6% del motore; la causa resta ignota |
-| rinvii dal fondo | 17.15 | 4.20 | 20.07 | 13.0–21.4 | sì | — |
-| punizioni | 29.45 | 6.81 | 20.48 | 22.6–36.3 | no | OI-112: probabilmente di conteggio |
-| fuorigioco | 4.26 | 2.40 | 8.10 | 1.9–6.7 | no | OI-098 / OI-104: la linea è letta con posizioni esatte, l'errore di percezione non è ancora costruito |
-| spazzate | 29.53 | 8.65 | 55.92 | 20.9–38.2 | no | OI-100: la spazzata di testa resta una regola (ADR-064, passo 2) |
-| parate | 9.37 | 3.37 | 18.85 | 6.0–12.7 | no | OI-100: troppe parate seguono i troppi tiri in porta |
-| recupero, primo tempo (min) | 1.49 | 1.35 | 5.54 | 0.1–2.8 | no | OI-101: il motore aggiunge tutto il tempo perso, gli arbitri circa metà (fonte nell'OI) |
-| recupero, secondo tempo (min) | 4.08 | 1.61 | 4.51 | 2.5–5.7 | sì | — |
+| goals | 2.68 | 1.65 | 5.07 | 1.03–4.33 | no | OI-100: since 163 free counters and better feet (to be calibrated at L3); the shot is too accurate |
+| own goals | 0.10 | 0.31 | 0.85 | 0–0.41 | no | OI-100: since 132 the clearance under pressure deflects more; to be watched |
+| shots | 24.60 | 5.46 | 32.35 | 19.1–30.1 | no | OI-100: too many shots, from the passing and counter chain |
+| shots on target | 8.69 | 3.22 | 13.20 | 5.5–11.9 | no | ADR-087/DD-27 brought the target under 11 m from 96% to 54,6% (real 46%) without touching the count; still too many shots overall. `ds-reference` counts shots blocked off target, as Wyscout and StatsBomb do |
+| penalties | 0.33 | 0.56 | 0.03 | 0–0.89 | yes | — |
+| passes | 887.7 | 122.8 | 1254.63 | 765–1011 | no | OI-100: too many passes, and too many intercepted (157 per match); `ds-reference` also counts intercepted passes, which the engine tells only as `Interception` |
+| successful passes | 739.2 | 124.8 | 1009.67 | 614–864 | no | OI-100: too many passes overall, with a completion rate below the real 83,3% |
+| aerial duels | 38.14 | 12.98 | 10.52 | 25.2–51.1 | no | OI-102: cause found and implemented in SIM 164 (ADR-081, choice C), remeasured at 166: the drop point read from both sides and the true rank; the count stays low (10.82 → 11.02 → 10.62 → 10.52), the cause is closed but the OI stays open on the gap |
+| ground duels | 182.6 | 27.5 | 207.30 | 155–210 | yes | — |
+| successful dribbles | 16.03 | 5.67 | 27.92 | 10.4–21.7 | no | OI-103: since 137 the carrier attacks the man in 35% of contacts (Wyscout 18,6%) |
+| fouls | 26.00 | 6.69 | 14.93 | 19.3–32.7 | no | OI-114: since 131 the defender wins more challenges, and a won challenge is not a foul (ADR-042 §4) |
+| yellows | 3.97 | 1.96 | 5.87 | 2.0–5.9 | yes | — |
+| reds | 0.24 | 0.49 | 0.07 | 0–0.73 | yes | — |
+| corners | 10.30 | 3.58 | 18.05 | 6.7–13.9 | no | OI-100: the chain of too many shots |
+| throw-ins | 42.72 | 8.92 | 19.20 | 33.8–51.6 | no | OI-100: doubled since 127 (3.85) with the rebound; in real football 21,5% follow a clearance, 19,7% a touch, 31% a duel, 24% a misplaced pass (Wyscout); in the engine a duel almost never sends the ball out and passes rarely go wrong. DD-83 (RUN 76): no change; the 31,2% is temporal proximity, not causality, and does not compare with the engine's 2,6%; the cause remains unknown |
+| goal kicks | 17.15 | 4.20 | 20.07 | 13.0–21.4 | yes | — |
+| free kicks | 29.45 | 6.81 | 20.48 | 22.6–36.3 | no | OI-112: probably a counting issue |
+| offsides | 4.26 | 2.40 | 8.10 | 1.9–6.7 | no | OI-098 / OI-104: the line is read with exact positions, the perception error is not yet built |
+| clearances | 29.53 | 8.65 | 55.92 | 20.9–38.2 | no | OI-100: the headed clearance remains a rule (ADR-064, step 2) |
+| saves | 9.37 | 3.37 | 18.85 | 6.0–12.7 | no | OI-100: too many saves follow too many shots on target |
+| stoppage, first half (min) | 1.49 | 1.35 | 5.54 | 0.1–2.8 | no | OI-101: the engine adds all the time lost, referees about half (source in the OI) |
+| stoppage, second half (min) | 4.08 | 1.61 | 4.51 | 2.5–5.7 | yes | — |
 
-## La misura del 208 (2026-11-25)
+## The measurement of 208 (2026-11-25)
 
-Il recupero della Regola 7.3 (OI-101).
+Law 7.3 stoppage time (OI-101).
 
-| metrica | 207 | 208 | reale | causa | bug o taratura |
+| metric | 207 | 208 | real | cause | bug or tuning |
 |---|---|---|---|---|---|
-| stoppage_first_half_min | 6.86 | 3.75 | 1.49 ± 1.35 | 20 s a ogni fallo, che non è tempo perso (corretto); restano cartellini e perdite di tempo senza tolleranza misurata | bug corretto; il resto aperto |
-| stoppage_second_half_min | 6.75 | 5.40 | 4.08 ± 1.61 | idem | in banda |
-| ground_duels | 211.8 | 201.2 | 182.6 ± 27.5 | tempi più corti | in banda |
+| stoppage_first_half_min | 6.86 | 3.75 | 1.49 ± 1.35 | 20 s at every foul, which is not time lost (fixed); cards and time-wasting without a measured tolerance remain | bug fixed; the rest open |
+| stoppage_second_half_min | 6.75 | 5.40 | 4.08 ± 1.61 | same | in band |
+| ground_duels | 211.8 | 201.2 | 182.6 ± 27.5 | shorter times | in band |
 
-**In banda: 208 → 14 su 22.**
+**In band: 208 → 14 of 22.**
 
-## La misura del 222 (2026-11-27, opencode)
+## The measurement of 222 (2026-11-27, opencode)
 
-Stesso comando e bande del 221. Un solo bump: DD?-88 toglie il gate
-`line_in_sight` sul passaggio. Grezzo Wyscout: 1.620 offside su 380 partite
-(4,263 ± 2,397, la banda); 1.327 (81,9%) hanno un pass della stessa squadra
-entro 5 s e nel 93,1% di essi l'evento di offside cade esattamente
-sull'endpoint del pass. Il dump non ha le posizioni dei difensori, quindi non
-misura la linea: la storia "passaggio al ricevitore, poi bandierina" è
-sostenuta, la geometria della linea no.
+Same command and bands as 221. One bump only: DD?-88 removes the `line_in_sight`
+gate on the pass. Raw Wyscout: 1.620 offsides over 380 matches
+(4,263 ± 2,397, the band); 1.327 (81,9%) have a pass from the same team
+within 5 s and in 93,1% of them the offside event falls exactly
+on the pass endpoint. The dump has no defender positions, so it does not
+measure the line: the story "pass to the receiver, then flag" is
+supported, the line's geometry is not.
 
-`offside_to` leggeva già Law 11 dalle posizioni percepite (ultimo sguardo
-estrapolato) con la soglia dell'occhio di 8 mrad (ADR-062 (b)). Il gate
-aggiungeva che i due difensori più profondi dovessero essere in `motion` in
-quel tick, altrimenti il pass valeva zero: un secondo veto sulla scelta, non
-un gate di percezione — il fischio arriva da posizioni reali
-(`referee.rs:466-509`). La (c) di ADR-062 (linea letta dall'ultimo sguardo
-fuori dall'attenzione) non è attuata e chiederebbe una soglia di freschezza
-che nessuna fonte dà: non l'ho aggiunta (A5-bis).
+`offside_to` already read Law 11 from perceived positions (last gaze
+extrapolated) with the eye threshold of 8 mrad (ADR-062 (b)). The gate
+added that the two deepest defenders had to be in `motion` in
+that tick, otherwise the pass was worth zero: a second veto on the choice, not
+a perception gate — the whistle comes from real positions
+(`referee.rs:466-509`). ADR-062 (c) (line read from the last gaze
+outside attention) is not implemented and would require a freshness threshold
+that no source gives: I did not add it (A5-bis).
 
-**15 su 20 confrontabili in banda** (erano 11). Entrano in banda `offsides`,
-`clearances`, `goal_kicks` e `free_kicks`; esce `goals`. `aerial_duels` 8,22
-contro 38,14 ± 12,98 resta fuori e non è questa la sua causa (OI-100).
+**15 of 20 comparable in band** (were 11). Entering the band: `offsides`,
+`clearances`, `goal_kicks` and `free_kicks`; `goals` leaves. `aerial_duels` 8,22
+against 38,14 ± 12,98 stays out and this is not its cause (OI-100).
 
-| metrica | 222 | 221 | reale | nota |
+| metric | 222 | 221 | real | note |
 |---|---|---|---|---|
-| goals | 5.28 | 4.73 | 2.68 ± 1.65 | fuori di 0,95, non tarato |
-| own_goals | 0.30 | 0.27 | 0.10 ± 0.31 | in banda |
-| shots | 29.10 | 27.27 | 24.60 ± 5.46 | in banda |
-| shots_on_target | 9.85 | 8.55 | 8.69 ± 3.22 | in banda |
-| penalties | 0.15 | 0.20 | 0.33 ± 0.56 | in banda |
-| passes | 1193.28 | 1143.52 | 887.68 ± 122.81 | fuori, volume aperto (DD-82) |
-| passes_accurate | 1079.88 | 1064.23 | 739.17 ± 124.79 | fuori, volume aperto (DD-82) |
-| crosses | 8.68 | 6.90 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 8.22 | 4.75 | 38.14 ± 12.98 | fuori, OI-100 |
-| ground_duels | 159.70 | 156.70 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 19.03 | 18.55 | 16.03 ± 5.67 | in banda |
-| fouls | 22.03 | 21.05 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.52 | 2.28 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.42 | 0.22 | 0.24 ± 0.49 | in banda |
-| corners | 7.67 | 8.85 | 10.30 ± 3.58 | in banda |
-| throw_ins | 22.75 | 21.40 | 42.72 ± 8.92 | fuori, OI-100 (RUN 76) |
-| goal_kicks | 16.38 | 10.85 | 17.15 ± 4.20 | in banda |
-| free_kicks | 26.77 | 21.32 | 29.45 ± 6.81 | in banda |
-| offsides | 6.17 | 1.52 | 4.26 ± 2.40 | in banda, DD?-88 |
-| clearances | 25.67 | 19.82 | 29.53 ± 8.65 | in banda |
-| interceptions | 70.18 | 49.13 | 89.86 ± 13.97 | non confrontabile |
-| saves | 5.08 | 4.35 | 6.70 ± 2.82 | in banda con T11 |
-| stoppage_first_half_min | 2.73 | 2.57 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 6.21 | 5.60 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 5.28 | 4.73 | 2.68 ± 1.65 | out by 0,95, not tuned |
+| own_goals | 0.30 | 0.27 | 0.10 ± 0.31 | in band |
+| shots | 29.10 | 27.27 | 24.60 ± 5.46 | in band |
+| shots_on_target | 9.85 | 8.55 | 8.69 ± 3.22 | in band |
+| penalties | 0.15 | 0.20 | 0.33 ± 0.56 | in band |
+| passes | 1193.28 | 1143.52 | 887.68 ± 122.81 | out, volume open (DD-82) |
+| passes_accurate | 1079.88 | 1064.23 | 739.17 ± 124.79 | out, volume open (DD-82) |
+| crosses | 8.68 | 6.90 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 8.22 | 4.75 | 38.14 ± 12.98 | out, OI-100 |
+| ground_duels | 159.70 | 156.70 | 182.63 ± 27.54 | in band |
+| take_ons_won | 19.03 | 18.55 | 16.03 ± 5.67 | in band |
+| fouls | 22.03 | 21.05 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.52 | 2.28 | 3.97 ± 1.96 | in band |
+| red_cards | 0.42 | 0.22 | 0.24 ± 0.49 | in band |
+| corners | 7.67 | 8.85 | 10.30 ± 3.58 | in band |
+| throw_ins | 22.75 | 21.40 | 42.72 ± 8.92 | out, OI-100 (RUN 76) |
+| goal_kicks | 16.38 | 10.85 | 17.15 ± 4.20 | in band |
+| free_kicks | 26.77 | 21.32 | 29.45 ± 6.81 | in band |
+| offsides | 6.17 | 1.52 | 4.26 ± 2.40 | in band, DD?-88 |
+| clearances | 25.67 | 19.82 | 29.53 ± 8.65 | in band |
+| interceptions | 70.18 | 49.13 | 89.86 ± 13.97 | not comparable |
+| saves | 5.08 | 4.35 | 6.70 ± 2.82 | in band with T11 |
+| stoppage_first_half_min | 2.73 | 2.57 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 6.21 | 5.60 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-DD?-89 chiuso senza modifica (RUN 83): `clearances` 25,67 e `corners`
-7,67 sono in banda sul 222, il grezzo riproduce 11.222 spazzate Wyscout
-(29,531579 ± 8,650923, `eventId 7 / subEventId 71`) e il 78,6% dei precedenti
-entro 5 s è dell'altra squadra. Il dump non registra pressione né opzioni di
-passaggio: non autorizza a cambiare DD-5/DD-8/DD-10. All'epoca restavano
-aperti DD?-91 (passaggi), DD?-92 (gol), DD?-93 (duelli aerei) e DD?-94
-(rimesse): DD-93 chiuso in RUN 91 come unità Wyscout non confrontabile,
-senza toccare ADR-081; DD-94 in RUN 92 con emissione completa e nessun gesto
-«fuori». RUN 84:
-la fonte riproduce 887,676 passaggi/m e 739,168 accurati/m (tag 1801,
-83,27%); il motore conta l'esito del controllo del ricevitore (`complete`,
-intercetti sempre inaccurati), quindi l'accuratezza è almeno in parte una
-definizione diversa; le catene event-based del grezzo (334,89/m, 2,65
-pass/catena) non sono confrontabili con quelle tick-based del motore. RUN 85:
-i gol non hanno bug di conteggio (0 mismatch), ma la conversione è quasi
-raddoppiata (0,1814 contro 0,1088 gol/tiro) mentre il volume dei tiri è in
-banda; le etichette che precedono i gol precedono anche i tiri non segnati.
-RUN 86: i duelli aerei non hanno uno slot perso (contenders in `Vec`,
-`Pending` consumato nello stesso tick) e correggere il cross-tick darebbe al
-massimo +0,43/partita; il grezzo dimezza le righe per giocatore e la frazione
-«contesa» dipende dalla finestra di matching (19% a 1 secondo, 85% entro 1 s).
-RUN 87: ogni uscita ha il suo `ThrowIn`, le 16.235 rimesse grezze danno
-42,724 ± 8,921 con 0 duplicati e il 99,6% segue l'`Interruption`; il dump non
-registra l'azione che ha mandato la palla fuori. Chiusura: DD-91 e DD-92
-definizioni diverse (tag dell'accuratezza, placement e portata del portiere),
-DD-93 unità Wyscout non confrontabile, DD-94 emissione completa senza gesto
-«fuori»: nessun numero, soglia, finestra o golden toccato (A5-bis).
+DD?-89 closed without change (RUN 83): `clearances` 25,67 and `corners`
+7,67 are in band on 222, the raw reproduces 11.222 Wyscout clearances
+(29,531579 ± 8,650923, `eventId 7 / subEventId 71`) and 78,6% of the predecessors
+within 5 s are from the other team. The dump records neither pressure nor passing
+options: it does not authorize changing DD-5/DD-8/DD-10. At the time still
+open were DD?-91 (passes), DD?-92 (goals), DD?-93 (aerial duels) and DD?-94
+(throw-ins): DD-93 closed in RUN 91 as a non-comparable Wyscout unit,
+without touching ADR-081; DD-94 in RUN 92 with complete emission and no "out"
+gesture. RUN 84:
+the source reproduces 887,676 passes/m and 739,168 accurate/m (tag 1801,
+83,27%); the engine counts the receiver's control outcome (`complete`,
+interceptions always inaccurate), so accuracy is at least partly a
+different definition; the raw's event-based chains (334,89/m, 2,65
+passes/chain) are not comparable with the engine's tick-based ones. RUN 85:
+goals have no counting bug (0 mismatches), but conversion is nearly
+doubled (0,1814 against 0,1088 goals/shot) while shot volume is in
+band; the labels preceding goals also precede shots not scored.
+RUN 86: aerial duels have no lost slot (contenders in a `Vec`,
+`Pending` consumed in the same tick) and correcting cross-tick would give at
+most +0,43/match; the raw halves rows per player and the fraction
+"contested" fraction depends on the matching window (19% at 1 second, 85% within 1 s).
+RUN 87: every exit has its `ThrowIn`, the 16.235 raw throw-ins give
+42,724 ± 8,921 with 0 duplicates and 99,6% follow `Interruption`; the dump does not
+record the action that sent the ball out. Closure: DD-91 and DD-92 are
+different definitions (accuracy tag, keeper placement and reach),
+DD-93 a non-comparable Wyscout unit, DD-94 complete emission without an "out"
+gesture: no number, threshold, window or golden touched (A5-bis).
 
-RUN 96 aggiunge una sonda sulle origini del duello aereo, senza modifica al
-modello: delle 28.985 righe aeree del grezzo, il 45,3% segue un'altra riga
-aerea entro 5 s (la seconda riga dello stesso duello); fra le prime righe,
-passaggi alti e cross 31,1%, rinvii dal fondo 14,3%, punizioni 10,4%, angoli
-9,6%, rimesse 4,6%. Lato motore (493 duelli su 60 semi, 8,22/partita):
-`Pressure` 40,8%, passaggi 21,3%, spazzate 9,3%, angoli 8,7%, rimesse 7,7%,
-punizioni 5,3%, **rinvii dal fondo 0%**. La ripartizione è una misura nuova,
-non una soglia: il motore non contesta mai il rinvio e il 40,8% dei suoi
-duelli nasce da una pressione, categoria assente nel referto. Non autorizza
-a cambiare ADR-081 (DD-93 chiuso) né a tarare raggi o finestre (A5-bis); è
-l'evidenza da portare a una nuova DD dottrinale, se si apre.
+RUN 96 adds a probe on the origins of the aerial duel, without model change:
+of the 28.985 raw aerial rows, 45,3% follow another aerial row
+within 5 s (the second row of the same duel); among the first rows,
+high passes and crosses 31,1%, goal kicks 14,3%, free kicks 10,4%, corners
+9,6%, throw-ins 4,6%. Engine side (493 duels over 60 seeds, 8,22/match):
+`Pressure` 40,8%, passes 21,3%, clearances 9,3%, corners 8,7%, throw-ins 7,7%,
+free kicks 5,3%, **goal kicks 0%**. The breakdown is a new measurement,
+not a threshold: the engine never contests a goal kick and 40,8% of its
+duels arise from a press, a category absent from the report. It does not authorize
+changing ADR-081 (DD-93 closed) nor tuning radii or windows (A5-bis); it is
+the evidence to bring to a new doctrinal DD, if one is opened.
 
-RUN 97 aggiunge una fonte nuova, sempre senza modifica al modello. Non esiste
-Serie A maschile in StatsBomb open data: le 426 partite con 360 sono World Cup,
-Euro, La Liga, Bundesliga, Ligue 1, MLS e tornei femminili. Ho letto gli eventi
-delle 35 partite maschili di La Liga 2020/21 che hanno 360: 839 tiri (23,97 a
-partita), 111 gol, 227 parati, 203 bloccati, 256 fuori, 15 pali, 4 parati fuori,
-3 parati sul palo, 20 wayward; 616/839 end_location hanno la quota z.
-Goal/(Goal+Saved) = 111/338 = **32,8%** (111/356 = 31,2% includendo pali e
-parati sul palo); tiri in porta 40,3%, gol/tiro 13,2%. Confronti: Wyscout
-Serie A 2017-18 30,8% di conversione, 35,3% di tiri in porta, 0,1088 gol/tiro;
-motore SIM 222 53,6% di conversione, 33,9% di tiri in porta, 0,1814 gol/tiro.
-La selezione dei tiri non spiega il divario: è la risoluzione del tiro in porta
-da auditare come possibile bug (geometria di portiere e pali), non una soglia da
-tarare (A5-bis). Il campione è un'altra lega e un'altra stagione, quindi non
-confronta lo stesso evento del referto: non dà una banda nuova né una taratura.
-Il match femminile `3835328` esaminato prima (22 tiri, 2 gol, conversione 20%)
-aveva i free frame con portiere nominato e quota z, ma non basta a separare
-geometria da definizione: due gol soli, istante del frame non dichiarato.
+RUN 97 adds a new source, still without model change. There is no
+men's Serie A in StatsBomb open data: the 426 matches with 360 are World Cup,
+Euro, La Liga, Bundesliga, Ligue 1, MLS and women's tournaments. I read the events
+of the 35 men's La Liga 2020/21 matches that have 360: 839 shots (23,97 per
+match), 111 goals, 227 saved, 203 blocked, 256 off, 15 posts, 4 saved off,
+3 saved on the post, 20 wayward; 616/839 end_location have a z height.
+Goal/(Goal+Saved) = 111/338 = **32,8%** (111/356 = 31,2% including posts and
+saves on the post); shots on target 40,3%, goals/shot 13,2%. Comparisons: Wyscout
+Serie A 2017-18 30,8% conversion, 35,3% shots on target, 0,1088 goals/shot;
+engine SIM 222 53,6% conversion, 33,9% shots on target, 0,1814 goals/shot.
+Shot selection does not explain the gap: it is the shot-on-target resolution
+to audit as a possible bug (keeper and post geometry), not a threshold to
+tune (A5-bis). The sample is another league and another season, so it does not
+compare the same report event: it gives neither a new band nor a calibration.
+The women's match `3835328` examined earlier (22 shots, 2 goals, 20% conversion)
+had free frames with the keeper named and z height, but it is not enough to separate
+geometry from definition: only two goals, frame instant not declared.
 
-RUN 98 chiude l'audit del tiro senza trovare un bug di conteggio. Gol dal
-punteggio (`engine.rs:18-21`), `on_target` geometrico
-(`ds-orchestrator/src/lib.rs:592-601`), gol solo dall'attraversamento reale
-(`ball.rs:220-230`), nessun doppio conteggio; `resolve_save`
-(`ds-orchestrator/src/lib.rs:949-978`) è una soglia deterministica (ADR-035).
-`L0-match/balance/save.json` dichiara i parametri «arbitrary, declared, to be
+RUN 98 closes the shot audit without finding a counting bug. Goals from the
+score (`engine.rs:18-21`), geometric `on_target`
+(`ds-orchestrator/src/lib.rs:592-601`), goals only from actual crossing
+(`ball.rs:220-230`), no double counting; `resolve_save`
+(`ds-orchestrator/src/lib.rs:949-978`) is a deterministic threshold (ADR-035).
+`L0-match/balance/save.json` declares the parameters "arbitrary, declared, to be
 calibrated at L3 against real save rates (about seven shots on target in ten
-are saved)»: la taratura non è mai stata fatta, ma scegliere oggi la portata
-guardando i gol violerebbe A5-bis; la riga `saves` del resto è già in banda
-(T11: 6,695 ± 2,823 contro 5,08 del motore). Ho misurato in un worktree
-temporaneo, senza toccare l'albero principale, l'unico sospetto di stato rimasto
-(T10 in `CODE-AUDIT.md`: il portiere è letto un tick prima di muoversi): spostare
-`move_bodies` prima di `check_shot_crossing` (`state.rs:1013-1027`) lascia
-**15 su 20** in banda; gol 5,28 → 5,02 (ancora fuori, banda fino a 4,33),
-conversione 53,6% → 49,1%, parate 5,08 → 5,83, tiri in porta 9,85 → 10,23,
-rimesse 22,75 → 20,57 (peggiora), duelli aerei 8,22 → 8,10, passaggi +5.
-T10 è un effetto di ordine reale, ma non è la causa delle righe fuori banda:
-è stato applicato dopo, con DD-95/ADR-115 e SIM 223, nella misura qui sotto.
-Le cinque righe restano fuori banda con la loro causa, senza tarature.
+are saved)": calibration has never been done, but choosing reach today by
+looking at goals would violate A5-bis; besides, the `saves` row is already in band
+(T11: 6,695 ± 2,823 against the engine's 5,08). I measured in a temporary
+worktree, without touching the main tree, the only remaining state suspect
+(T10 in `CODE-AUDIT.md`: the keeper is read one tick before moving): moving
+`move_bodies` before `check_shot_crossing` (`state.rs:1013-1027`) leaves
+**15 of 20** in band; goals 5,28 → 5,02 (still out, band up to 4,33),
+conversion 53,6% → 49,1%, saves 5,08 → 5,83, shots on target 9,85 → 10,23,
+throw-ins 22,75 → 20,57 (worse), aerial duels 8,22 → 8,10, passes +5.
+T10 is a real ordering effect, but it is not the cause of the out-of-band rows:
+it was applied later, with DD-95/ADR-115 and SIM 223, in the measurement below.
+The five rows stay out of band with their causes, without tuning.
 
-Golden L0 base/istruito/coppa rigenerati (seed coppa 62 -> 78, hash
-`78:24f14890…`); golden L1 `SMALL_GOLDEN` `0b00a6ad…`. Fixtures spostati:
-header in fuorigioco 79 -> 48, livello al 90' 53 -> 49, knock 42, rigori
-solo-tiri 62 -> 78. Il gemello riscritto
-`an_unseen_offside_line_does_not_take_the_pass_away` legge la stessa scena
-con e senza i due uomini in `motion` e pretende lo stesso valore del pass.
+Golden L0 base/instructed/cup regenerated (cup seed 62 -> 78, hash
+`78:24f14890…`); golden L1 `SMALL_GOLDEN` `0b00a6ad…`. Fixtures moved:
+offside header 79 -> 48, level at 90' 53 -> 49, knock 42, shootout-
+only 62 -> 78. The rewritten twin
+`an_unseen_offside_line_does_not_take_the_pass_away` reads the same scene
+with and without the two men in `motion` and demands the same pass value.
 
-## La misura del 223 (2026-11-27, opencode, DD-95/ADR-115)
+## The measurement of 223 (2026-11-27, opencode, DD-95/ADR-115)
 
-Stesso comando e bande del 222. DD-95 sposta `move_bodies` prima di
-`check_shot_crossing` in `advance_ball` (`state.rs`): il portiere è letto nel
-tick in cui la palla passa il piano, non in quello prima. Nessun numero,
-soglia o portata cambiati (A5-bis).
+Same command and bands as 222. DD-95 moves `move_bodies` before
+`check_shot_crossing` in `advance_ball` (`state.rs`): the keeper is read in the
+tick in which the ball crosses the plane, not the one before. No number,
+threshold or reach changed (A5-bis).
 
-**15 su 20 confrontabili in banda**, come nel 222. Fuori banda restano le
-stesse cinque righe, con le cause già archiviate: `goals` 5,02 contro
-2,68 ± 1,65, `passes` 1198,93 contro 887,68 ± 122,81, `passes_accurate`
-1085,60 contro 739,17 ± 124,79, `aerial_duels` 8,10 contro 38,14 ± 12,98,
-`throw_ins` 20,57 contro 42,72 ± 8,92 (peggiora di 2,18 rispetto al 222).
+**15 of 20 comparable in band**, as in 222. The same five rows stay out of band,
+with causes already archived: `goals` 5,02 against
+2,68 ± 1,65, `passes` 1198,93 against 887,68 ± 122,81, `passes_accurate`
+1085,60 against 739,17 ± 124,79, `aerial_duels` 8,10 against 38,14 ± 12,98,
+`throw_ins` 20,57 against 42,72 ± 8,92 (worse by 2,18 than 222).
 
-| metrica | 223 | 222 | reale | nota |
+| metric | 223 | 222 | real | note |
 |---|---|---|---|---|
-| goals | 5.02 | 5.28 | 2.68 ± 1.65 | fuori di 0,69, non tarato |
-| own_goals | 0.27 | 0.30 | 0.10 ± 0.31 | in banda |
-| shots | 29.35 | 29.10 | 24.60 ± 5.46 | in banda |
-| shots_on_target | 10.23 | 9.85 | 8.69 ± 3.22 | in banda |
-| penalties | 0.12 | 0.15 | 0.33 ± 0.56 | in banda |
-| passes | 1198.93 | 1193.28 | 887.68 ± 122.81 | fuori, volume aperto (DD-82) |
-| passes_accurate | 1085.60 | 1079.88 | 739.17 ± 124.79 | fuori, volume aperto (DD-82) |
-| crosses | 8.37 | 8.68 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 8.10 | 8.22 | 38.14 ± 12.98 | fuori, OI-100 |
-| ground_duels | 159.18 | 159.70 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 19.38 | 19.03 | 16.03 ± 5.67 | in banda |
-| fouls | 22.15 | 22.03 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.77 | 2.52 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.27 | 0.42 | 0.24 ± 0.49 | in banda |
-| corners | 8.00 | 7.67 | 10.30 ± 3.58 | in banda |
-| throw_ins | 20.57 | 22.75 | 42.72 ± 8.92 | fuori, DD-94 |
-| goal_kicks | 15.78 | 16.38 | 17.15 ± 4.20 | in banda |
-| free_kicks | 26.45 | 26.77 | 29.45 ± 6.81 | in banda |
-| offsides | 5.65 | 6.17 | 4.26 ± 2.40 | in banda |
-| clearances | 24.75 | 25.67 | 29.53 ± 8.65 | in banda |
-| interceptions | 71.77 | 70.18 | 89.86 ± 13.97 | non confrontabile |
-| saves | 5.83 | 5.08 | 6.70 ± 2.82 | in banda (T11) |
-| stoppage_first_half_min | 3.12 | 2.73 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 5.47 | 6.21 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 5.02 | 5.28 | 2.68 ± 1.65 | out by 0,69, not tuned |
+| own_goals | 0.27 | 0.30 | 0.10 ± 0.31 | in band |
+| shots | 29.35 | 29.10 | 24.60 ± 5.46 | in band |
+| shots_on_target | 10.23 | 9.85 | 8.69 ± 3.22 | in band |
+| penalties | 0.12 | 0.15 | 0.33 ± 0.56 | in band |
+| passes | 1198.93 | 1193.28 | 887.68 ± 122.81 | out, volume open (DD-82) |
+| passes_accurate | 1085.60 | 1079.88 | 739.17 ± 124.79 | out, volume open (DD-82) |
+| crosses | 8.37 | 8.68 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 8.10 | 8.22 | 38.14 ± 12.98 | out, OI-100 |
+| ground_duels | 159.18 | 159.70 | 182.63 ± 27.54 | in band |
+| take_ons_won | 19.38 | 19.03 | 16.03 ± 5.67 | in band |
+| fouls | 22.15 | 22.03 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.77 | 2.52 | 3.97 ± 1.96 | in band |
+| red_cards | 0.27 | 0.42 | 0.24 ± 0.49 | in band |
+| corners | 8.00 | 7.67 | 10.30 ± 3.58 | in band |
+| throw_ins | 20.57 | 22.75 | 42.72 ± 8.92 | out, DD-94 |
+| goal_kicks | 15.78 | 16.38 | 17.15 ± 4.20 | in band |
+| free_kicks | 26.45 | 26.77 | 29.45 ± 6.81 | in band |
+| offsides | 5.65 | 6.17 | 4.26 ± 2.40 | in band |
+| clearances | 24.75 | 25.67 | 29.53 ± 8.65 | in band |
+| interceptions | 71.77 | 70.18 | 89.86 ± 13.97 | not comparable |
+| saves | 5.83 | 5.08 | 6.70 ± 2.82 | in band (T11) |
+| stoppage_first_half_min | 3.12 | 2.73 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 5.47 | 6.21 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-Parate 5,08 → 5,83, conversione dei tiri in porta 53,6% → 49,1%: il divario
-con Wyscout (30,8%) e StatsBomb (32,8%) resta, coerentemente con i parametri
-di `save.json` dichiarati arbitrari e da tarare a L3, mai tarati. Golden L0 e
-L1 rigenerati, semi spostati (coppa 78 → 47, header 48 → 52, livello 49 → 47).
+Saves 5,08 → 5,83, shot-on-target conversion 53,6% → 49,1%: the gap
+with Wyscout (30,8%) and StatsBomb (32,8%) remains, consistently with `save.json`'s
+parameters declared arbitrary and to be calibrated at L3, never calibrated. Golden L0 and
+L1 regenerated, seeds moved (cup 78 → 47, header 48 → 52, level 49 → 47).
 
-## La misura del 224 (2026-11-27, opencode, DD-97/ADR-117)
+## The measurement of 224 (2026-11-27, opencode, DD-97/ADR-117)
 
-Stesso comando e bande del 223. DD-97 emenda ADR-042 §3 per il solo
-contatto aereo: `resolve_aerial` legge portata, passo di arrivo e poi la
-forza aerea già esistente, invece della sola forza. Nessun peso, soglia,
-opzione o gesto nuovo: l'ordine arriva dai dati che `aerial_contenders`
-calcolava già e nessun numero è stato scelto guardando la banda (A5-bis).
+Same command and bands as 223. DD-97 amends ADR-042 §3 only for aerial
+contact: `resolve_aerial` reads reach, arrival step and then the already existing
+aerial strength, instead of strength alone. No new weight, threshold,
+option or gesture: the order comes from data `aerial_contenders`
+already computed and no number was chosen by looking at the band (A5-bis).
 
-**14 su 20 confrontabili in banda** (15 nel 223). Fuori banda: `goals`
-5,13 contro 2,68 ± 1,65 (peggiora di 0,11), `shots` 31,02 contro
-24,60 ± 5,46 (29,35 nel 223, oltre il limite superiore di 30,06),
-`passes` 1191,65 contro 887,68 ± 122,81, `passes_accurate` 1080,05 contro
-739,17 ± 124,79, `aerial_duels` 8,55 contro 38,14 ± 12,98 (8,10 nel 223:
-migliora di 0,45 restando sotto il limite inferiore di 25,16),
-`throw_ins` 20,22 contro 42,72 ± 8,92. Le cause archiviate restano le
-stesse: volume dei passaggi (DD-82), uscita laterale non attribuita dalla
-fonte (DD-94), duello aereo (OI-100), tiro in porta (RUN 98). Nessuna di
-queste righe è stata tarata.
+**14 of 20 comparable in band** (15 in 223). Out of band: `goals`
+5,13 against 2,68 ± 1,65 (worse by 0,11), `shots` 31,02 against
+24,60 ± 5,46 (29,35 in 223, above the upper limit of 30,06),
+`passes` 1191,65 against 887,68 ± 122,81, `passes_accurate` 1080,05 against
+739,17 ± 124,79, `aerial_duels` 8,55 against 38,14 ± 12,98 (8,10 in 223:
+improves by 0,45 while staying below the lower limit of 25,16),
+`throw_ins` 20,22 against 42,72 ± 8,92. The archived causes remain the
+same: pass volume (DD-82), sideline exit not attributed by the
+source (DD-94), aerial duel (OI-100), shot on target (RUN 98). None of
+these rows was tuned.
 
-| metrica | 224 | 223 | reale | nota |
+| metric | 224 | 223 | real | note |
 |---|---|---|---|---|
-| goals | 5.13 | 5.02 | 2.68 ± 1.65 | fuori, RUN 98 |
-| own_goals | 0.28 | 0.27 | 0.10 ± 0.31 | in banda |
-| shots | 31.02 | 29.35 | 24.60 ± 5.46 | fuori di 0,96, non tarato |
-| shots_on_target | 10.33 | 10.23 | 8.69 ± 3.22 | in banda |
-| penalties | 0.25 | 0.12 | 0.33 ± 0.56 | in banda |
-| passes | 1191.65 | 1198.93 | 887.68 ± 122.81 | fuori, volume aperto (DD-82) |
-| passes_accurate | 1080.05 | 1085.60 | 739.17 ± 124.79 | fuori, volume aperto (DD-82) |
-| crosses | 8.63 | 8.37 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 8.55 | 8.10 | 38.14 ± 12.98 | fuori, OI-100 |
-| ground_duels | 161.18 | 159.18 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 20.00 | 19.38 | 16.03 ± 5.67 | in banda |
-| fouls | 22.17 | 22.15 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.68 | 2.77 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.22 | 0.27 | 0.24 ± 0.49 | in banda |
-| corners | 8.30 | 8.00 | 10.30 ± 3.58 | in banda |
-| throw_ins | 20.22 | 20.57 | 42.72 ± 8.92 | fuori, DD-94 |
-| goal_kicks | 16.13 | 15.78 | 17.15 ± 4.20 | in banda |
-| free_kicks | 26.68 | 26.45 | 29.45 ± 6.81 | in banda |
-| offsides | 6.15 | 5.65 | 4.26 ± 2.40 | in banda |
-| clearances | 26.42 | 24.75 | 29.53 ± 8.65 | in banda |
-| interceptions | 70.10 | 71.77 | 89.86 ± 13.97 | non confrontabile |
-| saves | 5.87 | 5.83 | 6.70 ± 2.82 | in banda |
-| stoppage_first_half_min | 2.98 | 3.12 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 5.76 | 5.47 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 5.13 | 5.02 | 2.68 ± 1.65 | out, RUN 98 |
+| own_goals | 0.28 | 0.27 | 0.10 ± 0.31 | in band |
+| shots | 31.02 | 29.35 | 24.60 ± 5.46 | out by 0,96, not tuned |
+| shots_on_target | 10.33 | 10.23 | 8.69 ± 3.22 | in band |
+| penalties | 0.25 | 0.12 | 0.33 ± 0.56 | in band |
+| passes | 1191.65 | 1198.93 | 887.68 ± 122.81 | out, volume open (DD-82) |
+| passes_accurate | 1080.05 | 1085.60 | 739.17 ± 124.79 | out, volume open (DD-82) |
+| crosses | 8.63 | 8.37 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 8.55 | 8.10 | 38.14 ± 12.98 | out, OI-100 |
+| ground_duels | 161.18 | 159.18 | 182.63 ± 27.54 | in band |
+| take_ons_won | 20.00 | 19.38 | 16.03 ± 5.67 | in band |
+| fouls | 22.17 | 22.15 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.68 | 2.77 | 3.97 ± 1.96 | in band |
+| red_cards | 0.22 | 0.27 | 0.24 ± 0.49 | in band |
+| corners | 8.30 | 8.00 | 10.30 ± 3.58 | in band |
+| throw_ins | 20.22 | 20.57 | 42.72 ± 8.92 | out, DD-94 |
+| goal_kicks | 16.13 | 15.78 | 17.15 ± 4.20 | in band |
+| free_kicks | 26.68 | 26.45 | 29.45 ± 6.81 | in band |
+| offsides | 6.15 | 5.65 | 4.26 ± 2.40 | in band |
+| clearances | 26.42 | 24.75 | 29.53 ± 8.65 | in band |
+| interceptions | 70.10 | 71.77 | 89.86 ± 13.97 | not comparable |
+| saves | 5.87 | 5.83 | 6.70 ± 2.82 | in band |
+| stoppage_first_half_min | 2.98 | 3.12 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 5.76 | 5.47 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-Golden L0 e L1 rigenerati, semi spostati (coppa e rigori solo-tiri 47 → 115,
-header in fuorigioco 52 → 45, livello al 90' 47 → 44). Il gemello
-`the_man_who_gets_there_first_wins_the_air` tiene ferma la scena e cambia
-solo arrivo e portata. La riga `shots` è uscita di banda per effetto della
-nuova risoluzione dei duelli aerei, non per una taratura: va indagata come
-possibile bug prima di qualunque aggiustamento (A5-bis).
+Golden L0 and L1 regenerated, seeds moved (cup and shootout-only 47 → 115,
+offside header 52 → 45, level at 90' 47 → 44). The twin
+`the_man_who_gets_there_first_wins_the_air` holds the scene still and changes
+only arrival and reach. The `shots` row went out of band as an effect of the
+new aerial-duel resolution, not of a tuning: it must be investigated as a
+possible bug before any adjustment (A5-bis).
 
-## La misura del 226 (2026-11-28, opencode, DD-99/ADR-119)
+## The measurement of 226 (2026-11-28, opencode, DD-99/ADR-119)
 
-Stesso comando e bande del 225. Prima parte di T17: la rimessa è un lancio con
-le mani a un compagno scelto dal battitore, non un calcio, e non segna
-direttamente (Leggi 15 e 10). Il fatto vive nella scena del lanciatore e nel
-`Pending` del suo passaggio; non c'è numero, soglia o gesto nuovo, e niente è
-stato scelto guardando la banda (A5-bis). I due gemelli cambiano un solo fatto
-a scena identica.
+Same command and bands as 225. First part of T17: the throw-in is a throw with
+the hands to a mate chosen by the taker, not a kick, and cannot score
+directly (Laws 15 and 10). The fact lives in the thrower's scene and in the
+`Pending` of his pass; there is no new number, threshold or gesture, and nothing
+was chosen by looking at the band (A5-bis). The two twins change a single fact
+with an identical scene.
 
-**13 su 20 confrontabili in banda** (13 nel 225). Fuori banda: `goals` 4,97
-contro 2,68 ± 1,65, `shots` 30,70 contro 24,60 ± 5,46, `passes` 1188,43 contro
-887,68 ± 122,81, `passes_accurate` 1077,40 contro 739,17 ± 124,79,
-`aerial_duels` 8,87 contro 38,14 ± 12,98, `throw_ins` 20,53 contro 42,72 ± 8,92
-e `offsides` 6,73 contro 4,26 ± 2,40 (6,95 nel 225: esce di 0,07 dal limite
-alto). Le sei righe vecchie restano con le cause archiviate: volume dei
-passaggi (DD-82), uscita laterale non attribuita dalla fonte (DD-94), duello
-aereo (OI-100), tiro in porta (RUN 98). La settima è stata indagata in RUN 101:
-il fischio non ha bug geometrico e il 73% dei casi nasce dalla linea difensiva
-che arretra dopo l'ultima decisione dell'attaccante; i 50 cm restano invariati.
-`ground_duels` 155,77 è appena dentro il limite basso (155,09): si tiene
-d'occhio, non si tarà. Nessun numero è stato adattato per rientrare in banda.
+**13 of 20 comparable in band** (13 in 225). Out of band: `goals` 4,97
+against 2,68 ± 1,65, `shots` 30,70 against 24,60 ± 5,46, `passes` 1188,43 against
+887,68 ± 122,81, `passes_accurate` 1077,40 against 739,17 ± 124,79,
+`aerial_duels` 8,87 against 38,14 ± 12,98, `throw_ins` 20,53 against 42,72 ± 8,92
+and `offsides` 6,73 against 4,26 ± 2,40 (6,95 in 225: out by 0,07 from the
+upper limit). The six old rows stay with archived causes: pass
+volume (DD-82), sideline exit not attributed by the source (DD-94), aerial
+duel (OI-100), shot on target (RUN 98). The seventh was investigated in RUN 101:
+the whistle has no geometry bug and 73% of cases arise from the defensive line
+dropping back after the attacker's last decision; the 50 cm stay unchanged.
+`ground_duels` 155,77 is just inside the lower limit (155,09): it is watched,
+not tuned. No number was adjusted to fall back into band.
 
-| metrica | 226 | 225 | reale | nota |
+| metric | 226 | 225 | real | note |
 |---|---|---|---|---|
-| goals | 4.97 | 5.47 | 2.68 ± 1.65 | fuori, RUN 98 |
-| own_goals | 0.33 | 0.23 | 0.10 ± 0.31 | in banda |
-| shots | 30.70 | 31.90 | 24.60 ± 5.46 | fuori di 0,64, non tarato |
-| shots_on_target | 10.87 | 10.90 | 8.69 ± 3.22 | in banda |
-| penalties | 0.17 | 0.18 | 0.33 ± 0.56 | in banda |
-| passes | 1188.43 | 1182.80 | 887.68 ± 122.81 | fuori, volume aperto (DD-82) |
-| passes_accurate | 1077.40 | 1067.63 | 739.17 ± 124.79 | fuori, volume aperto (DD-82) |
-| crosses | 7.97 | 9.55 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 8.87 | 8.40 | 38.14 ± 12.98 | fuori, OI-100 |
-| ground_duels | 155.77 | 160.78 | 182.63 ± 27.54 | in banda, 0,68 dal limite basso |
-| take_ons_won | 18.25 | 19.52 | 16.03 ± 5.67 | in banda |
-| fouls | 21.77 | 21.70 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.83 | 2.52 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.17 | 0.33 | 0.24 ± 0.49 | in banda |
-| corners | 8.60 | 8.52 | 10.30 ± 3.58 | in banda |
-| throw_ins | 20.53 | 21.05 | 42.72 ± 8.92 | fuori, DD-94 |
-| goal_kicks | 17.62 | 18.05 | 17.15 ± 4.20 | in banda |
-| free_kicks | 27.30 | 27.37 | 29.45 ± 6.81 | in banda |
-| offsides | 6.73 | 6.95 | 4.26 ± 2.40 | fuori di 0,07, indagata RUN 101: non bug |
-| clearances | 26.02 | 25.42 | 29.53 ± 8.65 | in banda |
-| interceptions | 72.90 | 72.37 | 89.86 ± 13.97 | non confrontabile |
-| saves | 6.53 | 6.15 | 6.70 ± 2.82 | in banda |
-| stoppage_first_half_min | 2.95 | 3.45 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 5.55 | 5.64 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 4.97 | 5.47 | 2.68 ± 1.65 | out, RUN 98 |
+| own_goals | 0.33 | 0.23 | 0.10 ± 0.31 | in band |
+| shots | 30.70 | 31.90 | 24.60 ± 5.46 | out by 0,64, not tuned |
+| shots_on_target | 10.87 | 10.90 | 8.69 ± 3.22 | in band |
+| penalties | 0.17 | 0.18 | 0.33 ± 0.56 | in band |
+| passes | 1188.43 | 1182.80 | 887.68 ± 122.81 | out, volume open (DD-82) |
+| passes_accurate | 1077.40 | 1067.63 | 739.17 ± 124.79 | out, volume open (DD-82) |
+| crosses | 7.97 | 9.55 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 8.87 | 8.40 | 38.14 ± 12.98 | out, OI-100 |
+| ground_duels | 155.77 | 160.78 | 182.63 ± 27.54 | in band, 0,68 from lower limit |
+| take_ons_won | 18.25 | 19.52 | 16.03 ± 5.67 | in band |
+| fouls | 21.77 | 21.70 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.83 | 2.52 | 3.97 ± 1.96 | in band |
+| red_cards | 0.17 | 0.33 | 0.24 ± 0.49 | in band |
+| corners | 8.60 | 8.52 | 10.30 ± 3.58 | in band |
+| throw_ins | 20.53 | 21.05 | 42.72 ± 8.92 | out, DD-94 |
+| goal_kicks | 17.62 | 18.05 | 17.15 ± 4.20 | in band |
+| free_kicks | 27.30 | 27.37 | 29.45 ± 6.81 | in band |
+| offsides | 6.73 | 6.95 | 4.26 ± 2.40 | out by 0,07, investigated RUN 101: not a bug |
+| clearances | 26.02 | 25.42 | 29.53 ± 8.65 | in band |
+| interceptions | 72.90 | 72.37 | 89.86 ± 13.97 | not comparable |
+| saves | 6.53 | 6.15 | 6.70 ± 2.82 | in band |
+| stoppage_first_half_min | 2.95 | 3.45 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 5.55 | 5.64 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-Golden L0 e L1 rigenerati, semi spostati: coppa e rigori solo-tiri 55 → 58,
-livello al 90' 55 → 45, header in fuorigioco 42 invariato. Il golden coppa è
+Golden L0 and L1 regenerated, seeds moved: cup and shootout-only 55 → 58,
+level at 90' 55 → 45, offside header 42 unchanged. The cup golden is
 `58:2e8d8dd470fe1cac8b4563f1f525bfbc94f0885bb928c052bb5fb916fd71d36b`.
-Gol, tiri e fuorigioco si muovono un po' verso la banda senza tarature: restano
-indizi, non numeri da ricalibrare. La parte restante di T17 (primo atto delle
-altre riprese, punizione indiretta) non è stata toccata.
+Goals, shots and offsides move slightly toward the band without tuning: they remain
+clues, not numbers to recalibrate. The remaining part of T17 (first act of the
+other restarts, indirect free kick) was not touched.
 
-## La misura del 227 (2026-11-28, opencode, DD-100/ADR-120)
+## The measurement of 227 (2026-11-28, opencode, DD-100/ADR-120)
 
-Stesso comando e bande del 226. T22: il cartellino rosso dice
-`second_yellow`, vero solo se la Legge 12 ha trasformato una seconda
-ammonizione; il giallo resta come prima e la disciplina di stagione continua
-a dedurre. Nessun numero, soglia, opzione o evento nuovo (A5-bis).
+Same command and bands as 226. T22: the red card says
+`second_yellow`, true only if Law 12 turned a second
+booking into a red; the yellow stays as before and season discipline keeps
+inferring it. No new number, threshold, option or event (A5-bis).
 
-**13 su 20 confrontabili in banda**, le stesse del 226: fuori restano `goals`
+**13 of 20 comparable in band**, the same as 226: out remain `goals`
 4,97, `shots` 30,70, `passes` 1188,43, `passes_accurate` 1077,40,
-`aerial_duels` 8,87, `throw_ins` 20,53 e `offsides` 6,73, tutte con la causa
-già archiviata (DD-82/91, DD-92, OI-100/DD-93, DD-94 e RUN 101). Nessuna
-riga è stata avvicinata alla banda cambiando un valore.
+`aerial_duels` 8,87, `throw_ins` 20,53 and `offsides` 6,73, all with their cause
+already archived (DD-82/91, DD-92, OI-100/DD-93, DD-94 and RUN 101). No
+row was moved toward the band by changing a value.
 
-L'hash di stato include gli eventi: il campo nuovo cambia i golden L0 base e
-istruito, che sono stati rigenerati. La coppa non ha rossi e resta identica;
-identici restano anche il golden L1, i semi e il seed della coppa (58).
+The state hash includes events: the new field changes the base and instructed L0
+goldens, which were regenerated. The cup has no reds and stays identical;
+identical too remain the golden L1, the seeds and the cup seed (58).
 
-## La misura del 228 (2026-11-28, DD-101/ADR-121)
+## The measurement of 228 (2026-11-28, DD-101/ADR-121)
 
-Stesso comando e bande del 227. T22/S8: all'espulsione del portiere in gioco
-i guanti passano subito al compagno più vicino alla propria porta, e ogni
-lettore in gioco legge `spatial.goalkeeper` invece del primo della rosa.
-Nessun numero, gate, evento o gesto nuovo (A5-bis).
+Same command and bands as 227. T22/S8: at the keeper's sending-off during play
+the gloves pass immediately to the mate closest to his own goal, and every
+in-play reader reads `spatial.goalkeeper` instead of the first squad entry.
+No new number, gate, event or gesture (A5-bis).
 
-**13 su 20 confrontabili in banda**, le stesse riga per riga del 227.
-Nessuno dei 60 semi ha un portiere espulso: `goals` 4,97, `shots` 30,70,
+**13 of 20 comparable in band**, row by row the same as 227.
+None of the 60 seeds has a sent-off keeper: `goals` 4,97, `shots` 30,70,
 `passes` 1188,43, `passes_accurate` 1077,40, `aerial_duels` 8,87,
-`throw_ins` 20,53 e `offsides` 6,73 restano fuori con le cause già
-archiviate (DD-82/91, DD-92, OI-100/DD-93, DD-94 e RUN 101). Nessuna riga
-è stata avvicinata alla banda cambiando un valore.
+`throw_ins` 20,53 and `offsides` 6,73 stay out with causes already
+archived (DD-82/91, DD-92, OI-100/DD-93, DD-94 and RUN 101). No row
+was moved toward the band by changing a value.
 
-Nessun hash cambia: i semi dei golden L0, della coppa e del golden L1
-restano identici; aggiornati solo i commenti che citano `SIM_VERSION` 228.
-Il guardi `the_gloves_pass_at_the_send_off_not_at_the_stoppage` e
-`laws_hold.rs` coprono il passaggio dei guanti nello stesso tick del
-cartellino, non la sosta successiva.
+No hash changes: the seeds of the L0 goldens, the cup and the golden L1
+stay identical; only the comments citing `SIM_VERSION` 228 were updated.
+The guard `the_gloves_pass_at_the_send_off_not_at_the_stoppage` and
+`laws_hold.rs` cover the gloves passing in the same tick as the
+card, not at the following stoppage.
 
-## La misura del 236 (2026-11-28, DD-112)
+## The measurement of 236 (2026-11-28, DD-112)
 
-Stesso comando e bande del 235. Tre lettori di stato allineati alle regole
-già decise: il possesso dopo il retropassaggio preso con le mani resta a chi
-ha il calcio di punizione; il portiere letto al primo tocco è quello con i
-guanti; i marchi di fuorigioco si azzerano su una spazzata avversaria.
-Nessun numero od opzione nuovo (A5-bis).
+Same command and bands as 235. Three state readers aligned with already
+decided rules: possession after a back pass taken with the hands stays with
+whoever takes the free kick; the keeper read at first touch is the one with
+the gloves; offside marks are cleared on an opponent's clearance.
+No new number or option (A5-bis).
 
-**12 su 20 confrontabili in banda**, come nel 235. Gol 5,55, tiri 34,20,
-`shots_on_target` 14,02, passaggi 1181,43, fuorigioco 7,27: si muovono con
-le nuove letture di stato, senza tarature. Le otto righe fuori banda
-conservano la causa già archiviata. Golden L0/L1 e semi rigenerati (coppa
-42 → 76, pari al 90′ 42 → 43, decisiva 43 → 42, rigori 76, header 42).
+**12 of 20 comparable in band**, as in 235. Goals 5,55, shots 34,20,
+`shots_on_target` 14,02, passes 1181,43, offsides 7,27: they move with
+the new state readings, without tuning. The eight out-of-band rows
+keep their already archived cause. Golden L0/L1 and seeds regenerated (cup
+42 → 76, 90′ draw 42 → 43, decisive 43 → 42, shootout 76, header 42).
 
-## La misura del 235 (2026-11-28, DD-110)
+## The measurement of 235 (2026-11-28, DD-110)
 
-Stesso comando e bande del 234. La distanza dell'avversario in una gara
-aerea si misura ora allo stesso punto del proprio bersaglio: drop point per
-la palla alta, palla stessa a terra. Prima i due numeri erano a punti
-diversi e il secondo uomo non partiva. Nessun numero, raggio o gate nuovo
+Same command and bands as 234. The opponent's distance in an aerial contest
+is now measured at the same point as one's own target: drop point for
+the high ball, the ball itself on the ground. Before, the two numbers were at
+different points and the second man did not set off. No new number, radius or gate
 (A5-bis).
 
-**12 su 20 confrontabili in banda**, identica al 234 riga per riga: gol
-5,75, tiri 33,78, `shots_on_target` 13,72, passaggi 1178,47, fuorigioco
-6,95, duelli aerei 9,47. Nessun seme della finestra ha una contesa in cui
-la distanza al drop point cambi la scelta: la correzione è di lettura e il
-suo effetto va cercato con un gemello end-to-end (DD-111 aperta), non nella
-media delle 60 partite. Golden e semi invariati.
+**12 of 20 comparable in band**, row by row identical to 234: goals
+5,75, shots 33,78, `shots_on_target` 13,72, passes 1178,47, offsides
+6,95, aerial duels 9,47. No seed in the window has a contest in which
+the distance to the drop point changes the choice: the fix is a reading fix and its
+effect must be sought with an end-to-end twin (DD-111 open), not in the
+average of the 60 matches. Golden and seeds unchanged.
 
-## La misura del 247 (2026-11-29, bug della spazzata aerea)
+## The measurement of 247 (2026-11-29, headed-clearance bug)
 
-SIM 246 aveva dato alla spazzata di testa i gate della spazzata di piede: oltre 25 m dalla propria porta l'opzione `Clear` non esisteva e `Actor::first_time` restituiva `None`, quindi il motore imponeva il controllo. Era un **bug di lettura**, non una scelta del giocatore (verdetto con sonda: 92 decisioni oltre 25 m, 0 candidati `Clear`, 0 spazzate). SIM 247 fa viaggiare `high_ball` nella scena percepita e salta i due gate solo per l'aria: la spazzata di testa torna da 1,57 a 3,68/partita sui semi 42..101, il totale da 14,22 a 16,62. Il residuo rispetto ai 7,02 del ramo automatico sono controlli scelti davvero dal giocatore, non numeri mancanti (A5-bis).
+SIM 246 had given the headed clearance the foot-clearance gates: beyond 25 m from his own goal the `Clear` option did not exist and `Actor::first_time` returned `None`, so the engine forced control. It was a **reading bug**, not a player choice (probe verdict: 92 decisions beyond 25 m, 0 `Clear` candidates, 0 clearances). SIM 247 makes `high_ball` travel in the perceived scene and skips the two gates only for the air: the headed clearance goes back from 1,57 to 3,68/match on seeds 42..101, the total from 14,22 to 16,62. The residue against the automatic branch's 7,02 are controls really chosen by the player, not missing numbers (A5-bis).
 
-**380 semi (una stagione vera), bundle a due fonti: 12 su 20 coperte**, come nel 246 ma con `clearances` 17,13 contro 15,20. Fuori: `passes` e `ground_duels` (cop=1/2), `passes_accurate`, `aerial_duels`, `take_ons_won`, `corners`, `throw_ins`, `clearances` (cop=0/2). Con l'envelope DD-122 (60 semi, 9 tattiche) siamo a **16 su 20 coperte**: coperte anche `passes`, `passes_accurate`, `take_ons_won`, `corners` e `goal_kicks`, perché l'intervallo delle tendenze incontra l'unione reale — causa di stile, non di abilità; il valore Mid/Normal resta stampato accanto. Restano scoperte `aerial_duels` (4,33–9,85 contro 25,16–78,50: non è solo definizione, va indagata come bug), `ground_duels`, `throw_ins` e `clearances` (envelope 13,92–25,50 interseca l'unione 20,88–61,58 ma con una sola fonte di supporto: DD-121 chiede due fonti). Nessun numero è stato scelto per coprire queste righe. Golden L0 e semi rigenerati (coppa 67, livello 43, kicks 67, header 44, decisiva 42).
+**380 seeds (one real season), two-source bundle: 12 of 20 covered**, as in 246 but with `clearances` 17,13 against 15,20. Out: `passes` and `ground_duels` (cop=1/2), `passes_accurate`, `aerial_duels`, `take_ons_won`, `corners`, `throw_ins`, `clearances` (cop=0/2). With the DD-122 envelope (60 seeds, 9 tactics) we are at **16 of 20 covered**: `passes`, `passes_accurate`, `take_ons_won`, `corners` and `goal_kicks` are covered too, because the tendencies' interval meets the real union — a style cause, not an ability one; the Mid/Normal value stays printed alongside. Still uncovered: `aerial_duels` (4,33–9,85 against 25,16–78,50: it is not only definition, it must be investigated as a bug), `ground_duels`, `throw_ins` and `clearances` (envelope 13,92–25,50 intersects the union 20,88–61,58 but with only one supporting source: DD-121 asks for two). No number was chosen to cover these rows. Golden L0 and seeds regenerated (cup 67, level 43, kicks 67, header 44, decisive 42).
 
-## La misura del 245 (2026-11-29, chiusura DD-109/DD-119)
+## The measurement of 248
 
-Stesso comando e bande del 244. DD-109 gradua il `clear` del tiro invece di azzerarlo quando l'unico contendente ha margine infinito: il guard cambia, la misura 42..101 non si muove (**14 su 20 confrontabili in banda**, identica al 244) e golden e semi restano invariati — nessun seme della finestra cade nel caso coperto dal guard. DD-119 chiusa senza modifica al modello: il blocco legge già 4730 cm con palla contro 3700 senza e lo shift 270, con guard speculare.
+Three reading/physics bugs of DD-120 were fixed with twins: `arrival` now reads the opponent from the perceived scene (`an_unseen_man_does_not_press_the_arrival`), the high ball is imaged at the contact point instead of the end of the tick (`the_first_touch_is_imaged_at_the_contact_not_at_the_end_of_the_tick`), and the landing chosen by `Actor::first_time` now directs the header (`the_header_goes_to_the_landing_he_chose`). No number, option or gate was added (A5-bis). `aerial_duels` was investigated as a bug first: the chain `Duel{aerial:true}` is complete and the gap is a source unit (Wyscout halves per-player rows, openplay does not; about 80% of high balls have no contender in real matches too), so the row is left uncovered with its cause declared. The measurement at 380 seeds with `--no-envelope` and the 60-seed tactic envelope were restarted after the server interruption; the final numbers are the ones written in `measure248-season.log` and `measure248-envelope.log` at commit time. Golden L0 and seeds regenerated (cup 43, level 43, kicks 43, header 46, decided 42).
 
-`clearances` 20,22 contro 29,53 ± 8,65 (fuori di 0,66): il conteggio è esatto (`engine.rs:136`, un evento per atto; il lato Wyscout riproduce 29,531579 sul grezzo, `eventId 7 / subEventId 71`). Non è il buco dei rinvii: ogni spazzata passa da `technique.rs:504-510` (piede) o `:396-402` (testa). La differenza è di **repertorio e definizione**: il piede è offerto solo entro `clear_zone_cm` e sotto pressione (`read.rs:1340`) e la testa resta una regola automatica benché ADR-064 passo 4 la voglia come scelta (`doctrine/adr/064:33`). Sul grezzo Wyscout il 58,30% delle spazzate ha il tag `1401` (intercetto) contro l'8,41% del motore, e c'è 1 calcio d'inizio per partita etichettato `Clearance`: il referto usa un'etichetta d'osservatore più larga. StatsBomb Liga 2020/21 (ADR-064:14) dà 16,2 di piede e 13,8 di testa contro 13,20 + 7,02 del motore; competizione e licenza diverse, solo indizio. Nessun valore scelto guardando la banda (A5-bis); DD-120 aperta per compiere ADR-064 passo 4, non per tarare.
+## The measurement of 245 (2026-11-29, closure DD-109/DD-119)
 
-## La misura del 244 (2026-11-29, settimo loop audit/fix)
+Same command and bands as 244. DD-109 grades the shot's `clear` instead of zeroing it when the only contender has infinite margin: the guard changes, the 42..101 measurement does not move (**14 of 20 comparable in band**, identical to 244) and golden and seeds stay unchanged — no seed in the window falls in the case covered by the guard. DD-119 closed without model change: the block already reads 4730 cm with ball against 3700 without and shift 270, with a mirror guard.
 
-Stesso comando e bande del 243. Due rami di uscita dal fondo applicavano la ripresa senza raccontarla: il `GoalKick` entrava nel conteggio solo quando il fischio passava da `restart_if_out`. Ora `tell_restart` è l'unico punto che traduce la ripresa in evento, ovunque sia assegnata. Il ricevitore immaginato usa i propri nervi creduti (SIM 241 aveva corretto solo il piede). La narrativa sceglie il tiro del marcatore. T14-bis: il fischio dei 90′ è emesso anche quando seguono i supplementari, così il recupero del secondo tempo si legge dal confine giusto. Nessun numero od opzione nuovo (A5-bis).
+`clearances` 20,22 against 29,53 ± 8,65 (out by 0,66): the count is exact (`engine.rs:136`, one event per act; the Wyscout side reproduces 29,531579 on the raw, `eventId 7 / subEventId 71`). It is not the goal-kick gap: every clearance goes through `technique.rs:504-510` (foot) or `:396-402` (head). The difference is of **repertoire and definition**: the foot is offered only within `clear_zone_cm` and under pressure (`read.rs:1340`) and the head remains an automatic rule although ADR-064 step 4 wants it as a choice (`doctrine/adr/064:33`). On the raw Wyscout 58,30% of clearances carry tag `1401` (interception) against the engine's 8,41%, and there is 1 kick-off per match labeled `Clearance`: the report uses a wider observer label. StatsBomb Liga 2020/21 (ADR-064:14) gives 16,2 foot and 13,8 head against the engine's 13,20 + 7,02; different competition and license, only a clue. No value chosen by looking at the band (A5-bis); DD-120 open to complete ADR-064 step 4, not to tune.
 
-**14 su 20 confrontabili in banda** (era 13). `goal_kicks` 14,00 rientra nella banda 12,95–21,35 per evento raccontato in più, non per taratura. Con DD-118 `take_ons_won` scende da 26,50 a **25,43**: togliere lo shielding dal conteggio non basta a rientrare nella banda 10,36–21,70, quindi il residuo resta una causa di frequenza della scelta TakeOn, dichiarata e non tarata. Restano fuori: passaggi, passaggi accurati, duelli aerei (definizione per contendente), `take_ons_won`, rimesse, spazzate. Golden L0 e semi rigenerati (coppa/rigori 99→50, livello 43→50, header 42→51, decisiva 42 invariata).
+## The measurement of 244 (2026-11-29, seventh audit/fix loop)
 
-## La misura del 243 (2026-11-29, sesto loop audit/fix)
+Same command and bands as 243. Two goal-line-exit branches applied the restart without telling it: `GoalKick` entered the count only when the whistle passed through `restart_if_out`. Now `tell_restart` is the only point translating a restart into an event, wherever it is assigned. The imagined receiver uses his own believed nerves (SIM 241 had corrected only the foot). The narrative chooses the scorer's shot. T14-bis: the 90′ whistle is emitted even when extra time follows, so second-half stoppage is read from the right boundary. No new number or option (A5-bis).
 
-Stesso comando e bande del 242. Il difensore che entra in duello è il più vicino al pallone, il jockey usa la banda di pressione perché non fa contatto (ADR-042), il tool non conta i calci della serie dei rigori come eventi della partita (Law 10), il pacchetto è validato per serie e `RunReport::is_ok` rifiuta un run vuoto. Nessun numero od opzione nuovo (A5-bis).
+**14 of 20 comparable in band** (was 13). `goal_kicks` 14,00 returns to band 12,95–21,35 for one more told event, not for tuning. With DD-118 `take_ons_won` drops from 26,50 to **25,43**: removing shielding from the count is not enough to return to band 10,36–21,70, so the residue remains a TakeOn choice-frequency cause, declared and not tuned. Still out: passes, accurate passes, aerial duels (definition per contender), `take_ons_won`, throw-ins, clearances. Golden L0 and seeds regenerated (cup/shootout 99→50, level 43→50, header 42→51, decisive unchanged 42).
 
-**13 su 20 confrontabili in banda**, come nel 242. `goal_kicks` 12,17 resta fuori dal limite basso di 0,78; `take_ons_won` 25,18 fuori con la causa di scelta già dichiarata. La DD candidata sul gain `past` del TakeOn è stata esaminata e **scartata**: `sure` è la probabilità di vincere il contatto, non una dichiarazione di aver già superato l'uomo. Golden L0 rigenerati, semi invariati.
+## The measurement of 243 (2026-11-29, sixth audit/fix loop)
 
-## La misura del 242 (2026-11-29, quinto loop audit/fix)
+Same command and bands as 242. The defender entering the duel is the nearest to the ball, the jockey uses the pressure band because it makes no contact (ADR-042), the tool does not count shootout kicks as match events (Law 10), the package is validated per league and `RunReport::is_ok` rejects an empty run. No new number or option (A5-bis).
 
-Stesso comando e bande del 241. Il loft pesa l'errore con la distanza del proprio target, il colpo di testa legge la scena percepita, il calcio indiretto attribuisce il tiro al battitore letto prima dello azzeramento di `pending`, il gate `--check` rifiuta scenari vuoti e la scheda squadra legge il fatto `bodies` più recente. Nessun numero od opzione nuovo (A5-bis).
+**13 of 20 comparable in band**, as in 242. `goal_kicks` 12,17 stays out by 0,78 from the lower limit; `take_ons_won` 25,18 out with the choice cause already declared. The candidate DD on the TakeOn `past` gain was examined and **discarded**: `sure` is the probability of winning the contact, not a declaration of having already beaten the man. Golden L0 regenerated, seeds unchanged.
 
-**13 su 20 confrontabili in banda**, come nel 241. `goal_kicks` 12,48 esce di 0,47 dal limite basso; `take_ons_won` 25,32 resta fuori con la causa di scelta già dichiarata. Nessuna riga è stata ritoccata per rientrare. Golden L0 e semi rigenerati (coppa/rigori 67 → 99, livello 42 → 43, decisiva 43 → 42, header 42 invariato).
+## The measurement of 242 (2026-11-29, fifth audit/fix loop)
 
-## La misura del 241 (2026-11-29, quarto loop audit/fix)
+Same command and bands as 241. The loft weighs the error with its own target's distance, the header reads the perceived scene, the indirect kick attributes the shot to the taker read before `pending` was cleared, the `--check` gate rejects empty scenarios and the team card reads the most recent `bodies` fact. No new number or option (A5-bis).
 
-Stesso comando e bande del 240. Il ricevitore immaginato nel lookahead calcia col piede del compagno creduto, l'intercettazione di una spazzata di prima resta contata, il take-on vinto sotto jockey porta il suo duello a terra, e «Perché» dice il minuto del record. Nessun numero od opzione nuovo (A5-bis).
+**13 of 20 comparable in band**, as in 241. `goal_kicks` 12,48 is out by 0,47 from the lower limit; `take_ons_won` 25,32 stays out with the choice cause already declared. No row was touched to fall back in. Golden L0 and seeds regenerated (cup/shootout 67 → 99, level 42 → 43, decisive 43 → 42, header unchanged 42).
 
-**13 su 20 confrontabili in banda**, come nel 240. `take_ons_won` 25,90 resta fuori: il conteggio è pulito (il Dribble senza Duel non è più conteggiato e il motore ora emette il Duel), quindi l'eccesso è la frequenza della scelta TakeOn e va decisa con DD, non con un peso. Golden L0 e semi rigenerati (coppa/rigori 59 → 67, livello 50 → 42, decisiva al 90′ 42 → 43, header 42 invariato).
+## The measurement of 241 (2026-11-29, fourth audit/fix loop)
 
-## La misura del 240 (2026-11-29, terzo loop audit/fix)
+Same command and bands as 240. The imagined receiver in the lookahead kicks with the believed mate's foot, the interception of a first-time clearance stays counted, the take-on won under jockey brings its ground duel, and "Why" says the record's minute. No new number or option (A5-bis).
 
-Stesso comando e bande del 239. Il lancio di rimessa è letto con le mani e senza pressione del calcio (Law 15), il primo tocco legge l'avversario dalla scena percepita (ADR-062), il tuffo 2.5D segue lo sguardo (solo vista). Nessun numero od opzione nuovo (A5-bis).
+**13 of 20 comparable in band**, as in 240. `take_ons_won` 25,90 stays out: the count is clean (a Dribble without Duel is no longer counted and the engine now emits the Duel), so the excess is TakeOn choice frequency and must be decided with a DD, not a weight. Golden L0 and seeds regenerated (cup/shootout 59 → 67, level 50 → 42, decisive at 90′ 42 → 43, header unchanged 42).
 
-**13 su 20 confrontabili in banda** (12 nel 239): rientra `offsides` 6,58 (limite alto 6,66); `shots_on_target` 10,10 resta in banda. Fuori restano le otto righe note, in primis `take_ons_won` 27,20: sonda su 60 semi (1557 Dribble, 0 senza campo `won`, 0 duplicati, 95,9% dal ramo tackle) esclude il doppio conteggio e l'etichetta post-hoc; la causa è il comportamento del TakeOn vinto e va decisa con DD, non tarata. Golden L0 e semi rigenerati (coppa/rigori 52 → 59, livello 50 invariato, header 52 → 42).
+## The measurement of 240 (2026-11-29, third audit/fix loop)
 
-## La misura del 239 (2026-11-29, finding senza DD)
+Same command and bands as 239. The throw-in is read with the hands and without kicking pressure (Law 15), the first touch reads the opponent from the perceived scene (ADR-062), the 2.5D dive follows gaze (view only). No new number or option (A5-bis).
 
-Stesso comando e bande del 238. SIM 239 raccoglie i finding di codice rimasti del secondo audit: al fischio un knock e un piano sullo stesso uomo contano un cambio Law 3 solo, e l'entrante già sostituito non torna in campo; al primo tocco la scena riceve `heights` e `intesa` come per il portatore. Nessun numero od opzione nuovo (A5-bis).
+**13 of 20 comparable in band** (12 in 239): `offsides` 6,58 returns (upper limit 6,66); `shots_on_target` 10,10 stays in band. The eight known rows stay out, first of all `take_ons_won` 27,20: a probe on 60 seeds (1557 Dribbles, 0 without a `won` field, 0 duplicates, 95,9% from the tackle branch) rules out double counting and the post-hoc label; the cause is won-TakeOn behavior and must be decided with a DD, not tuned. Golden L0 and seeds regenerated (cup/shootout 52 → 59, level unchanged 50, header 52 → 42).
 
-**12 su 20 confrontabili in banda**, come nel 238. `shots` 28,13, `shots_on_target` 9,63, `take_ons_won` 25,55: quest'ultimo resta fuori con la causa da indagare, non da tarare. Cambia solo il golden con istruzioni; i semi e il golden L0 base restano identici. `SEASON_VERSION` 11 per i finding L1 su ruolo fissato e seme di partita, senza effetto sulla misura.
+## The measurement of 239 (2026-11-29, finding without DD)
 
-## La misura del 238 (2026-11-29, DD-116/117)
+Same command and bands as 238. SIM 239 gathers the remaining code findings of the second audit: at the whistle a knock and a plan on the same man count as one Law 3 substitution only, and the already substituted entrant does not come back on; at first touch the scene receives `heights` and `intesa` as for the carrier. No new number or option (A5-bis).
 
-Stesso comando e bande del 237. Il portatore immagina la propria corsa col proprio passo (DD-116) e il secondo difensore legge il contrasto come atto del secondo uomo, graduato dal pericolo che il primo lascia e senza ereditare il tick del primo lettore (DD-117). Nessun numero od opzione scelto guardando la banda (A5-bis).
+**12 of 20 comparable in band**, as in 238. `shots` 28,13, `shots_on_target` 9,63, `take_ons_won` 25,55: the latter stays out with the cause to investigate, not to tune. Only the instructed golden changes; the seeds and the base L0 golden stay identical. `SEASON_VERSION` 11 for the L1 findings on fixed role and match seed, with no effect on the measurement.
 
-**12 su 20 confrontabili in banda** (11 nel 237): rientrano `shots` 28,10 e `shots_on_target` 9,63, che nel 237 erano usciti di pochi centimetri; esce `take_ons_won` 25,48 contro 16,03 ± 5,67. `corners` 6,73 rientra di un centimetro dal limite basso. Le otto righe fuori conservano la causa dichiarata: non c'è stata alcuna taratura. Golden L0/L1 e semi rigenerati (coppa e rigori 74 → 52, livello al 90′ 44 → 50, colpo di testa in fuorigioco 42 → 52).
+## The measurement of 238 (2026-11-29, DD-116/117)
 
-## La misura del 237 (2026-11-28, DD-113/114/115)
+Same command and bands as 237. The carrier imagines his own run with his own step (DD-116) and the second defender reads the challenge as an act of the second man, graded by the danger the first leaves and without inheriting the first reader's tick (DD-117). No number or option chosen by looking at the band (A5-bis).
 
-Stesso comando e bande del 234. SIM 237 raccoglie i rilievi di `audit_bug_repo.md`: il riconoscimento legato all'uomo percepito (DD-113), il ruolo d'identità separato dal posto tattico (DD-114, `SEASON_VERSION` 10), la proneness tolta da `role_fit` (DD-115), una pressione sola per il calcio, l'indiretto nella propria porta, `ShotType` dall'aim scelto, i guanti letti per identità, il record v3 e la validazione del pack. Nessun numero od opzione scelto guardando la banda (A5-bis).
+**12 of 20 comparable in band** (11 in 237): `shots` 28,10 and `shots_on_target` 9,63 return, having left by a few centimeters in 237; `take_ons_won` 25,48 leaves against 16,03 ± 5,67. `corners` 6,73 returns by one centimeter from the lower limit. The eight out rows keep their declared cause: no tuning took place. Golden L0/L1 and seeds regenerated (cup and shootout 74 → 52, level at 90′ 44 → 50, offside header 42 → 52).
 
-**11 su 20 confrontabili in banda** (12 nel 234): escono `shots` 30,22 contro 24,60 ± 5,46 (0,16 sopra il limite), `shots_on_target` 11,97 contro 8,69 ± 3,22 (0,06 sopra), `goal_kicks` 11,47 contro 17,15 ± 4,20 e `clearances` 18,47 contro 29,53 ± 8,65; rientra `free_kicks` 30,73. Le altre righe conservano la causa dichiarata. Le due righe di tiri sono a pochi centimetri dal limite e non sono state ritoccate: la misura va riletta con la SIM 238 (muro sulla linea di porta, Law 13) prima di ogni decisione. Golden L0/L1 e semi rigenerati (coppa e rigori 76 → 74, livello al 90′ 43 → 44).
+## The measurement of 237 (2026-11-28, DD-113/114/115)
 
-## La misura del 234 (2026-11-28, DD-108)
+Same command and bands as 234. SIM 237 gathers the findings of `audit_bug_repo.md`: recognition tied to the perceived man (DD-113), identity role separate from the tactical place (DD-114, `SEASON_VERSION` 10), proneness removed from `role_fit` (DD-115), a single pressure for the kick, the indirect into his own goal, `ShotType` from the chosen aim, gloves read for identity, record v3 and pack validation. No number or option chosen by looking at the band (A5-bis).
 
-Stesso comando e bande del 233. Il forecast dei blocchi del tiro legge ora
-la potenza del singolo candidato invece del solo tiro forte; la forza
-esplosiva resta la media dichiarata perché il corpo del tiratore non è un
-fatto di Plane B (DD-109 aperta). Nessun numero od opzione nuovo (A5-bis).
+**11 of 20 comparable in band** (12 in 234): `shots` 30,22 against 24,60 ± 5,46 (0,16 above the limit), `shots_on_target` 11,97 against 8,69 ± 3,22 (0,06 above) leave, `goal_kicks` 11,47 against 17,15 ± 4,20 and `clearances` 18,47 against 29,53 ± 8,65; `free_kicks` 30,73 returns. The other rows keep their declared cause. The two shot rows are a few centimeters from the limit and were not touched: the measurement must be reread with SIM 238 (wall on the goal line, Law 13) before any decision. Golden L0/L1 and seeds regenerated (cup and shootout 76 → 74, level at 90′ 43 → 44).
 
-**12 su 20 confrontabili in banda**, come nel 233. Gol 5,75, tiri 33,78,
-`shots_on_target` 13,72, passaggi 1178,47, fuorigioco 6,95: si muovono con
-la nuova lettura del tiro, senza che un valore sia scelto guardando la banda.
-Le otto righe fuori banda conservano la causa già archiviata. Golden L0/L1 e
-semi rigenerati (coppa e livello 50 → 42, amichevole decisiva 42 → 43,
-rigori 42, header 42). Il `clear` del tiro resta un veto binario: DD-109
-aperta, nessuna modifica al motore.
+## The measurement of 234 (2026-11-28, DD-108)
 
-## La misura del 233 (2026-11-28, DD-106)
+Same command and bands as 233. The forecast of shot blocks now reads
+the individual candidate's power instead of only the strong shot; the explosive
+strength stays the declared average because the shooter's body is not a
+plan-B fact (DD-109 open). No new number or option (A5-bis).
 
-Stesso comando e bande del 232. Il lancio e la spazzata erano valutati con
-l'errore di un calciatore medio (`error_rad(0.5, 0.75, …)`), mentre il motore
-li calcia con la tecnica del giocatore (`resolve_pass`, `resolve_clearance`).
-Ora entrambi usano `own_pass_spread`, la stessa lettura del passaggio a
-terra: l'errore che il giocatore si aspetta dal proprio piede, la sua
-compostezza e la scala dichiarata dell'errore di passaggio; la spazzata è
-letta a potenza piena, come la esegue il motore. Nessun numero od opzione
-nuovo (A5-bis).
+**12 of 20 comparable in band**, as in 233. Goals 5,75, shots 33,78,
+`shots_on_target` 13,72, passes 1178,47, offsides 6,95: they move with
+the new shot reading, without any value chosen by looking at the band.
+The eight out-of-band rows keep their already archived cause. Golden L0/L1 and
+seeds regenerated (cup and level 50 → 42, decisive friendly 42 → 43,
+shootout 42, header 42). The shot's `clear` remains a binary veto:
+DD-109 open, no engine change.
 
-**12 su 20 confrontabili in banda**, come nel 232. Gol 5,58, tiri 32,80,
-`shots_on_target` 13,18, passaggi 1172,00, fuorigioco 6,77: si muovono
-secondo la nuova lettura dei calci lunghi, senza che un valore sia cercato
-nella banda. Le otto righe fuori banda conservano la causa già archiviata
-(DD-82/91, DD-92, RUN 103, OI-100/DD-93, DD-94, DD?-88). Golden L0/L1 e
-semi rigenerati (coppa e livello 43 → 50, rigori 50, header 42 invariato).
+## The measurement of 233 (2026-11-28, DD-106)
 
-## La misura del 232 (2026-11-28, DD-105)
-
-Stesso comando e bande del 231. Due lettori della pressione del calcio —
-`decide` (quella che il passatore si aspetta) e `play_shot` (quella che il
-tiro incontra) — escludevano ancora `opponents.iter().skip(1)` credendolo
-il portiere: dopo SIM 228 quel posto può essere un uomo di movimento che
-pressa, e chi ha davvero i guanti veniva conteggiato. Ora entrambi leggono
-`spatial.goalkeeper(...)` tramite un unico helper, la stessa verità che SIM
-230 aveva già dato alla spazzata. Nessun numero, raggio od opzione nuovo
+Same command and bands as 232. The loft and the clearance were evaluated with
+an average footballer's error (`error_rad(0.5, 0.75, …)`), while the engine
+kicks them with the player's technique (`resolve_pass`, `resolve_clearance`).
+Now both use `own_pass_spread`, the same reading as the ground pass:
+the error the player expects from his own foot, his
+composure and the declared scale of the passing error; the clearance is
+read at full power, as the engine executes it. No new number or option
 (A5-bis).
 
-**12 su 20 confrontabili in banda**, identica al 231 riga per riga: gol
-4,98, tiri 32,13, `shots_on_target` 12,32, passaggi 1178,52, fuorigioco
-7,12. Nessun seme della finestra ha un portiere che cambia in gioco, quindi
-la correzione non tocca le 60 partite misurate; le otto righe fuori banda
-conservano la causa già archiviata. Golden e semi invariati, aggiornati
-solo i commenti di versione.
+**12 of 20 comparable in band**, as in 232. Goals 5,58, shots 32,80,
+`shots_on_target` 13,18, passes 1172,00, offsides 6,77: they move
+according to the new long-kick reading, without any value looked for in
+the band. The eight out-of-band rows keep the already archived cause
+(DD-82/91, DD-92, RUN 103, OI-100/DD-93, DD-94, DD?-88). Golden L0/L1 and
+seeds regenerated (cup and level 43 → 50, shootout 50, header unchanged 42).
 
-## La misura del 231 (2026-11-28, DD-104/ADR-124)
+## The measurement of 232 (2026-11-28, DD-105)
 
-Stesso comando e bande del 230. Residuo T17: su palla morta il battitore
-aveva ancora le opzioni del portatore a palla viva. Sonda read-only sui semi
-42..101: 1291 prime azioni non-calcio, calcio d'inizio condotto in 60 partite
-su 60. `dead_ball` entra nella scena e toglie conduzione, attesa e `Shift`;
-restano passaggi, tiri e spazzate. Senza opzioni il fallback è il calcio lungo
-con `clear_length_cm` già dichiarato in `kick.json`: nessun numero od evento
-nuovo (A5-bis).
-
-**12 su 20 confrontabili in banda** (era 13): gol 4,98, tiri 32,13,
-`shots_on_target` 12,32, passaggi 1178,52, fuorigioco 7,12. Otto righe fuori
-banda: le sette già archiviate e `offsides`, che passa di 0,46 oltre il limite
-alto (+0,47) come conseguenza dei nuovi calci d'inizio battuti con un calcio
-invece che con la conduzione; è un effetto dichiarato della regola, non un
-valore cercato nella banda. `shots_on_target` resta fuori con la causa di RUN
-103 (conteggio esatto, extra dai calci indiretti del 229), non tarata. Golden
-L0 base/istruito/coppa e L1 rigenerati: semi coppa 131 → 43, pareggio al 90′
-50 → 43, primo rigore della serie 43, header 44 → 42.
-
-## La misura del 230 (2026-11-28, DD-103/ADR-123)
-
-Stesso comando e bande del 229. Ultimo residuo T22: la pressione della
-spazzata escludeva il primo uomo della rosa, che dopo il passaggio dei guanti
-in gioco (SIM 228) non è più il portiere. Ora esclude `spatial.goalkeeper`,
-l'uomo che ha i guanti in quel momento (Law 3). `denial` e muro erano già
-chiusi dall'ADR-121. Nessun numero, raggio, soglia, opzione o evento nuovo
+Same command and bands as 231. Two readers of kicking pressure —
+`decide` (the one the passer expects) and `play_shot` (the one the
+shot meets) — still excluded `opponents.iter().skip(1)` believing it
+was the keeper: after SIM 228 that place can be a moving man who
+presses, and the one really wearing the gloves was being counted. Now both read
+`spatial.goalkeeper(...)` through a single helper, the same truth SIM
+230 had already given the clearance. No new number, radius or option
 (A5-bis).
 
-**13 su 20 confrontabili in banda**, identica al 229 riga per riga: gol 5,07,
-tiri 33,95, `shots_on_target` 13,40, passaggi 1184,18, fuorigioco 6,65. Le
-sette righe fuori banda conservano la causa già archiviata; `shots_on_target`
-è indagata in RUN 103: conteggio esatto, l'extra nasce dai calci indiretti del
-229, non tarata. Nessun seme dei golden e della
-coppa cambia portiere in gioco: hash e semi invariati, aggiornati solo i
-commenti di versione. Con questo T22 è chiuso.
+**12 of 20 comparable in band**, row by row identical to 231: goals
+4,98, shots 32,13, `shots_on_target` 12,32, passes 1178,52, offsides
+7,12. No seed in the window has a keeper changing during play, so
+the fix does not touch the 60 measured matches; the eight out-of-band rows
+keep the already archived cause. Golden and seeds unchanged, only
+version comments updated.
 
-## La misura del 229 (2026-11-28, DD-102/ADR-122)
+## The measurement of 231 (2026-11-28, DD-104/ADR-124)
 
-Stesso comando e bande del 228. T22 con il residuo T17: il passaggio
-deliberato di un compagno preso con le mani dal portiere dà ora una punizione
-indiretta dal punto del contatto (dalla linea dell'area piccola se il contatto
-era dentro), e il gol del primo calcio non conta finché un altro uomo non
-tocca il pallone. Nessun numero, soglia, opzione, cartellino o evento nuovo
+Same command and bands as 230. Residue T17: on a dead ball the taker
+still had the live-ball carrier's options. Read-only probe on seeds
+42..101: 1291 first non-kick actions, kick-off carried in 60 matches out
+of 60. `dead_ball` enters the scene and removes carrying, waiting and `Shift`;
+passes, shots and clearances remain. With no options the fallback is the long kick
+with `clear_length_cm` already declared in `kick.json`: no new number or event
 (A5-bis).
 
-**13 su 20 confrontabili in banda**, come nel 228. `offsides` 6,65 contro
-4,26 ± 2,40 rientra di un centimetro (era 6,73 fuori); `shots_on_target`
-13,40 contro 8,69 ± 3,22 ne esce (era in banda), insieme a `goals` 5,07,
+**12 of 20 comparable in band** (was 13): goals 4,98, shots 32,13,
+`shots_on_target` 12,32, passes 1178,52, offsides 7,12. Eight rows out of
+band: the seven already archived and `offsides`, which moves 0,46 past the
+upper limit (+0,47) as a consequence of the new kick-offs taken with a kick
+instead of carrying; it is a declared effect of the rule, not a value looked for
+in the band. `shots_on_target` stays out with RUN 103's cause
+(exact count, extra from the 229 indirect kicks), not tuned. Golden
+L0 base/instructed/cup and L1 regenerated: cup seeds 131 → 43, 90′ draw
+50 → 43, first shootout kick 43, header 44 → 42.
+
+## The measurement of 230 (2026-11-28, DD-103/ADR-123)
+
+Same command and bands as 229. Last T22 residue: the clearance's pressure
+excluded the first squad man, who after gloves passing in play (SIM 228) is no
+longer the keeper. Now it excludes `spatial.goalkeeper`, the man holding
+the gloves at that moment (Law 3). `denial` and wall were already
+closed by ADR-121. No new number, radius, threshold, option or event
+(A5-bis).
+
+**13 of 20 comparable in band**, row by row identical to 229: goals 5,07,
+shots 33,95, `shots_on_target` 13,40, passes 1184,18, offsides 6,65. The
+seven out-of-band rows keep their already archived cause; `shots_on_target`
+is investigated in RUN 103: exact count, the extra arises from 229's indirect
+kicks, not tuned. No golden or cup seed has a keeper changing during
+play: hash and seeds unchanged, only version comments updated. With this T22 is
+closed.
+
+## The measurement of 229 (2026-11-28, DD-102/ADR-122)
+
+Same command and bands as 228. T22 with the T17 residue: a mate's deliberate
+pass taken with the hands by the keeper now gives an indirect free kick
+from the point of contact (from the six-yard line if the contact
+was inside), and the first kick's goal does not count until another man
+touches the ball. No new number, threshold, option, card or event
+(A5-bis).
+
+**13 of 20 comparable in band**, as in 228. `offsides` 6,65 against
+4,26 ± 2,40 returns by one centimeter (it was 6,73 out); `shots_on_target`
+13,40 against 8,69 ± 3,22 leaves (it was in band), together with `goals` 5,07,
 `shots` 33,95, `passes` 1184,18, `passes_accurate` 1075,05, `aerial_duels`
-8,55 e `throw_ins` 20,73. Le ultime sei conservano la causa già archiviata
-(DD-82/91, DD-92, OI-100/DD-93, DD-94); `shots_on_target` segue il volume dei
-tiri ed è indagata in RUN 103: conteggio esatto, causa nei nuovi calci
-indiretti, non tarata. Nessun valore è stato scelto guardando la banda.
+8,55 and `throw_ins` 20,73. The last six keep their already archived cause
+(DD-82/91, DD-92, OI-100/DD-93, DD-94); `shots_on_target` follows shot
+volume and is investigated in RUN 103: exact count, cause in the new
+indirect kicks, not tuned. No value was chosen by looking at the band.
 
-Cambia il comportamento, quindi tutti gli hash sono stati rigenerati: golden
-L0 base e istruito, golden L0 coppa con seed 58 → 131, semi dei test (header
-in fuorigioco 42 → 44, pareggio al 90′ 45 → 50) e golden L1. Nessuna taratura.
+Behavior changes, so all hashes were regenerated: golden
+L0 base and instructed, golden L0 cup with seed 58 → 131, test seeds (offside
+header 42 → 44, 90′ draw 45 → 50) and golden L1. No tuning.
 
-## RUN 101 — il fischio di fuorigioco letto sul passaggio (2026-11-28, sola lettura)
+## RUN 101 — the offside whistle read on the pass (2026-11-28, read-only)
 
-Domanda aperta dal 225: `offsides` 6,73 contro 4,26 ± 2,40 — bug del fischio o
-differenza dichiarata? Sonda temporanea su `tools/ds-reference/examples/` (poi
-rimossa): per ogni `FreeKick` con `reason: offside` dei semi 42..101, ricostruisce
-dal tick record la linea del secondo avversario **vera** al `played_tick`, il
-posto dell'autore e la stessa linea tre secondi prima. Nessun numero, soglia o
-gesto del modello è stato toccato (A5-bis).
+Open question since 225: `offsides` 6,73 against 4,26 ± 2,40 — whistle bug or
+declared difference? Temporary probe on `tools/ds-reference/examples/` (later
+removed): for every `FreeKick` with `reason: offside` of seeds 42..101, it reconstructs
+from the tick record the **true** second-opponent line at `played_tick`, the
+author's place and the same line three seconds earlier. No number, threshold or
+gesture of the model was touched (A5-bis).
 
-**Il fischio non ha bug geometrico: 404 su 404** (6,73 ± 2,36 a partita) hanno
-l'autore oltre la linea del secondo avversario quando il pallone è stato
-giocato; nessuno è stato flagrato in posizione regolare. La deviazione del
-motore, 2,36, è quasi la stessa del referto, 2,40: la media è 1,03 DS sopra
-quella reale, appena fuori banda.
+**The whistle has no geometry bug: 404 out of 404** (6,73 ± 2,36 per match) have
+the author beyond the second opponent's line when the ball was
+played; none was flagged offside while level. The engine's deviation,
+2,36, is almost the report's 2,40: the mean is 1,03 SD above
+the real one, just outside the band.
 
-La premessa scritta nel 226 era sbagliata e qui si corregge: il fischio **non**
-legge posizioni percepite. `mark_offside_at_pass` (`referee.rs:499-505`) usa
-`self.spatial.agent`, cioè i corpi veri; `offside_to` (`read.rs:182`) serve solo
-alla lettura del passatore, che può credere onside un compagno che l'arbitro
-vede oltre la linea (ADR-062 (b)). Le due letture non sono lo stesso atto.
+The premise written in 226 was wrong and is corrected here: the whistle **does not**
+read perceived positions. `mark_offside_at_pass` (`referee.rs:499-505`) uses
+`self.spatial.agent`, i.e. the true bodies; `offside_to` (`read.rs:182`) serves only
+the passer's reading, who may believe a mate onside whom the referee
+sees beyond the line (ADR-062 (b)). The two readings are not the same act.
 
-**Causa dei flag:** 361 su 404 hanno visto la linea arretrare verso la propria
-porta nei tre secondi precedenti; in 295 (73% del totale) l'autore era ancora
-regolare tre secondi prima ed è la linea ad averlo superato, mentre in 109 era
-già oltre. Distanza oltre la linea al passaggio: 130 entro 50 cm, 105 tra 51 e
-150, 100 tra 151 e 400, 69 oltre 400. Il margine di 50 cm usato per il posto
-delle punte (ADR-118) non c'entra con il fischio e non va cambiato guardando il
-conteggio.
+**Cause of the flags:** 361 of 404 saw the line drop back toward their
+own goal in the preceding three seconds; in 295 (73% of the total) the author was
+still level three seconds earlier and it is the line that passed him, while in 109 he was
+already beyond. Distance beyond the line at the pass: 130 within 50 cm, 105 between 51 and
+150, 100 between 151 and 400, 69 beyond 400. The 50 cm margin used for the forwards'
+place (ADR-118) has nothing to do with the whistle and must not be changed by looking at
+the count.
 
-**Conclusione:** non è un bug da correggere né una taratura da fare. La riga
-resta fuori di 0,07 con la causa dichiarata: la linea difensiva si arretra
-nell'intervallo tra due decisioni dell'attaccante, in un motore che gioca più
-passaggi del referto (DD-82). Nessun cambio di motore, nessun `SIM_VERSION` nuovo.
+**Conclusion:** it is neither a bug to fix nor a tuning to perform. The row
+stays out by 0,07 with the declared cause: the defensive line drops back
+in the interval between two attacker decisions, in an engine that plays more
+passes than the report (DD-82). No engine change, no new `SIM_VERSION`.
 
-## RUN 102 — il giallo per «azione promettente» non ha una definizione (2026-11-28, sola lettura)
+## RUN 102 — the yellow for "promising action" has no definition (2026-11-28, read-only)
 
-T16 chiede il giallo che manca; la lettura ingenua (ogni fallo senza vantaggio
-nell'altra metà, a uomo non già ammonito) è stata provata su una sonda temporanea
-nei semi 42..101, senza toccare il motore. Risultato: 21,77 falli, 1,03 con
-vantaggio, 10,32 nell'altra metà — e **8,08 ammonizioni nuove a partita** contro
-le 2,83 già emesse e le 3,97 ± 1,96 reali. Fra i candidati, 7,62 sono scivolate
-da dietro e 7,82 scivolate: il motore le lascia senza cartellino solo perché
-l'avvicinamento è sotto la soglia di `reckless` di `laws.json`, non perché manchi
-una scelta del giocatore.
+T16 asks for the missing yellow; the naive reading (every foul without advantage
+in the other half, by a man not already booked) was tried on a temporary probe
+on seeds 42..101, without touching the engine. Result: 21,77 fouls, 1,03 with
+advantage, 10,32 in the other half — and **8,08 new bookings per match** against
+the 2,83 already issued and the real 3,97 ± 1,96. Among the candidates, 7,62 are tackles
+from behind and 7,82 slides: the engine leaves them without a card only because
+the approach is below `reckless`'s threshold in `laws.json`, not because a player
+choice is missing.
 
-Con LUNA il dito è il fallo e l'azione che interrompe; la luna è il difensore
-che ha scelto come entrare e l'arbitro che legge l'opportunità. Cardare l'area
-dell'altra metà introdurrebbe un numero preso dalla geometria, non una regola:
-A5-bis vieta di usare la banda dei gialli per sceglierlo, e le righe `fouls`,
-`yellow_cards` e `red_cards` sono già in banda. T16 resta aperto in attesa di una
-definizione sorgibile di «azione promettente» (fonti: Law 12 e il grezzo Wyscout
-dei cartellini), non di una soglia. Sonda rimossa, nessun `SIM_VERSION` nuovo.
+With LUNA the finger is the foul and the act that stops; the moon is the defender
+who chose how to come in and the referee who reads the opportunity. Carding the
+other half's area would introduce a number taken from geometry, not a rule:
+A5-bis forbids using the yellows' band to choose it, and the `fouls`,
+`yellow_cards` and `red_cards` rows are already in band. T16 stays open awaiting a
+sourceable definition of "promising action" (sources: Law 12 and the raw Wyscout
+card data), not a threshold. Probe removed, no new `SIM_VERSION`.
 
-## RUN 103 — `shots_on_target`: conteggio esatto, causa nel retropassaggio (2026-11-28, sola lettura)
+## RUN 103 — `shots_on_target`: exact count, cause in the back pass (2026-11-28, read-only)
 
-Domanda aperta dal 229: `shots_on_target` 13,40 contro 8,69 ± 3,22 — bug di
-conteggio o volume di tiri? Sonda temporanea su `tools/ds-reference/examples/`
-(poi rimossa), semi 42..101, nessun file del motore toccato.
+Open question since 229: `shots_on_target` 13,40 against 8,69 ± 3,22 — counting bug or
+shot volume? Temporary probe on `tools/ds-reference/examples/`
+(later removed), seeds 42..101, no engine file touched.
 
-**Il conteggio non è in difetto.** La catena di `engine.rs::count` si chiude
-esattamente: 2.037 tiri (33,95/m), 1.147 con `on_target` vero (19,12/m, 56,3%
-— geometria dello specchio, SIM 203, RUN 98), 343 blocchi di tiri in porta
-(5,72/m) sottratti come Wyscout e StatsBomb, 1.147 − 343 = 804 = **13,40/m**,
-la metrica. Nessun doppio conteggio e nessun evento cambiato: il flag resta
-geometrico e legge il punto di arrivo del calcio, non l'esito.
+**The count is not at fault.** The `engine.rs::count` chain closes
+exactly: 2.037 shots (33,95/m), 1.147 with `on_target` true (19,12/m, 56,3%
+— target geometry, SIM 203, RUN 98), 343 blocked shots on target
+(5,72/m) subtracted as Wyscout and StatsBomb do, 1.147 − 343 = 804 = **13,40/m**,
+the metric. No double counting and no event changed: the flag stays
+geometric and reads the kick's arrival point, not the outcome.
 
-**Il salto nasce dalla Law 12 del 229.** 230 calci liberi indiretti per
-retropassaggio preso con le mani, 3,83/m; 211 tiri (3,52/m) entro 12 eventi dal
-fischio, 196 dei quali sono il primo calcio dell'avversario, 181 dei 211 in
-porta (3,02/m). Prima del 229 la stessa scena era una `Save` con `claim: true`
-senza fischio e senza ripartenza: quei tiri non esistevano. Il 228 era 10,33 in
-banda; il 229 li aggiunge e la riga esce.
+**The jump arises from 229's Law 12.** 230 indirect free kicks for a back pass
+taken with the hands, 3,83/m; 211 shots (3,52/m) within 12 events of
+the whistle, 196 of which are the opponent's first kick, 181 of the 211 on
+target (3,02/m). Before 229 the same scene was a `Save` with `claim: true`
+without a whistle and without a restart: those shots did not exist. 228 was 10,33 in
+band; 229 adds them and the row leaves.
 
-**Indizio aperto, non taratura:** 3,83 retropassaggi presi con le mani a partita
-è un numero alto per il calcio vero, dove il passaggio deliberato al portiere è
-raro; il grezzo Wyscout non ha un tag per l'infrazione e non dà una banda. Con
-LUNA il dito è il passaggio dei compagni e le mani del portiere, la luna è lo
-stesso portiere che sceglie di prenderlo: la regola non gli impone il piede
-(ADR-122), ma serve una fonte propria per dire quanto spesso lo sceglie. A5-bis
-vieta di aggiustare la scelta guardando la banda; la riga resta fuori con la
-causa dichiarata, nessun `SIM_VERSION` nuovo.
+**Open clue, not tuning:** 3,83 back passes taken with the hands per match
+is a high number for real football, where a deliberate pass to the keeper is
+rare; the raw Wyscout has no tag for the offense and gives no band. With
+LUNA the finger is the mates' pass and the keeper's hands, the moon is the
+same keeper who chooses to take it: the rule does not impose the foot on him
+(ADR-122), but a source of its own is needed to say how often he chooses it. A5-bis
+forbids adjusting the choice by looking at the band; the row stays out with the
+declared cause, no new `SIM_VERSION`.
 
-## La misura del 225 (2026-11-27, opencode, DD-98/ADR-118)
+## The measurement of 225 (2026-11-27, opencode, DD-98/ADR-118)
 
-Stesso comando e bande del 224. T23: con la palla le punte aspettano sulla
-linea del penultimo avversario, corta dello stesso `onside_margin_cm` già usato
-dalla corsa di ADR-070, anche senza compito sulla lavagna. Nessun gate sul
-passaggio, nessun margine, peso o gesto nuovo, nessun numero preso guardando
-la banda (A5-bis). Il gemello `the_forward_waits_on_the_line_without_an_order`
-cambia solo il ruolo nella stessa scena.
+Same command and bands as 224. T23: with the ball the forwards wait on the
+penultimate opponent's line, short by the same `onside_margin_cm` already used
+by ADR-070's run, even without a task on the board. No gate on the
+pass, no new margin, weight or gesture, no number chosen by looking at
+the band (A5-bis). The twin `the_forward_waits_on_the_line_without_an_order`
+changes only the role in the same scene.
 
-**13 su 20 confrontabili in banda** (14 nel 224). Fuori banda: `goals` 5,47
-contro 2,68 ± 1,65, `shots` 31,90 contro 24,60 ± 5,46, `passes` 1182,80 contro
-887,68 ± 122,81, `passes_accurate` 1067,63 contro 739,17 ± 124,79,
-`aerial_duels` 8,40 contro 38,14 ± 12,98, `throw_ins` 21,05 contro 42,72 ± 8,92
-e `offsides` 6,95 contro 4,26 ± 2,40 (6,15 nel 224: esce di 0,29 dal limite
-alto). Le sei righe vecchie restano con le cause archiviate: volume dei
-passaggi (DD-82), uscita laterale non attribuita dalla fonte (DD-94), duello
-aereo (OI-100), tiro in porta (RUN 98). La settima è nuova e va indagata come
-possibile bug, non tarata: il posto della punta legge `second_last` da posizioni
-vere, il fischio legge `offside_to` da posizioni percepite con la soglia
-dell'occhio (ADR-062 (b)); i 50 cm di margine non sono una soglia di vista scritta
-e non vanno cambiati guardando il conteggio (A5-bis).
+**13 of 20 comparable in band** (14 in 224). Out of band: `goals` 5,47
+against 2,68 ± 1,65, `shots` 31,90 against 24,60 ± 5,46, `passes` 1182,80 against
+887,68 ± 122,81, `passes_accurate` 1067,63 against 739,17 ± 124,79,
+`aerial_duels` 8,40 against 38,14 ± 12,98, `throw_ins` 21,05 against 42,72 ± 8,92
+and `offsides` 6,95 against 4,26 ± 2,40 (6,15 in 224: out by 0,29 from the
+upper limit). The six old rows stay with archived causes: pass
+volume (DD-82), sideline exit not attributed by the source (DD-94), aerial
+duel (OI-100), shot on target (RUN 98). The seventh is new and must be investigated as a
+possible bug, not tuned: the forward's place reads `second_last` from true
+positions, the whistle reads `offside_to` from perceived positions with the
+eye threshold (ADR-062 (b)); the 50 cm margin is not a written sight threshold
+and must not be changed by looking at the count (A5-bis).
 
-| metrica | 225 | 224 | reale | nota |
+| metric | 225 | 224 | real | note |
 |---|---|---|---|---|
-| goals | 5.47 | 5.13 | 2.68 ± 1.65 | fuori, RUN 98 |
-| own_goals | 0.23 | 0.28 | 0.10 ± 0.31 | in banda |
-| shots | 31.90 | 31.02 | 24.60 ± 5.46 | fuori di 1,84, non tarato |
-| shots_on_target | 10.90 | 10.33 | 8.69 ± 3.22 | in banda |
-| penalties | 0.18 | 0.25 | 0.33 ± 0.56 | in banda |
-| passes | 1182.80 | 1191.65 | 887.68 ± 122.81 | fuori, volume aperto (DD-82) |
-| passes_accurate | 1067.63 | 1080.05 | 739.17 ± 124.79 | fuori, volume aperto (DD-82) |
-| crosses | 9.55 | 8.63 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 8.40 | 8.55 | 38.14 ± 12.98 | fuori, OI-100 |
-| ground_duels | 160.78 | 161.18 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 19.52 | 20.00 | 16.03 ± 5.67 | in banda |
-| fouls | 21.70 | 22.17 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.52 | 2.68 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.33 | 0.22 | 0.24 ± 0.49 | in banda |
-| corners | 8.52 | 8.30 | 10.30 ± 3.58 | in banda |
-| throw_ins | 21.05 | 20.22 | 42.72 ± 8.92 | fuori, DD-94 |
-| goal_kicks | 18.05 | 16.13 | 17.15 ± 4.20 | in banda |
-| free_kicks | 27.37 | 26.68 | 29.45 ± 6.81 | in banda |
-| offsides | 6.95 | 6.15 | 4.26 ± 2.40 | fuori di 0,29, da indagare |
-| clearances | 25.42 | 26.42 | 29.53 ± 8.65 | in banda |
-| interceptions | 72.37 | 70.10 | 89.86 ± 13.97 | non confrontabile |
-| saves | 6.15 | 5.87 | 6.70 ± 2.82 | in banda |
-| stoppage_first_half_min | 3.45 | 2.98 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 5.64 | 5.76 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 5.47 | 5.13 | 2.68 ± 1.65 | out, RUN 98 |
+| own_goals | 0.23 | 0.28 | 0.10 ± 0.31 | in band |
+| shots | 31.90 | 31.02 | 24.60 ± 5.46 | out by 1,84, not tuned |
+| shots_on_target | 10.90 | 10.33 | 8.69 ± 3.22 | in band |
+| penalties | 0.18 | 0.25 | 0.33 ± 0.56 | in band |
+| passes | 1182.80 | 1191.65 | 887.68 ± 122.81 | out, volume open (DD-82) |
+| passes_accurate | 1067.63 | 1080.05 | 739.17 ± 124.79 | out, volume open (DD-82) |
+| crosses | 9.55 | 8.63 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 8.40 | 8.55 | 38.14 ± 12.98 | out, OI-100 |
+| ground_duels | 160.78 | 161.18 | 182.63 ± 27.54 | in band |
+| take_ons_won | 19.52 | 20.00 | 16.03 ± 5.67 | in band |
+| fouls | 21.70 | 22.17 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.52 | 2.68 | 3.97 ± 1.96 | in band |
+| red_cards | 0.33 | 0.22 | 0.24 ± 0.49 | in band |
+| corners | 8.52 | 8.30 | 10.30 ± 3.58 | in band |
+| throw_ins | 21.05 | 20.22 | 42.72 ± 8.92 | out, DD-94 |
+| goal_kicks | 18.05 | 16.13 | 17.15 ± 4.20 | in band |
+| free_kicks | 27.37 | 26.68 | 29.45 ± 6.81 | in band |
+| offsides | 6.95 | 6.15 | 4.26 ± 2.40 | out by 0,29, to investigate |
+| clearances | 25.42 | 26.42 | 29.53 ± 8.65 | in band |
+| interceptions | 72.37 | 70.10 | 89.86 ± 13.97 | not comparable |
+| saves | 6.15 | 5.87 | 6.70 ± 2.82 | in band |
+| stoppage_first_half_min | 3.45 | 2.98 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 5.64 | 5.76 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-Golden L0 e L1 rigenerati, semi spostati: coppa e rigori solo-tiri 115 → 55,
-livello al 90' 44 → 55, header in fuorigioco 45 → 42. Il golden coppa è
-`55:68dff084d68b080c174315186aff2ae676179e462659ace9e975a5b12549fc86`. Gol e
-tiri salgono insieme alle punte che ora restano in posizione valida: sono
-indizi di una causa a valle, non numeri da ricalibrare.
+Golden L0 and L1 regenerated, seeds moved: cup and shootout-only 115 → 55,
+level at 90' 44 → 55, offside header 45 → 42. The cup golden is
+`55:68dff084d68b080c174315186aff2ae676179e462659ace9e975a5b12549fc86`. Goals and
+shots rise together with the forwards now staying onside: they are clues of a
+downstream cause, not numbers to recalibrate.
 
-## RUN 100 — un campione 360: cosa dice e cosa non dice (2026-11-27, sola lettura)
+## RUN 100 — a 360 sample: what it says and what it does not (2026-11-27, read-only)
 
-Fuori dal repository, da `statsbomb/open-data/data/three-sixty/3773377.json`
-(La Liga 2020/21, Barcellona–Valencia, la partita con più tiri delle 35 del
-RUN 97): 3.512 frame, tutti con UUID presente nei 3.717 eventi già scaricati.
-Nessun file tracciato del motore toccato.
+Outside the repository, from `statsbomb/open-data/data/three-sixty/3773377.json`
+(La Liga 2020/21, Barcelona–Valencia, the match with the most shots of RUN 97's 35):
+3.512 frames, all with a UUID present in the 3.717 events already downloaded.
+No tracked engine file touched.
 
-Al tiro: 35/35 frame, 34 con un solo portiere nominato, 25 con quota
-z dell'endpoint, 24 con entrambi. Distanza x–y portiere → endpoint (coordinate
-StatsBomb 120×80 yard): mediana 1,79 yard nei 8 `Saved`, 4,27 nei 4 `Goal`,
-6,45 nei 12 `Off T`, 16,07 nei 9 `Blocked`. Con LUNA il dito è la posizione
-del portiere nel frame dell'evento e la luna è lo stesso uomo che ha letto il
-volo e scelto COME parare: il frame registra dove era, non la scelta, la quota
-del corpo o l'istante dell'attraversamento. La fonte dà quindi una geometria
-vera al tiro, ma non la portata in aria: non chiude DD-92 e non autorizza a
-tarare `save.json` (A5-bis). Un solo campione, 4 gol: nessuna banda nuova.
+At the shot: 35/35 frames, 34 with a single keeper named, 25 with endpoint z
+height, 24 with both. Keeper → endpoint x–y distance (StatsBomb 120×80 yard
+coordinates): median 1,79 yard in the 8 `Saved`, 4,27 in the 4 `Goal`,
+6,45 in the 12 `Off T`, 16,07 in the 9 `Blocked`. With LUNA the finger is the
+keeper's position in the event frame and the moon is the same man who read the
+flight and chose HOW to save: the frame records where he was, not the choice,
+the body's height or the instant of crossing. The source therefore gives a true
+geometry at the shot, but not reach in the air: it does not close DD-92 and does not
+authorize tuning `save.json` (A5-bis). A single sample, 4 goals: no new band.
 
-Ai duelli aerei: 19 eventi `Duel` di tipo `Aerial` nella partita, 18 con frame.
-I frame dei duelli hanno le coordinate ruotate di 180° rispetto a `location`
-(`(x, y) → (120−x, 80−y)`); allineati sull'attore, tutti e 18 hanno almeno 2
-giocatori entro 2 yard dal punto del duello (mediana 2, massimo 3). Con LUNA il
-dito sono i corpi presenti e l'etichetta dell'evento, la luna è chi sceglie
-COME contendere: il frame conferma la coppia del duello già etichettato, non
-quanti voli alti diventano duelli. La causa del volume (38,14 reali contro
-8,10 del motore) resta come nel RUN 96: DD-93 resta chiuso, nessun raggio o
-finestra nuova.
+At aerial duels: 19 `Duel` events of type `Aerial` in the match, 18 with frames.
+Duel frames have coordinates rotated by 180° relative to `location`
+(`(x, y) → (120−x, 80−y)`); aligned on the actor, all 18 have at least 2
+players within 2 yards of the duel point (median 2, max 3). With LUNA the
+finger is the bodies present and the event label, the moon is whoever chooses
+HOW to contest: the frame confirms the already labeled duel pair, not how many
+high flights become duels. The cause of volume (38,14 real against the engine's
+8,10) remains as in RUN 96: DD-93 stays closed, no new radius or
+window.
 
-Esito: nessun bump, golden, seme, parametro o test toccato. 15 su 20
-confrontabili in banda, invariato; `goals` e `aerial_duels` restano fuori
-banda con le cause archiviate.
+Outcome: no bump, golden, seed, parameter or test touched. 15 of 20
+comparable in band, unchanged; `goals` and `aerial_duels` stay out of band with
+their archived causes.
 
-## La misura del 221 (2026-11-27, opencode)
+## The measurement of 221 (2026-11-27, opencode)
 
-Stesso comando e bande del 220. Un solo bump: DD-86 toglie il veto
-sull'esito immaginato del loft conteso. Il 39,26% dei duelli reali con un
-passaggio alto/cross nei 5 s precedenti è vinto da chi ha calciato: il
-passatore sceglie il loft anche perdendo l'aria, quindi `sure = 0` era un
-clamp sul COME, non percezione (ADR-062) né regola. SIM 221 gradua con la
-forza aerea immaginata solo il ramo che il veto azzerava; il ramo già vinto
-resta bit-identico al 220. Una prima versione che graduava anche il ramo
-vinto aveva portato `aerial_duels` a 3,48 e indebolito il guard del caso
-forte: corretta come bug, non ricalibrata guardando la tabella (A5-bis).
+Same command and bands as 220. One bump only: DD-86 removes the veto
+on the imagined outcome of the contested loft. 39,26% of real duels with a
+high pass/cross in the preceding 5 s are won by whoever kicked it: the
+passer chooses the loft even when losing the air, so `sure = 0` was a
+clamp on the HOW, not perception (ADR-062) nor a rule. SIM 221 grades with
+imagined aerial strength only the branch the veto zeroed; the already won
+branch stays bit-identical to 220. A first version that also graded the won
+branch brought `aerial_duels` to 3,48 and weakened the strong-case guard:
+corrected as a bug, not recalibrated by looking at the table (A5-bis).
 
-**11 su 20 confrontabili in banda**, come al 220; nessuna riga entra o esce
-dalla banda. `aerial_duels` 4,75 contro 38,14 ± 12,98 resta fuori: il veto
-era falso, ma non era il serbatoio dei ~33 duelli mancanti (RUN 79: la
-percezione attuale ne può recuperare +0,62/match; il 40,0% dei duelli reali
-segue una ripresa, causa separata). `goals` 4,73 esce di 0,40 dalla banda
-alta (era 4,33, fuori di 0,008): il cambiamento delle scelte di passaggio si
-propaga, come già accaduto al 219; non si tarato per riportarlo dentro.
+**11 of 20 comparable in band**, as at 220; no row enters or leaves
+the band. `aerial_duels` 4,75 against 38,14 ± 12,98 stays out: the veto
+was false, but it was not the tank of the ~33 missing duels (RUN 79:
+current perception can recover +0,62/match; 40,0% of real duels
+follow a restart, a separate cause). `goals` 4,73 is out by 0,40 from the
+upper band (it was 4,33, out by 0,008): the change of passing choices propagates,
+as already happened at 219; it is not tuned to bring it back in.
 
-| metrica | 221 | 220 | reale | nota |
+| metric | 221 | 220 | real | note |
 |---|---|---|---|---|
-| goals | 4.73 | 4.33 | 2.68 ± 1.65 | fuori di 0,40, non tarato |
-| own_goals | 0.27 | 0.20 | 0.10 ± 0.31 | in banda |
-| shots | 27.27 | 26.55 | 24.60 ± 5.46 | in banda |
-| shots_on_target | 8.55 | 8.17 | 8.69 ± 3.22 | in banda |
-| penalties | 0.20 | 0.13 | 0.33 ± 0.56 | in banda |
-| passes | 1143.52 | 1137.20 | 887.68 ± 122.81 | fuori, volume aperto (DD-82) |
-| passes_accurate | 1064.23 | 1056.60 | 739.17 ± 124.79 | fuori, volume aperto (DD-82) |
-| crosses | 6.90 | 7.45 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 4.75 | 4.87 | 38.14 ± 12.98 | fuori, DD-86: veto falso, non il volume |
-| ground_duels | 156.70 | 158.58 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 18.55 | 18.80 | 16.03 ± 5.67 | in banda |
-| fouls | 21.05 | 21.42 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.28 | 2.15 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.22 | 0.28 | 0.24 ± 0.49 | in banda |
-| corners | 8.85 | 9.17 | 10.30 ± 3.58 | in banda |
-| throw_ins | 21.40 | 22.57 | 42.72 ± 8.92 | fuori, OI-100 (RUN 76) |
-| goal_kicks | 10.85 | 10.35 | 17.15 ± 4.20 | fuori, DD-85 senza modifica |
-| free_kicks | 21.32 | 21.77 | 29.45 ± 6.81 | fuori di 1,32 |
-| offsides | 1.52 | 1.60 | 4.26 ± 2.40 | fuori, DD?-88 |
-| clearances | 19.82 | 20.13 | 29.53 ± 8.65 | fuori, DD?-89 |
-| interceptions | 49.13 | 49.75 | 89.86 ± 13.97 | non confrontabile |
-| saves | 4.35 | 4.27 | 6.70 ± 2.82 | in banda con T11 |
-| stoppage_first_half_min | 2.57 | 2.48 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 5.60 | 5.27 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 4.73 | 4.33 | 2.68 ± 1.65 | out by 0,40, not tuned |
+| own_goals | 0.27 | 0.20 | 0.10 ± 0.31 | in band |
+| shots | 27.27 | 26.55 | 24.60 ± 5.46 | in band |
+| shots_on_target | 8.55 | 8.17 | 8.69 ± 3.22 | in band |
+| penalties | 0.20 | 0.13 | 0.33 ± 0.56 | in band |
+| passes | 1143.52 | 1137.20 | 887.68 ± 122.81 | out, volume open (DD-82) |
+| passes_accurate | 1064.23 | 1056.60 | 739.17 ± 124.79 | out, volume open (DD-82) |
+| crosses | 6.90 | 7.45 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 4.75 | 4.87 | 38.14 ± 12.98 | out, DD-86: false veto, not the volume |
+| ground_duels | 156.70 | 158.58 | 182.63 ± 27.54 | in band |
+| take_ons_won | 18.55 | 18.80 | 16.03 ± 5.67 | in band |
+| fouls | 21.05 | 21.42 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.28 | 2.15 | 3.97 ± 1.96 | in band |
+| red_cards | 0.22 | 0.28 | 0.24 ± 0.49 | in band |
+| corners | 8.85 | 9.17 | 10.30 ± 3.58 | in band |
+| throw_ins | 21.40 | 22.57 | 42.72 ± 8.92 | out, OI-100 (RUN 76) |
+| goal_kicks | 10.85 | 10.35 | 17.15 ± 4.20 | out, DD-85 without change |
+| free_kicks | 21.32 | 21.77 | 29.45 ± 6.81 | out by 1,32 |
+| offsides | 1.52 | 1.60 | 4.26 ± 2.40 | out, DD?-88 |
+| clearances | 19.82 | 20.13 | 29.53 ± 8.65 | out, DD?-89 |
+| interceptions | 49.13 | 49.75 | 89.86 ± 13.97 | not comparable |
+| saves | 4.35 | 4.27 | 6.70 ± 2.82 | in band with T11 |
+| stoppage_first_half_min | 2.57 | 2.48 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 5.60 | 5.27 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-Golden L0 base/istruito/coppa rigenerati (seed coppa 166 -> 62); golden L1
-`3e8babad…`. Fixtures spostati dalla nuova-play: header in fuorigioco 50 ->
-79, livello al 90' 44 -> 53, knock 43 -> 42, rigori solo-tiri 166 -> 62. Il
-guard del movimento ora esclude il corpo mandato in panchina dopo un rosso.
+Golden L0 base/instructed/cup regenerated (cup seed 166 -> 62); golden L1
+`3e8babad…`. Fixtures moved from the new-play: offside header 50 ->
+79, level at 90' 44 -> 53, knock 43 -> 42, shootout-only 166 -> 62. The
+movement guard now excludes the body sent to the bench after a red.
 
-## La misura del 220 (2026-11-26, opencode)
+## The measurement of 220 (2026-11-26, opencode)
 
-Stesso comando e bande del 219. Un solo bump: DD-84 emenda DD-71. La fonte
-dice che `take_ons_won` è il duello d'attacco a terra vinto con il tag
-take-on (`eventId 1`, `subEventId 11`, tag 503/504 + 703), non il superamento
-fisico dell'uomo: sul grezzo locale quei duelli sono 16,03/partita, esattamente
-la media del referto, mentre i duelli difensivi vinti con lo stesso tag
-(6,97/partita) non sono conteggiati dalla fonte. Il motore raccontava
-l'etichetta `Dribble` solo dopo il superamento, con un confronto con la porta
-che non era né percezione né regola del gioco; ora la racconta al contatto
-vinto, punto comune dei rami contrasto e jockey. Nessun numero scelto guardando
-la tabella (A5-bis). **11 su 20 confrontabili** (era 10): entra in banda solo
-`take_ons_won`, tutto il resto è invariato.
+Same command and bands as 219. One bump only: DD-84 amends DD-71. The source
+says `take_ons_won` is the ground attacking duel won with the take-on tag
+(`eventId 1`, `subEventId 11`, tags 503/504 + 703), not physically beating
+the man: on the local raw those duels are 16,03/match, exactly
+the report average, while defensive duels won with the same tag
+(6,97/match) are not counted by the source. The engine told the
+`Dribble` label only after beating the man, with a goal comparison that was
+neither perception nor a rule of the game; now it tells it at the won contact,
+common to the challenge and jockey branches. No number chosen by looking at
+the table (A5-bis). **11 of 20 comparable** (was 10): only
+`take_ons_won` enters the band, everything else is unchanged.
 
-| metrica | 220 | 219 | reale | nota |
+| metric | 220 | 219 | real | note |
 |---|---|---|---|---|
-| goals | 4.33 | 4.33 | 2.68 ± 1.65 | fuori di 0,008, non tarato |
-| own_goals | 0.20 | 0.20 | 0.10 ± 0.31 | in banda |
-| shots | 26.55 | 26.55 | 24.60 ± 5.46 | in banda |
-| shots_on_target | 8.17 | 8.17 | 8.69 ± 3.22 | in banda |
-| penalties | 0.13 | 0.13 | 0.33 ± 0.56 | in banda |
-| passes | 1137.20 | 1137.20 | 887.68 ± 122.81 | fuori, volume aperto (DD-82) |
-| passes_accurate | 1056.60 | 1056.60 | 739.17 ± 124.79 | fuori, volume aperto (DD-82) |
-| crosses | 7.45 | 7.45 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 4.87 | 4.87 | 38.14 ± 12.98 | fuori, DD?-86 |
-| ground_duels | 158.58 | 158.58 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 18.80 | 7.98 | 16.03 ± 5.67 | in banda, DD-84 chiude la definizione |
-| fouls | 21.42 | 21.42 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.15 | 2.15 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.28 | 0.28 | 0.24 ± 0.49 | in banda |
-| corners | 9.17 | 9.17 | 10.30 ± 3.58 | in banda |
-| throw_ins | 22.57 | 22.57 | 42.72 ± 8.92 | fuori, OI-100 (RUN 76) |
-| goal_kicks | 10.35 | 10.35 | 17.15 ± 4.20 | fuori, DD-85 senza modifica: uscite dalla linea, non scelta del portiere |
-| free_kicks | 21.77 | 21.77 | 29.45 ± 6.81 | fuori di 0,87 |
-| offsides | 1.60 | 1.60 | 4.26 ± 2.40 | fuori, DD?-88 |
-| clearances | 20.13 | 20.13 | 29.53 ± 8.65 | fuori, DD?-89 |
-| interceptions | 49.75 | 49.75 | 89.86 ± 13.97 | non confrontabile |
-| saves | 4.27 | 4.27 | 6.70 ± 2.82 | in banda con T11 |
-| stoppage_first_half_min | 2.48 | 2.48 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 5.27 | 5.27 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 4.33 | 4.33 | 2.68 ± 1.65 | out by 0,008, not tuned |
+| own_goals | 0.20 | 0.20 | 0.10 ± 0.31 | in band |
+| shots | 26.55 | 26.55 | 24.60 ± 5.46 | in band |
+| shots_on_target | 8.17 | 8.17 | 8.69 ± 3.22 | in band |
+| penalties | 0.13 | 0.13 | 0.33 ± 0.56 | in band |
+| passes | 1137.20 | 1137.20 | 887.68 ± 122.81 | out, volume open (DD-82) |
+| passes_accurate | 1056.60 | 1056.60 | 739.17 ± 124.79 | out, volume open (DD-82) |
+| crosses | 7.45 | 7.45 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 4.87 | 4.87 | 38.14 ± 12.98 | out, DD?-86 |
+| ground_duels | 158.58 | 158.58 | 182.63 ± 27.54 | in band |
+| take_ons_won | 18.80 | 7.98 | 16.03 ± 5.67 | in band, DD-84 closes the definition |
+| fouls | 21.42 | 21.42 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.15 | 2.15 | 3.97 ± 1.96 | in band |
+| red_cards | 0.28 | 0.28 | 0.24 ± 0.49 | in band |
+| corners | 9.17 | 9.17 | 10.30 ± 3.58 | in band |
+| throw_ins | 22.57 | 22.57 | 42.72 ± 8.92 | out, OI-100 (RUN 76) |
+| goal_kicks | 10.35 | 10.35 | 17.15 ± 4.20 | out, DD-85 without change: line exits, not keeper choice |
+| free_kicks | 21.77 | 21.77 | 29.45 ± 6.81 | out by 0,87 |
+| offsides | 1.60 | 1.60 | 4.26 ± 2.40 | out, DD?-88 |
+| clearances | 20.13 | 20.13 | 29.53 ± 8.65 | out, DD?-89 |
+| interceptions | 49.75 | 49.75 | 89.86 ± 13.97 | not comparable |
+| saves | 4.27 | 4.27 | 6.70 ± 2.82 | in band with T11 |
+| stoppage_first_half_min | 2.48 | 2.48 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 5.27 | 5.27 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-Golden L0 base/istruito/coppa rigenerati (seed coppa 166 invariato); golden L1
-e tutti gli scan dei semi (44, 42, 166, 43) invariati. La cronaca cambia, non
-il gioco: tutte le altre righe sono bit-identiche al 219.
+Golden L0 base/instructed/cup regenerated (cup seed 166 unchanged); golden L1
+and all seed scans (44, 42, 166, 43) unchanged. The chronicle changes, not
+the game: all other rows are bit-identical to 219.
 
-## La misura del 219 (2026-11-26, opencode)
+## The measurement of 219 (2026-11-26, opencode)
 
-Stesso comando e bande del 218. Un solo bump: DD-81 toglie il gate duro
-`PASS_FREEDOM_CM` dalle opzioni di passaggio a terra. Il compagno marcato
-resta una scelta e lo spazio lo gradua con il `freedom_share` che ADR-040 già
-usava; nessun numero, peso o soglia è stato scelto guardando la tabella
-(A5-bis). Il gemello `a_marked_mate_is_still_a_pass_option` è rosso con il
-gate e verde senza. **10 su 20 confrontabili** (era 11): il volume dei
-passaggi non si chiude con questa correzione, e `goals` esce di 0,008 dalla
-banda alta (4,330 contro 4,322). Nessuna di queste due righe è stata
-"aggiustata": la decisione era sul modello della scelta, non sulla misura.
+Same command and bands as 218. One bump only: DD-81 removes the hard gate
+`PASS_FREEDOM_CM` from ground pass options. The marked mate
+stays a choice and space grades it with the `freedom_share` ADR-040 already
+used; no number, weight or threshold was chosen by looking at the table
+(A5-bis). The twin `a_marked_mate_is_still_a_pass_option` is red with the
+gate and green without. **10 of 20 comparable** (was 11): the pass
+volume is not closed by this fix, and `goals` is out by 0,008 from the
+upper band (4,330 against 4,322). Neither of these two rows was
+"adjusted": the decision was about the choice model, not the measurement.
 
-| metrica | 219 | 218 | reale | nota |
+| metric | 219 | 218 | real | note |
 |---|---|---|---|---|
-| goals | 4.33 | 4.00 | 2.68 ± 1.65 | fuori di 0,008, non tarato |
-| own_goals | 0.20 | 0.20 | 0.10 ± 0.31 | in banda |
-| shots | 26.55 | 26.77 | 24.60 ± 5.46 | in banda |
-| shots_on_target | 8.17 | 8.12 | 8.69 ± 3.22 | in banda |
-| penalties | 0.13 | 0.17 | 0.33 ± 0.56 | in banda |
-| passes | 1137.20 | 1138.15 | 887.68 ± 122.81 | fuori, volume aperto (DD-82) |
-| passes_accurate | 1056.60 | 1060.28 | 739.17 ± 124.79 | fuori, volume aperto (DD-82) |
-| crosses | 7.45 | 7.13 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 4.87 | 4.38 | 38.14 ± 12.98 | fuori, DD?-86 |
-| ground_duels | 158.58 | 156.50 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 7.98 | 8.48 | 16.03 ± 5.67 | fuori, definizione chiusa da DD-84 al 220 |
-| fouls | 21.42 | 20.65 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.15 | 2.38 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.28 | 0.20 | 0.24 ± 0.49 | in banda |
-| corners | 9.17 | 9.23 | 10.30 ± 3.58 | in banda |
-| throw_ins | 22.57 | 22.37 | 42.72 ± 8.92 | fuori, DD?-83 |
-| goal_kicks | 10.35 | 11.07 | 17.15 ± 4.20 | fuori, DD?-85 |
-| free_kicks | 21.77 | 21.00 | 29.45 ± 6.81 | fuori, DD?-88 |
-| offsides | 1.60 | 1.57 | 4.26 ± 2.40 | fuori, DD?-88 |
-| clearances | 20.13 | 20.20 | 29.53 ± 8.65 | fuori, DD?-89 |
-| interceptions | 49.75 | 47.87 | 89.86 ± 13.97 | non confrontabile |
-| saves | 4.27 | 4.52 | 6.70 ± 2.82 | in banda con T11 |
-| stoppage_first_half_min | 2.48 | 2.27 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 5.27 | 5.15 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 4.33 | 4.00 | 2.68 ± 1.65 | out by 0,008, not tuned |
+| own_goals | 0.20 | 0.20 | 0.10 ± 0.31 | in band |
+| shots | 26.55 | 26.77 | 24.60 ± 5.46 | in band |
+| shots_on_target | 8.17 | 8.12 | 8.69 ± 3.22 | in band |
+| penalties | 0.13 | 0.17 | 0.33 ± 0.56 | in band |
+| passes | 1137.20 | 1138.15 | 887.68 ± 122.81 | out, volume open (DD-82) |
+| passes_accurate | 1056.60 | 1060.28 | 739.17 ± 124.79 | out, volume open (DD-82) |
+| crosses | 7.45 | 7.13 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 4.87 | 4.38 | 38.14 ± 12.98 | out, DD?-86 |
+| ground_duels | 158.58 | 156.50 | 182.63 ± 27.54 | in band |
+| take_ons_won | 7.98 | 8.48 | 16.03 ± 5.67 | out, definition closed by DD-84 at 220 |
+| fouls | 21.42 | 20.65 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.15 | 2.38 | 3.97 ± 1.96 | in band |
+| red_cards | 0.28 | 0.20 | 0.24 ± 0.49 | in band |
+| corners | 9.17 | 9.23 | 10.30 ± 3.58 | in band |
+| throw_ins | 22.57 | 22.37 | 42.72 ± 8.92 | out, DD?-83 |
+| goal_kicks | 10.35 | 11.07 | 17.15 ± 4.20 | out, DD?-85 |
+| free_kicks | 21.77 | 21.00 | 29.45 ± 6.81 | out, DD?-88 |
+| offsides | 1.60 | 1.57 | 4.26 ± 2.40 | out, DD?-88 |
+| clearances | 20.13 | 20.20 | 29.53 ± 8.65 | out, DD?-89 |
+| interceptions | 49.75 | 47.87 | 89.86 ± 13.97 | not comparable |
+| saves | 4.27 | 4.52 | 6.70 ± 2.82 | in band with T11 |
+| stoppage_first_half_min | 2.48 | 2.27 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 5.27 | 5.15 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-Golden L0 base/istruito/coppa rigenerati (primo seed di coppa 43 → 166),
-golden L1 aggiornato, seed della GUI 42 invariato. La scoperta economica è
-che il gate duro quasi non incideva sul conteggio: il modello era sbagliato
-per la dottrina (una scelta tolta al giocatore), non perché producesse i
-passaggi in eccesso. Il volume residuo resta una questione di definizione e
-di tempo di palla viva, non di una soglia da abbassare.
+Golden L0 base/instructed/cup regenerated (first cup seed 43 → 166),
+golden L1 updated, GUI seed 42 unchanged. The economic finding is
+that the hard gate barely affected the count: the model was wrong for doctrine
+(a choice taken from the player), not because it produced excess
+passes. The residual volume remains a question of definition and
+live-ball time, not of a threshold to lower.
 
-## DD-86: il loft conteso resta una scelta (2026-11-26, opencode)
+## DD-86: the contested loft stays a choice (2026-11-26, opencode)
 
-La riga `aerial_duels` (4,87 contro 38,14 ± 12,98) non chiude una differenza
-di definizione e non si taratura: la fonte è riprodotta esattamente (28.985
-record Wyscout `eventId 1 / subEventId 10` su 380 partite, dimezzati perché
-il referto registra entrambi i contendenti), e i tag dicono solo esito e
-accuratezza, non il contatto fisico. Il motore emette il duello solo con due
-corpi in portata nello stesso sottopasso del tick; con la percezione attuale
-il serbatoio recuperabile è +0,62 duelli/partita (SIM 216, meccanica
-invariata al 220), non i ~33 mancanti. Riaprire l'opzione B di ADR-081 darebbe
-12,12 duelli e distruggerebbe il guard del piede dei laterali.
+The `aerial_duels` row (4,87 against 38,14 ± 12,98) does not close a definition
+difference and must not be tuned: the source is reproduced exactly (28.985
+Wyscout records `eventId 1 / subEventId 10` over 380 matches, halved because
+the report records both contenders), and the tags say only outcome and
+accuracy, not physical contact. The engine emits the duel only with two
+bodies in reach in the same sub-step of the tick; with current perception
+the recoverable tank is +0,62 duels/match (SIM 216, mechanics
+unchanged at 220), not the ~33 missing ones. Reopening ADR-081's option B would give
+12,12 duels and destroy the wingers' foot guard.
 
-Con LUNA il passatore sceglie COME giocare, non se vincerà l'aria. Il dato di
-partita vera toglie la premessa del veto: su 6.639 contese con un pass
-alto/cross nei cinque secondi precedenti vince la squadra che ha calciato
-2.384/6.073 = 39,26% degli esiti decisi (robusta: 39,22% pesando i record
-singoli, 39,28%/39,41% con finestre di accoppiamento 0,5/1 s, 39,55% col
-primo pass). Il giocatore lofta anche quando perde la contesa, quindi il
-`sure = 0` di `read.rs:1691-1698` non era percezione (ADR-062) né regola, ma
-un clamp sul COME: DD-81 aveva già rimosso lo stesso tipo di gate sul pass a
-terra.
+With LUNA the passer chooses HOW to play, not whether he will win the air. The
+real-match datum removes the veto's premise: on 6.639 contests with a high
+pass/cross in the preceding five seconds, the team that kicked wins
+2.384/6.073 = 39,26% of decided outcomes (robust: 39,22% weighing individual
+records, 39,28%/39,41% with 0,5/1 s matching windows, 39,55% with
+the first pass). The player lofts even when he loses the contest, so
+`read.rs:1691-1698`'s `sure = 0` was neither perception (ADR-062) nor a rule, but
+a clamp on the HOW: DD-81 had already removed the same kind of gate on the
+ground pass.
 
-SIM 221 conserva l'opzione: il ramo che `wins()` vietava è graduato dalla
-quota della forza aerea immaginata del proprio uomo su quella del miglior
-avversario che arriva all'atterraggio; il ramo già vinto resta invariato.
-Nessuna costante nuova (schema di `freedom_share`, ADR-040). ADR-081 opzione C, il drop point letto esattamente e i gate di
-percezione restano invariati. Il 39,26% non è entrato nel modello (A5-bis).
-La misura 42..101 è sotto; il 40,0% dei duelli reali che seguono una ripresa
-resta una causa separata, registrata qui e non risolta da questo bump.
+SIM 221 keeps the option: the branch `wins()` forbade is graded by the
+share of imagined aerial strength of one's own man over that of the best
+opponent arriving at the landing; the already won branch stays unchanged.
+No new constant (`freedom_share` pattern, ADR-040). ADR-081 option C, the
+exactly read drop point and perception gates stay unchanged. The 39,26% did not enter
+the model (A5-bis). The 42..101 measurement is below; the 40,0% of real duels
+following a restart remains a separate cause, recorded here and not resolved by this bump.
 
-## DD-85: il rinvio è raccontato al fischio, non dopo la scelta del portiere (2026-11-26, opencode)
+## DD-85: the goal kick is told at the whistle, not after the keeper's choice (2026-11-26, opencode)
 
-La domanda aperta su `goal_kicks` (10,35 contro 17,15 ± 4,20) chiedeva se
-correggere il modello del portiere che giocherebbe corto in 96/111 rinvii,
-oppure se chiudere la riga come differenza di definizione. **Nessuna delle due
-è stata attuata.**
+The open question on `goal_kicks` (10,35 against 17,15 ± 4,20) asked whether to
+fix the keeper model that would play short in 96/111 goal kicks,
+or whether to close the row as a definition difference. **Neither of the two
+was implemented.**
 
-La fonte è riprodotta esattamente: `tools/ds-reference/src/wyscout.rs:91,185-192`
-conta `subEventId=34` senza filtri su `eventId` o tag; sul grezzo locale
-(647.372 eventi, 380 partite) sono 6.518 rinvii, 6.518/380 = 17,153, la media
-del referto. L'emissione del motore è completa (111/111 assegnati ed emessi,
-RUN 66) e ha un solo punto, `plugins/referee.rs:707-724`, al fischio: la
-scelta del portiere (`set_pieces.rs:241-303`, `read.rs:1903-1939`) arriva
-dopo, quindi non può cambiare il conteggio dei rinvii. Con LUNA il portiere
-sceglie COME battere, ma il rinvio è la Legge 16: è il fatto che la palla è
-uscita dalla linea di porta dopo un tocco d'attaccante, non una sua decisione.
+The source is reproduced exactly: `tools/ds-reference/src/wyscout.rs:91,185-192`
+counts `subEventId=34` without filters on `eventId` or tags; on the local raw
+(647.372 events, 380 matches) there are 6.518 goal kicks, 6.518/380 = 17,153,
+the report average. The engine's emission is complete (111/111 assigned and emitted,
+RUN 66) and has a single point, `plugins/referee.rs:707-724`, at the whistle: the
+keeper's choice (`set_pieces.rs:241-303`, `read.rs:1903-1939`) comes
+after, so it cannot change the goal-kick count. With LUNA the keeper
+chooses HOW to take the kick, but a goal kick is Law 16: it is the fact that the ball
+left the goal line after an attacker's touch, not his decision.
 
-La premessa dei 96/111 passaggi corti era il doppio racconto già tolto da
-DD-90/SIM 218: il `Pass` 41 tick dopo il `GoalKick` era la seconda etichetta
-dello stesso calcio. Anche il "10,4% reale entro 10 s" del RUN 66 non è
-riproducibile sul dump: con definizione esplicita i Pass dello stesso
-battitore entro 10 s sono 498/6.518 = 7,64% (3,71% se `sub=85`, 1,15% se è il
-primo evento). Il referto non registra GoalKick e Pass per lo stesso calcio:
-il passaggio successivo parte da un'altra posizione ed è un'azione nuova.
-Chiudere come "differenza di definizione" è quindi falso: fonte e motore
-contano lo stesso atto nominale e la Legge 16 è attuata (`referee.rs:179-201`).
+The premise of 96/111 short passes was the double telling already removed by
+DD-90/SIM 218: the `Pass` 41 ticks after the `GoalKick` was the second label
+of the same kick. Even RUN 66's "10,4% real within 10 s" is not
+reproducible on the dump: with an explicit definition, passes by the same
+taker within 10 s are 498/6.518 = 7,64% (3,71% if `sub=85`, 1,15% if it is the
+first event). The report does not record GoalKick and Pass for the same kick:
+the following pass starts from another position and is a new action.
+Closing as a "definition difference" is therefore false: source and engine
+count the same nominal act and Law 16 is implemented (`referee.rs:179-201`).
 
-Resta una differenza di dinamica, non di registro: 19,52 uscite dalla linea di
-porta per partita nel motore (10,35 rinvii + 9,17 angoli) contro 27,45 reali
-(17,15 + 10,30), con quota rinvio 53,0% contro 62,5%. Gli angoli sono in banda:
-non è un difetto generico delle uscite. Va indagato con una sonda sull'ultimo
-tocco e sulle uscite (OI-100), non con una soglia letta dalla tabella
-(A5-bis). **Nessuna modifica al modello, nessun bump di `SIM_VERSION`, nessun
-golden, seme o guard da rigenerare.** Rapporto completo in
+What remains is a dynamics difference, not a record one: 19,52 goal-line exits per
+match in the engine (10,35 goal kicks + 9,17 corners) against 27,45 real
+(17,15 + 10,30), with a goal-kick share of 53,0% against 62,5%. Corners are in band:
+it is not a generic defect of exits. It must be investigated with a probe on the last
+touch and on exits (OI-100), not with a threshold read from the table
+(A5-bis). **No model change, no `SIM_VERSION` bump, no
+golden, seed or guard to regenerate.** Full report in
 `target/opencode-log.md`, RUN 78.
 
-## DD-83: le rimesse non si chiudono né con il lookahead né con DD-76 (2026-11-26, opencode)
+## DD-83: throw-ins are closed neither by lookahead nor by DD-76 (2026-11-26, opencode)
 
-La domanda aperta su `throw_ins` (22,57 contro 42,72 ± 8,92) proponeva di fare valere il lancio solo la migliore giocata successiva a terra del compagno, oppure di chiudere OI-100 come conseguenza dichiarata di DD-76. **Nessuna delle due è stata attuata.**
+The open question on `throw_ins` (22,57 against 42,72 ± 8,92) proposed either making the throw worth only the mate's best next ground play, or closing OI-100 as a declared consequence of DD-76. **Neither was implemented.**
 
-La prima reintroduce il lookahead nel ramo loftato che ADR-101 §Conseguenze esclude e DD-76 aveva già revocato dopo aver misurato angoli 18,97 e autogol 0,47 (RUN 17); inoltre non insegna l'uscita laterale, perché `lofted_missed_at` vede solo la propria porta, non la linea di touch. La seconda attribuisce male la causa: DD-76 spiega il calo 33,17 → 19,37, ma il divario esisteva già prima, 42,72 − 33,17 = 9,55 rimesse/match, quando i duelli che mandavano fuori erano già il 2,4% (RUN 20).
+The first reintroduces lookahead in the lofted branch that ADR-101 §Consequences excludes and DD-76 had already revoked after measuring corners 18,97 and own goals 0,47 (RUN 17); besides, it does not teach the sideline exit, because `lofted_missed_at` sees only one's own goal, not the touchline. The second misattributes the cause: DD-76 explains the drop 33,17 → 19,37, but the gap existed before, 42,72 − 33,17 = 9,55 throw-ins/match, when the duels sending it out were already 2,4% (RUN 20).
 
-La seconda inoltre si appoggia su un confronto invalido: il 31,2% di duelli prima della rimessa, citato in questa stessa tabella e in RUN 65 come "Wyscout" (non StatsBomb), è la distribuzione di un evento qualunque in una finestra temporale con gap mediano 10,11 s, non l'attribuzione dell'azione che ha mandato la palla fuori; il 2,6% del motore è invece l'ultimo vero tocco. Le due percentuali non vanno confrontate e da lì non si può derivare una regola. DD-76 copre solo il calo storico 33,17 → 19,37, mentre il divario strutturale (42,72 − 33,17 = 9,55/match) esisteva già prima. L'emissione è completa (RUN 20, 37, 65: ogni uscita ha il suo `ThrowIn`) e l'opzione di calciare in fascia esiste ed è verde (`pressed_with_nothing_on_he_puts_it_into_touch`): con LUNA non manca una scelta. La causa del residuo resta ignota: una regola sui duelli richiederebbe un dataset che registri l'uscita stessa, non la prossimità degli eventi. OI-100 resta aperto con questa correzione di fonte; nessun comportamento o `SIM_VERSION` cambia. Rapporto completo in `target/opencode-log.md`, RUN 76.
+The second also rests on an invalid comparison: the 31,2% of duels before a throw-in, cited in this same table and in RUN 65 as "Wyscout" (not StatsBomb), is the distribution of any event in a time window with a median gap of 10,11 s, not the attribution of the action that sent the ball out; the engine's 2,6% is instead the last true touch. The two percentages must not be compared and no rule can be derived from them. DD-76 covers only the historical drop 33,17 → 19,37, while the structural gap (42,72 − 33,17 = 9,55/match) existed before. Emission is complete (RUN 20, 37, 65: every exit has its `ThrowIn`) and the option of kicking into touch exists and is green (`pressed_with_nothing_on_he_puts_it_into_touch`): with LUNA no choice is missing. The cause of the residue remains unknown: a rule on duels would require a dataset recording the exit itself, not event proximity. OI-100 stays open with this source correction; no behavior or `SIM_VERSION` changes. Full report in `target/opencode-log.md`, RUN 76.
 
-## DD-82: il tempo morto non spiega il volume dei passaggi (2026-11-26, opencode)
+## DD-82: dead time does not explain pass volume (2026-11-26, opencode)
 
-La domanda aperta su `passes` e `passes_accurate` era se aggiungere fermate
-dopo falli, infortuni e cambi per portare il tempo vivo del motore ai ~57′
-citati in RUN 35. I timestamp del grezzo Wyscout locale (647.372 eventi, 380
-partite) smentiscono la premessa: il ritardo mediano ripresa → prima azione è
-2,85 s per una rimessa, 3,70 s per un calcio libero, 4,69 s per un angolo e
-3,72 s per un rinvio dal fondo, già vicino ai 4-7 s del motore. Sommandogli i
-gol e unendo gli intervalli sovrapposti, il morto reale è **8,70 min/partita**
-su 95,56 minuti trascorsi, quindi **86,86 minuti di palla viva**; con la
-definizione più stretta (fino al passaggio successivo) il morto sale a circa
-13,9 minuti. Il motore ha già 14,72 minuti morti e 84,25 vivi (RUN 35, SIM
-precedente): aggiungere pause non avvicina la misura, la allontana. Il "~57′"
-non ha fonte in `L0-match/reference/` ed è contraddetto dai dati locali.
+The open question on `passes` and `passes_accurate` was whether to add stoppages
+after fouls, injuries and substitutions to bring the engine's live time to the ~57′
+cited in RUN 35. The timestamps of the local raw Wyscout (647.372 events, 380
+matches) disprove the premise: the median restart → first action delay is
+2,85 s for a throw-in, 3,70 s for a free kick, 4,69 s for a corner and
+3,72 s for a goal kick, already close to the engine's 4-7 s. Adding goals and
+merging overlapping intervals, real dead time is **8,70 min/match**
+out of 95,56 elapsed minutes, hence **86,86 minutes of live ball**; with the
+stricter definition (up to the next pass) dead time rises to about
+13,9 minutes. The engine already has 14,72 dead minutes and 84,25 live ones (RUN 35,
+previous SIM): adding stoppages does not bring the measurement closer, it moves it away.
+The "~57′" has no source in `L0-match/reference/` and is contradicted by local data.
 
-La decisione delegata è quindi di **non modificare il modello**: nessun
-secondo inventato, nessuna soglia, nessun bump di `SIM_VERSION`. `passes`
-resta confrontabile, perché referto e motore contano entrambi i tentativi di
-passaggio per partita, e resta fuori banda con causa nota nel ritmo di scelta:
-337,58 catene contro circa 200 possessi per squadra, con 4,45 passaggi per
-catena già corretti (RUN 35, sonda B). Il tasso è 13,50 pass/minuto vivo nel
-motore contro 10,22 reali. La causa va presa con un DD separato sul numero di
-possessi, non sul cronometro. Nessun numero è stato scelto guardando la tabella
-(A5-bis); il rapporto completo è in `target/opencode-log.md`, RUN 75.
+The delegated decision is therefore **not to change the model**: no invented
+second, no threshold, no `SIM_VERSION` bump. `passes` stays comparable, because both
+report and engine count pass attempts per match,
+and stays out of band with a known cause in choice rhythm: 337,58 chains against about 200
+possessions per team, with 4,45 passes per chain already corrected (RUN 35, probe B).
+The rate is 13,50 passes/live minute in the engine against 10,22 real.
+The cause must be taken with a separate DD on the number of possessions, not on the clock.
+No number was chosen by looking at the table (A5-bis); the full report is in
+`target/opencode-log.md`, RUN 75.
 
-## La misura del 218 (2026-11-26, opencode)
+## The measurement of 218 (2026-11-26, opencode)
 
-Stesso comando e bande del 217. Un solo bump: il calcio di una ripresa giocato a un compagno era raccontato due volte (`GoalKick`/`Corner`/`ThrowIn`/`FreeKick` al fischio e `Pass` all'atterraggio); il grezzo Wyscout locale non ha nessuna coppia con le stesse posizioni su 37.861 riprese, quindi il secondo evento era un doppio conteggio, non una definizione diversa. Nessun numero scelto guardando la tabella (A5-bis). **11 su 20 confrontabili, invariato rispetto al 217.**
+Same command and bands as 217. One bump only: a restart kick played to a mate was told twice (`GoalKick`/`Corner`/`ThrowIn`/`FreeKick` at the whistle and `Pass` on landing); the local raw Wyscout has no pair with the same positions over 37.861 restarts, so the second event was double counting, not a different definition. No number chosen by looking at the table (A5-bis). **11 of 20 comparable, unchanged from 217.**
 
-| metrica | 218 | 217 | reale | nota |
+| metric | 218 | 217 | real | note |
 |---|---|---|---|---|
-| passes | 1138,15 | 1175,30 | 887,68 ± 122,81 | fuori, DD?-81/82 (era +287,62, ora +250,47) |
-| passes_accurate | 1060,28 | 1092,35 | 739,17 ± 124,79 | fuori, DD?-81 (era +353,18, ora +321,11) |
-| crosses | 7,13 | 8,40 | 33,83 ± 8,78 | non confrontabile; cala con i passaggi di ripresa |
-| tutte le altre 19 righe | invariate | vedi 217 | — | 11 in banda, 9 fuori |
+| passes | 1138,15 | 1175,30 | 887,68 ± 122,81 | out, DD?-81/82 (was +287,62, now +250,47) |
+| passes_accurate | 1060,28 | 1092,35 | 739,17 ± 124,79 | out, DD?-81 (was +353,18, now +321,11) |
+| crosses | 7,13 | 8,40 | 33,83 ± 8,78 | not comparable; drops with restart passes |
+| all other 19 rows | unchanged | see 217 | — | 11 in band, 9 out |
 
-Il doppio racconto era una delle voci del vecchio OI-100 ("troppi passaggi"): la si chiude qui come errore di evento, non come taratura. Le otto domande aperte (DD?-81..86, 88..89) restano tali.
+The double telling was one of the items of the old OI-100 ("too many passes"): it is closed here as an event error, not as tuning. The eight open questions (DD?-81..86, 88..89) remain open.
 
-## La misura del 217 (2026-11-26, opencode)
+## The measurement of 217 (2026-11-26, opencode)
 
-Stesso comando e bande del 216. Un solo bump: il ramo jockey non registrava il `TakeOn` vinto dal portatore, mentre lo fa il ramo contrasto; ADR-086 chiede la stessa lettura per ogni atto. Nessun numero adattato (A5-bis). **11 su 20 confrontabili, invariato rispetto al 216.**
+Same command and bands as 216. One bump only: the jockey branch did not record the `TakeOn` won by the carrier, while the challenge branch does; ADR-086 asks for the same reading for every act. No number adjusted (A5-bis). **11 of 20 comparable, unchanged from 216.**
 
-| metrica | 217 | 216 | reale | nota |
+| metric | 217 | 216 | real | note |
 |---|---|---|---|---|
-| goals | 4.00 | 4.00 | 2.68 ± 1.65 | in banda |
-| own_goals | 0.20 | 0.23 | 0.10 ± 0.31 | in banda |
-| shots | 26.77 | 26.53 | 24.60 ± 5.46 | in banda |
-| shots_on_target | 8.12 | 7.97 | 8.69 ± 3.22 | in banda |
-| penalties | 0.17 | 0.15 | 0.33 ± 0.56 | in banda |
-| passes | 1175.30 | 1175.82 | 887.68 ± 122.81 | fuori, DD?-81/82 |
-| passes_accurate | 1092.35 | 1091.70 | 739.17 ± 124.79 | fuori, DD?-81 |
-| crosses | 8.40 | 8.25 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 4.38 | 4.67 | 38.14 ± 12.98 | fuori, DD?-86 |
-| ground_duels | 156.50 | 157.10 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 8.48 | 8.35 | 16.03 ± 5.67 | fuori, DD?-84 (definizione) |
-| fouls | 20.65 | 21.53 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.38 | 2.37 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.20 | 0.18 | 0.24 ± 0.49 | in banda |
-| corners | 9.23 | 9.43 | 10.30 ± 3.58 | in banda |
-| throw_ins | 22.37 | 22.75 | 42.72 ± 8.92 | fuori, DD?-83 |
-| goal_kicks | 11.07 | 10.65 | 17.15 ± 4.20 | fuori, DD?-85 |
-| free_kicks | 21.00 | 21.75 | 29.45 ± 6.81 | fuori di 1,64 (era 0,89) |
-| offsides | 1.57 | 1.55 | 4.26 ± 2.40 | fuori di 0,29 |
-| clearances | 20.20 | 20.77 | 29.53 ± 8.65 | fuori di 0,68 (era 0,11) |
-| interceptions | 47.87 | 49.00 | 89.86 ± 13.97 | non confrontabile |
-| saves | 4.52 | 4.47 | 6.70 ± 2.82 | in banda con T11 |
-| stoppage_first_half_min | 2.27 | 2.38 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 5.15 | 5.03 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 4.00 | 4.00 | 2.68 ± 1.65 | in band |
+| own_goals | 0.20 | 0.23 | 0.10 ± 0.31 | in band |
+| shots | 26.77 | 26.53 | 24.60 ± 5.46 | in band |
+| shots_on_target | 8.12 | 7.97 | 8.69 ± 3.22 | in band |
+| penalties | 0.17 | 0.15 | 0.33 ± 0.56 | in band |
+| passes | 1175.30 | 1175.82 | 887.68 ± 122.81 | out, DD?-81/82 |
+| passes_accurate | 1092.35 | 1091.70 | 739.17 ± 124.79 | out, DD?-81 |
+| crosses | 8.40 | 8.25 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 4.38 | 4.67 | 38.14 ± 12.98 | out, DD?-86 |
+| ground_duels | 156.50 | 157.10 | 182.63 ± 27.54 | in band |
+| take_ons_won | 8.48 | 8.35 | 16.03 ± 5.67 | out, DD?-84 (definition) |
+| fouls | 20.65 | 21.53 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.38 | 2.37 | 3.97 ± 1.96 | in band |
+| red_cards | 0.20 | 0.18 | 0.24 ± 0.49 | in band |
+| corners | 9.23 | 9.43 | 10.30 ± 3.58 | in band |
+| throw_ins | 22.37 | 22.75 | 42.72 ± 8.92 | out, DD?-83 |
+| goal_kicks | 11.07 | 10.65 | 17.15 ± 4.20 | out, DD?-85 |
+| free_kicks | 21.00 | 21.75 | 29.45 ± 6.81 | out by 1,64 (was 0,89) |
+| offsides | 1.57 | 1.55 | 4.26 ± 2.40 | out by 0,29 |
+| clearances | 20.20 | 20.77 | 29.53 ± 8.65 | out by 0,68 (was 0,11) |
+| interceptions | 47.87 | 49.00 | 89.86 ± 13.97 | not comparable |
+| saves | 4.52 | 4.47 | 6.70 ± 2.82 | in band with T11 |
+| stoppage_first_half_min | 2.27 | 2.38 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 5.15 | 5.03 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-Il tanto piccolo spostamento delle righe non è una taratura: nessun numero è stato scelto guardando la tabella, e le due righe che si allontanano (punizioni, spazzate) restano affidate ai DD? già aperti.
+The very small movement of the rows is not tuning: no number was chosen by looking at the table, and the two rows moving away (free kicks, clearances) stay with the already open DD?s.
 
-## La misura del 216 (2026-11-26, opencode)
+## The measurement of 216 (2026-11-26, opencode)
 
-Stesso comando (`cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101`), bande corrette da T11 (`saves`) e T14-bis (recupero: limite inferiore, non confrontabile). Un solo bump per tre decisioni: DD-8 (il calcio dietro la propria porta è un corner, non un atterraggio libero), DD-9 (l'attesa vale solo se l'uomo che rende disponibile l'opzione si muove verso di essa) e DD-10 (il rischio del corner si legge dove arriva il cross, alla linea dell'area, non come tiro dalla bandierina). DD-9 è emersa perché DD-8 ha tolto al portiere del seed 42 l'uscita facile e ha scoperto 343 tick fermi in `Hold`; DD-10 è emersa perché il valore alla bandierina rendeva il corner più sicuro di una rimessa a 50 m. Nessuna delle tre è stata tarata guardando la misura.
+Same command (`cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101`), bands corrected by T11 (`saves`) and T14-bis (stoppage: lower bound, not comparable). One bump for three decisions: DD-8 (the kick behind his own goal is a corner, not a free landing), DD-9 (the wait is worth it only if the man making the option available moves toward it) and DD-10 (the corner's risk is read where the cross arrives, at the area line, not as a shot from the flag). DD-9 emerged because DD-8 removed the seed 42 keeper's easy exit and revealed 343 still ticks in `Hold`; DD-10 emerged because the value at the flag made the corner safer than a 50 m throw-in. None of the three was tuned by looking at the measurement.
 
-| metrica | 216 | 215 | reale | nota |
+| metric | 216 | 215 | real | note |
 |---|---|---|---|---|
-| goals | 4.00 | 7.28 | 2.68 ± 1.65 | in banda |
-| own_goals | 0.23 | 0.52 | 0.10 ± 0.31 | in banda |
-| shots | 26.53 | 34.70 | 24.60 ± 5.46 | in banda |
-| shots_on_target | 7.97 | 12.08 | 8.69 ± 3.22 | in banda |
-| penalties | 0.15 | 0.23 | 0.33 ± 0.56 | in banda |
-| passes | 1175.82 | 1132.78 | 887.68 ± 122.81 | fuori, OI aperto (RUN 35/66) |
-| passes_accurate | 1091.70 | 1043.28 | 739.17 ± 124.79 | fuori, stesso indizio |
-| crosses | 8.25 | 16.58 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 4.67 | 6.93 | 38.14 ± 12.98 | fuori, secondaria di ADR-081 (scelta C) |
-| ground_duels | 157.10 | 161.62 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 8.35 | 8.37 | 16.03 ± 5.67 | fuori, definizione DD/ADR, non soglia da ritoccare |
-| fouls | 21.53 | 22.10 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.37 | 2.52 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.18 | 0.32 | 0.24 ± 0.49 | in banda |
-| corners | 9.43 | 27.72 | 10.30 ± 3.58 | in banda: DD-8/DD-10 chiudono l'indizio del 215 |
-| throw_ins | 22.75 | 19.18 | 42.72 ± 8.92 | fuori, invariato nella causa aperta |
-| goal_kicks | 10.65 | 10.70 | 17.15 ± 4.20 | fuori |
-| free_kicks | 21.75 | 22.55 | 29.45 ± 6.81 | fuori di 0,89 |
-| offsides | 1.55 | 1.93 | 4.26 ± 2.40 | fuori di 0,31 |
-| clearances | 20.77 | 42.35 | 29.53 ± 8.65 | fuori di 0,11 |
-| interceptions | 49.00 | 51.37 | 89.86 ± 13.97 | non confrontabile |
-| saves | 4.47 | 5.60 | 6.70 ± 2.82 | in banda con T11 |
-| stoppage_first_half_min | 2.38 | 4.27 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 5.03 | 6.53 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 4.00 | 7.28 | 2.68 ± 1.65 | in band |
+| own_goals | 0.23 | 0.52 | 0.10 ± 0.31 | in band |
+| shots | 26.53 | 34.70 | 24.60 ± 5.46 | in band |
+| shots_on_target | 7.97 | 12.08 | 8.69 ± 3.22 | in band |
+| penalties | 0.15 | 0.23 | 0.33 ± 0.56 | in band |
+| passes | 1175.82 | 1132.78 | 887.68 ± 122.81 | out, OI open (RUN 35/66) |
+| passes_accurate | 1091.70 | 1043.28 | 739.17 ± 124.79 | out, same clue |
+| crosses | 8.25 | 16.58 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 4.67 | 6.93 | 38.14 ± 12.98 | out, secondary to ADR-081 (choice C) |
+| ground_duels | 157.10 | 161.62 | 182.63 ± 27.54 | in band |
+| take_ons_won | 8.35 | 8.37 | 16.03 ± 5.67 | out, DD/ADR definition, not a threshold to tweak |
+| fouls | 21.53 | 22.10 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.37 | 2.52 | 3.97 ± 1.96 | in band |
+| red_cards | 0.18 | 0.32 | 0.24 ± 0.49 | in band |
+| corners | 9.43 | 27.72 | 10.30 ± 3.58 | in band: DD-8/DD-10 close the 215 clue |
+| throw_ins | 22.75 | 19.18 | 42.72 ± 8.92 | out, unchanged open cause |
+| goal_kicks | 10.65 | 10.70 | 17.15 ± 4.20 | out |
+| free_kicks | 21.75 | 22.55 | 29.45 ± 6.81 | out by 0,89 |
+| offsides | 1.55 | 1.93 | 4.26 ± 2.40 | out by 0,31 |
+| clearances | 20.77 | 42.35 | 29.53 ± 8.65 | out by 0,11 |
+| interceptions | 49.00 | 51.37 | 89.86 ± 13.97 | not comparable |
+| saves | 4.47 | 5.60 | 6.70 ± 2.82 | in band with T11 |
+| stoppage_first_half_min | 2.38 | 4.27 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 5.03 | 6.53 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-**In banda con le bande corrette: 11 su 20 confrontabili** (9 fuori: passaggi, passaggi accurati, duelli aerei, take-on vinti, rimesse, calci di porta, calci liberi, offside, spazzate; 4 righe non confrontabili). Rispetto al 215 sono entrate in banda gol, autogol, tiri e tiri in porta; angoli e falli erano già dentro. Sono uscite le offside (1,93 → 1,55, fuori di 0,31) e le spazzate (42,35 → 20,77, fuori di 0,11). Golden base, instruito e coppa rigenerati; semi coppa 59 → 43, pareggio al 90′ 56 → 42, vittoria al 90′ 42 → 45, rigori solo tiri 59 → 43, colpo di testa in fuorigioco 97 → 50; golden della piccola stagione L1 cambiato. Il seed della finestra GUI è passato da 42 a 43 perché il 42 non produce più fuorigioco con le scelte predefinite.
+**In band with corrected bands: 11 of 20 comparable** (9 out: passes, accurate passes, aerial duels, take-ons won, throw-ins, goal kicks, free kicks, offsides, clearances; 4 rows not comparable). Compared with 215, goals, own goals, shots and shots on target entered the band; corners and fouls were already inside. Offsides (1,93 → 1,55, out by 0,31) and clearances (42,35 → 20,77, out by 0,11) left. Base, instructed and cup golden regenerated; cup seeds 59 → 43, 90′ draw 56 → 42, 90′ win 42 → 45, shootout-only 59 → 43, offside header 97 → 50; the small-season L1 golden changed. The GUI window's seed went from 42 to 43 because 42 no longer produces offsides with the default choices.
 
-## La misura del 215 (2026-11-26, opencode)
+## The measurement of 215 (2026-11-26, opencode)
 
-Stesso comando (`cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101`), bande corrette da T11 (`saves`) e T14-bis (recupero non confrontabile). Un solo bump per sei decisioni applicate insieme: DD 1 (la scansione staggered è un pavimento della latenza, non un termine additivo), DD 2 (lo spazio del ricevitore gradua il guadagno del passaggio e del lancio), DD 3 (la linea del fuorigioco va letta, non solo proiettata), DD 4 (nessun emendamento ad ADR-081: la scelta C resta, il residuo è a monte), DD 5 (il difensore può liberare anche oltre la propria linea di porta) e DD-6 (l'attesa esiste solo se la scena immaginata cambia). Le sei non sono state misurate una per una: la riga di una metrica non va attribuita a una singola DD senza una bisecazione delle misure.
+Same command (`cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101`), bands corrected by T11 (`saves`) and T14-bis (stoppage not comparable). One bump for six decisions applied together: DD 1 (the staggered scan is a latency floor, not an additive term), DD 2 (the receiver's space grades the gain of the pass and the loft), DD 3 (the offside line must be read, not only projected), DD 4 (no amendment to ADR-081: choice C stays, the residue is upstream), DD 5 (the defender may clear even behind his own goal line) and DD-6 (the wait exists only if the imagined scene changes). The six were not measured one by one: a metric's row must not be attributed to a single DD without a bisection of the measurements.
 
-| metrica | 215 | 214 | reale | nota |
+| metric | 215 | 214 | real | note |
 |---|---|---|---|---|
-| goals | 7.28 | 4.07 | 2.68 ± 1.65 | fuori e quasi raddoppiato: da indagare come possibile bug, non da tarare |
-| own_goals | 0.52 | 0.27 | 0.10 ± 0.31 | fuori e raddoppiato: da indagare come possibile bug |
-| shots | 34.70 | 27.60 | 24.60 ± 5.46 | fuori |
-| shots_on_target | 12.08 | 9.35 | 8.69 ± 3.22 | fuori di 0,17 |
-| penalties | 0.23 | 0.22 | 0.33 ± 0.56 | in banda |
-| passes | 1132.78 | 1524.25 | 887.68 ± 122.81 | fuori, ma 391 in meno: DD 2 ha ridotto il guadagno immaginato, la causa del residuo resta aperta (RUN 35/66) |
-| passes_accurate | 1043.28 | 1383.45 | 739.17 ± 124.79 | fuori, stesso indizio dei passaggi |
-| crosses | 16.58 | 7.50 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 6.93 | 5.93 | 38.14 ± 12.98 | fuori, secondaria del DD 4: DD 5 non l'ha mossa; la scelta C di ADR-081 resta |
-| ground_duels | 161.62 | 201.03 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 8.37 | 8.80 | 16.03 ± 5.67 | fuori, definizione DD/ADR, non soglia da ritoccare |
-| fouls | 22.10 | 26.92 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.52 | 2.95 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.32 | 0.30 | 0.24 ± 0.49 | in banda |
-| corners | 27.72 | 6.52 | 10.30 ± 3.58 | fuori, peggiorato dal 214: DD 5 ha aggiunto l'uscita dietro la porta ma la misura non è migliorata; da indagare prima come bug |
-| throw_ins | 19.18 | 19.37 | 42.72 ± 8.92 | fuori, invariato: la graduazione di DD 2 non ha agito sul gioco largo come sperato |
-| goal_kicks | 10.70 | 13.40 | 17.15 ± 4.20 | fuori |
-| free_kicks | 22.55 | 32.72 | 29.45 ± 6.81 | fuori di 0,09 |
-| offsides | 1.93 | 7.63 | 4.26 ± 2.40 | in banda: il gate di percezione di DD 3 ha chiuso l'indizio del 214 |
-| clearances | 42.35 | 23.93 | 29.53 ± 8.65 | fuori |
-| interceptions | 51.37 | 93.97 | 89.86 ± 13.97 | non confrontabile |
-| saves | 5.60 | 5.72 | 6.70 ± 2.82 | in banda con T11 |
-| stoppage_first_half_min | 4.27 | 2.90 | ≥1.49 ± 1.35 | non confrontabile (T14-bis) |
-| stoppage_second_half_min | 6.53 | 4.91 | ≥4.08 ± 1.61 | non confrontabile (T14-bis) |
+| goals | 7.28 | 4.07 | 2.68 ± 1.65 | out and nearly doubled: to investigate as a possible bug, not to tune |
+| own_goals | 0.52 | 0.27 | 0.10 ± 0.31 | out and doubled: to investigate as a possible bug |
+| shots | 34.70 | 27.60 | 24.60 ± 5.46 | out |
+| shots_on_target | 12.08 | 9.35 | 8.69 ± 3.22 | out by 0,17 |
+| penalties | 0.23 | 0.22 | 0.33 ± 0.56 | in band |
+| passes | 1132.78 | 1524.25 | 887.68 ± 122.81 | out, but 391 fewer: DD 2 reduced the imagined gain, the residue's cause stays open (RUN 35/66) |
+| passes_accurate | 1043.28 | 1383.45 | 739.17 ± 124.79 | out, same clue as passes |
+| crosses | 16.58 | 7.50 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 6.93 | 5.93 | 38.14 ± 12.98 | out, secondary to DD 4: DD 5 did not move it; ADR-081 choice C stays |
+| ground_duels | 161.62 | 201.03 | 182.63 ± 27.54 | in band |
+| take_ons_won | 8.37 | 8.80 | 16.03 ± 5.67 | out, DD/ADR definition, not a threshold to tweak |
+| fouls | 22.10 | 26.92 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.52 | 2.95 | 3.97 ± 1.96 | in band |
+| red_cards | 0.32 | 0.30 | 0.24 ± 0.49 | in band |
+| corners | 27.72 | 6.52 | 10.30 ± 3.58 | out, worsened from 214: DD 5 added the exit behind the goal but the measurement did not improve; investigate as a bug first |
+| throw_ins | 19.18 | 19.37 | 42.72 ± 8.92 | out, unchanged: DD 2's grading did not affect wide play as hoped |
+| goal_kicks | 10.70 | 13.40 | 17.15 ± 4.20 | out |
+| free_kicks | 22.55 | 32.72 | 29.45 ± 6.81 | out by 0,09 |
+| offsides | 1.93 | 7.63 | 4.26 ± 2.40 | in band: DD 3's perception gate closed the 214 clue |
+| clearances | 42.35 | 23.93 | 29.53 ± 8.65 | out |
+| interceptions | 51.37 | 93.97 | 89.86 ± 13.97 | not comparable |
+| saves | 5.60 | 5.72 | 6.70 ± 2.82 | in band with T11 |
+| stoppage_first_half_min | 4.27 | 2.90 | ≥1.49 ± 1.35 | not comparable (T14-bis) |
+| stoppage_second_half_min | 6.53 | 4.91 | ≥4.08 ± 1.61 | not comparable (T14-bis) |
 
-**In banda con le bande corrette: 7 su 20 confrontabili** (13 fuori: gol, autogol, tiri, tiri in porta, passaggi, passaggi accurati, duelli aerei, take-on vinti, angoli, rimesse, calci di porta, calci liberi, spazzate); 4 righe non confrontabili (cross, intercettazioni, due recuperi). Rispetto al 214 sono entrate in banda solo le offside; sono uscite gol, autogol, tiri, tiri in porta, calci di porta, calci liberi e spazzate. Nessun numero è stato scelto guardando la misura (A5-bis); ogni riga fuori banda resta un indizio da indagare come possibile bug prima di ogni taratura. Golden e semi rigenerati: base, instruito e coppa cambiati; semi coppa 57 → 59, pareggio al 90′ 50 → 56, rigori solo tiri 57 → 59, colpo di testa in fuorigioco 45 → 97; golden della piccola stagione L1 cambiato.
+**In band with corrected bands: 7 of 20 comparable** (13 out: goals, own goals, shots, shots on target, passes, accurate passes, aerial duels, take-ons won, corners, throw-ins, goal kicks, free kicks, clearances); 4 rows not comparable (crosses, interceptions, the two stoppages). Compared with 214 only offsides entered the band; goals, own goals, shots, shots on target, goal kicks, free kicks and clearances left. No number was chosen by looking at the measurement (A5-bis); every out-of-band row stays a clue to investigate as a possible bug before any tuning. Golden and seeds regenerated: base, instructed and cup changed; cup seeds 57 → 59, 90′ draw 50 → 56, shootout-only 57 → 59, offside header 45 → 97; the small-season L1 golden changed.
 
-## La misura del 214 (2026-11-26, opencode)
+## The measurement of 214 (2026-11-26, opencode)
 
-Stesso comando (`cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101`), bande corrette da T11 (`saves`) e T14-bis (recupero: limite inferiore, non confrontabile). Due fix indipendenti: il primo tocco riconosce la propria linea dall'identità del ricevitore, e un secondo uomo battuto non cancella il primo take-on.
+Same command (`cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101`), bands corrected by T11 (`saves`) and T14-bis (stoppage: lower bound, not comparable). Two independent fixes: the first touch recognizes its own line from the receiver's identity, and a second beaten man does not erase the first take-on.
 
-| metrica | 214 | reale | nota |
+| metric | 214 | real | note |
 |---|---|---|---|
-| goals | 4.07 | 2.68 ± 1.65 | in banda |
-| own_goals | 0.27 | 0.10 ± 0.31 | in banda, invariato dal 213: l'attribuzione non cambia il conteggio in questi 60 semi |
-| shots | 27.60 | 24.60 ± 5.46 | in banda |
-| shots_on_target | 9.35 | 8.69 ± 3.22 | in banda |
-| penalties | 0.22 | 0.33 ± 0.56 | in banda |
-| passes | 1524.25 | 887.68 ± 122.81 | fuori, OI aperto |
-| passes_accurate | 1383.45 | 739.17 ± 124.79 | fuori, OI aperto |
-| crosses | 7.50 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 5.93 | 38.14 ± 12.98 | fuori, OI-102 aperto |
-| ground_duels | 201.03 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 8.80 | 16.03 ± 5.67 | fuori: 8.72 → 8.80, il guard chiude la perdita del primo dribble ma non chiude la banda (definizione da DD) |
-| fouls | 26.92 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.95 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.30 | 0.24 ± 0.49 | in banda |
-| corners | 6.52 | 10.30 ± 3.58 | fuori, invariato dal 213 |
-| throw_ins | 19.37 | 42.72 ± 8.92 | fuori, OI aperto |
-| goal_kicks | 13.40 | 17.15 ± 4.20 | in banda |
-| free_kicks | 32.72 | 29.45 ± 6.81 | in banda |
-| offsides | 7.63 | 4.26 ± 2.40 | fuori, OI aperto |
-| clearances | 23.93 | 29.53 ± 8.65 | in banda |
-| interceptions | 93.97 | 89.86 ± 13.97 | non confrontabile |
-| saves | 5.72 | 6.70 ± 2.82 | in banda con T11 (prima 9.37 ± 3.37, banda gonfiata dal tag GOAL) |
-| stoppage_first_half_min | 2.90 | ≥1.49 ± 1.35 | non confrontabile (T14-bis): reale = ultimo evento Wyscout, motore = fischio |
-| stoppage_second_half_min | 4.91 | ≥4.08 ± 1.61 | non confrontabile (T14-bis): idem |
+| goals | 4.07 | 2.68 ± 1.65 | in band |
+| own_goals | 0.27 | 0.10 ± 0.31 | in band, unchanged from 213: attribution does not change the count in these 60 seeds |
+| shots | 27.60 | 24.60 ± 5.46 | in band |
+| shots_on_target | 9.35 | 8.69 ± 3.22 | in band |
+| penalties | 0.22 | 0.33 ± 0.56 | in band |
+| passes | 1524.25 | 887.68 ± 122.81 | out, OI open |
+| passes_accurate | 1383.45 | 739.17 ± 124.79 | out, OI open |
+| crosses | 7.50 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 5.93 | 38.14 ± 12.98 | out, OI-102 open |
+| ground_duels | 201.03 | 182.63 ± 27.54 | in band |
+| take_ons_won | 8.80 | 16.03 ± 5.67 | out: 8.72 → 8.80, the guard closes the loss of the first dribble but does not close the band (definition by DD) |
+| fouls | 26.92 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.95 | 3.97 ± 1.96 | in band |
+| red_cards | 0.30 | 0.24 ± 0.49 | in band |
+| corners | 6.52 | 10.30 ± 3.58 | out, unchanged from 213 |
+| throw_ins | 19.37 | 42.72 ± 8.92 | out, OI open |
+| goal_kicks | 13.40 | 17.15 ± 4.20 | in band |
+| free_kicks | 32.72 | 29.45 ± 6.81 | in band |
+| offsides | 7.63 | 4.26 ± 2.40 | out, OI open |
+| clearances | 23.93 | 29.53 ± 8.65 | in band |
+| interceptions | 93.97 | 89.86 ± 13.97 | not comparable |
+| saves | 5.72 | 6.70 ± 2.82 | in band with T11 (before 9.37 ± 3.37, band inflated by the GOAL tag) |
+| stoppage_first_half_min | 2.90 | ≥1.49 ± 1.35 | not comparable (T14-bis): real = last Wyscout event, engine = whistle |
+| stoppage_second_half_min | 4.91 | ≥4.08 ± 1.61 | not comparable (T14-bis): same |
 
-**In banda con le bande corrette: 13 su 20 confrontabili** (7 fuori: passaggi, passaggi accurati, duelli aerei, take-on vinti, angoli, rimesse, fuorigioco); 4 righe non confrontabili (cross, intercettazioni, due recuperi). Il 14 su 22 del 213 non è uno scenario comparabile: T11 ha cambiato la banda delle parate e T14-bis ha tolto dal confronto le due righe di recupero. Nessun numero è stato scelto guardando la misura. Il solo golden cambiato è `EXPECTED_INSTRUCTED`; golden base, coppa, semi (coppa 57, pari al 90′ 50, rigori 57, colpo di testa in fuorigioco 45) e golden L1 sono bit-identici al 213 (`cargo test --release --workspace` e `cup_seed_scan` verdi).
+**In band with corrected bands: 13 of 20 comparable** (7 out: passes, accurate passes, aerial duels, take-ons won, corners, throw-ins, offsides); 4 rows not comparable (crosses, interceptions, the two stoppages). 213's 14 of 22 is not a comparable scenario: T11 changed the saves band and T14-bis removed the two stoppage rows from the comparison. No number was chosen by looking at the measurement. The only golden changed is `EXPECTED_INSTRUCTED`; base golden, cup, seeds (cup 57, 90′ draw 50, shootout 57, offside header 45) and golden L1 are bit-identical to 213 (`cargo test --release --workspace` and `cup_seed_scan` green).
 
-## La misura del 213 (2026-11-25, DD-76)
+## The measurement of 213 (2026-11-25, DD-76)
 
-Stesso comando, stessa banda; confronto con la misura del 212.
+Same command, same band; comparison with the measurement of 212.
 
-| metrica | 213 | reale | nota |
+| metric | 213 | real | note |
 |---|---|---|---|
-| goals | 4.07 | 2.68 ± 1.65 | in banda |
-| own_goals | 0.27 | 0.10 ± 0.31 | in banda |
-| shots | 27.60 | 24.60 ± 5.46 | in banda |
-| shots_on_target | 9.35 | 8.69 ± 3.22 | in banda |
-| penalties | 0.22 | 0.33 ± 0.56 | in banda |
-| passes | 1524.25 | 887.68 ± 122.81 | fuori, OI aperto |
-| passes_accurate | 1383.45 | 739.17 ± 124.79 | fuori, OI aperto |
-| crosses | 7.50 | 33.83 ± 8.78 | non confrontabile |
-| aerial_duels | 5.93 | 38.14 ± 12.98 | fuori, OI-102 aperto |
-| ground_duels | 201.03 | 182.63 ± 27.54 | in banda |
-| take_ons_won | 8.72 | 16.03 ± 5.67 | fuori, OI aperto |
-| fouls | 26.92 | 26.00 ± 6.69 | in banda |
-| yellow_cards | 2.95 | 3.97 ± 1.96 | in banda |
-| red_cards | 0.30 | 0.24 ± 0.49 | in banda |
-| corners | 6.52 | 10.30 ± 3.58 | fuori, ma 18.02 → 6.52: la revoca ha chiuso l'indizio del 210, ora mancano angoli |
-| throw_ins | 19.37 | 42.72 ± 8.92 | fuori, OI aperto |
-| goal_kicks | 13.40 | 17.15 ± 4.20 | in banda |
-| free_kicks | 32.72 | 29.45 ± 6.81 | in banda |
-| offsides | 7.63 | 4.26 ± 2.40 | fuori, OI aperto |
-| clearances | 23.93 | 29.53 ± 8.65 | in banda |
-| interceptions | 93.97 | 89.86 ± 13.97 | non confrontabile |
-| saves | 5.72 | 6.70 ± 2.82 | in banda dopo T11: il tag GOAL sui tentativi del portiere non è una parata |
-| stoppage_first_half_min | 2.90 | ≥1.49 ± 1.35 | non confrontabile (T14-bis): reale = ultimo evento Wyscout, motore = fischio |
-| stoppage_second_half_min | 4.91 | ≥4.08 ± 1.61 | non confrontabile (T14-bis): idem |
+| goals | 4.07 | 2.68 ± 1.65 | in band |
+| own_goals | 0.27 | 0.10 ± 0.31 | in band |
+| shots | 27.60 | 24.60 ± 5.46 | in band |
+| shots_on_target | 9.35 | 8.69 ± 3.22 | in band |
+| penalties | 0.22 | 0.33 ± 0.56 | in band |
+| passes | 1524.25 | 887.68 ± 122.81 | out, OI open |
+| passes_accurate | 1383.45 | 739.17 ± 124.79 | out, OI open |
+| crosses | 7.50 | 33.83 ± 8.78 | not comparable |
+| aerial_duels | 5.93 | 38.14 ± 12.98 | out, OI-102 open |
+| ground_duels | 201.03 | 182.63 ± 27.54 | in band |
+| take_ons_won | 8.72 | 16.03 ± 5.67 | out, OI open |
+| fouls | 26.92 | 26.00 ± 6.69 | in band |
+| yellow_cards | 2.95 | 3.97 ± 1.96 | in band |
+| red_cards | 0.30 | 0.24 ± 0.49 | in band |
+| corners | 6.52 | 10.30 ± 3.58 | out, but 18.02 → 6.52: the revocation closed 210's clue, now corners are missing |
+| throw_ins | 19.37 | 42.72 ± 8.92 | out, OI open |
+| goal_kicks | 13.40 | 17.15 ± 4.20 | in band |
+| free_kicks | 32.72 | 29.45 ± 6.81 | in band |
+| offsides | 7.63 | 4.26 ± 2.40 | out, OI open |
+| clearances | 23.93 | 29.53 ± 8.65 | in band |
+| interceptions | 93.97 | 89.86 ± 13.97 | not comparable |
+| saves | 5.72 | 6.70 ± 2.82 | in band after T11: the GOAL tag on keeper attempts is not a save |
+| stoppage_first_half_min | 2.90 | ≥1.49 ± 1.35 | not comparable (T14-bis): real = last Wyscout event, engine = whistle |
+| stoppage_second_half_min | 4.91 | ≥4.08 ± 1.61 | not comparable (T14-bis): same |
 
-**In banda: 213 → 14 su 22** (212 era 9 su 22). La revoca di DD-73 ha portato gli angoli da 18.02 a 6.52. Con T11 `saves` rientra (5.72 contro 6.70 ± 2.82); con T14-bis le due righe di recupero non sono più confrontabili (banda reale = limite inferiore dell'ultimo evento Wyscout, motore = fischio) e OI-101 resta aperto come modello dell'arbitro, non come scarto di banda. Ogni metrica fuori banda resta un indizio con la sua causa, non una soglia ritoccata.
+**In band: 213 → 14 of 22** (212 was 9 of 22). DD-73's revocation brought corners from 18.02 to 6.52. With T11 `saves` returns (5.72 against 6.70 ± 2.82); with T14-bis the two stoppage rows are no longer comparable (real band = lower bound of the last Wyscout event, engine = whistle) and OI-101 stays open as a referee model, not as a band gap. Every out-of-band metric remains a clue with its cause, not a tweaked threshold.
 
-**Causa:** non è una taratura ma una revoca di DD-73. Il ramo loftato era stato aggiunto al lookahead di OI-116 benché ADR-101 §Conseguenze lo escluda, e il guadagno immaginato comprendeva una giocata successiva che può non avvenire: `lofted_missed_at` vede solo la propria porta, non l'uscita dal campo. Il ricevitore conserva tutte le sue opzioni; cambia solo il guadagno che il passatore immagina. Il guard `a_long_ball_does_not_read_past_the_landing` chiude il caso con scena identica.
+**Cause:** not a tuning but a revocation of DD-73. The lofted branch had been added to OI-116's lookahead although ADR-101 §Consequences excludes it, and the imagined gain included a next play that may not happen: `lofted_missed_at` sees only his own goal, not the exit from the field. The receiver keeps all his options; only the gain the passer imagines changes. The guard `a_long_ball_does_not_read_past_the_landing` closes the case with an identical scene.
 
-## La misura del 212 (2026-11-25, DD-75)
+## The measurement of 212 (2026-11-25, DD-75)
 
-Stesso comando, stessa banda; confronto con la misura del 211.
+Same command, same band; comparison with the measurement of 211.
 
-| metrica | 211 | 212 | reale | nota |
+| metric | 211 | 212 | real | note |
 |---|---|---|---|---|
-| stoppage_first_half_min | 3.45 | 3.17 | ≥1.49 ± 1.35 | non confrontabile: reale = ultimo evento Wyscout, motore = fischio |
-| stoppage_second_half_min | 5.92 | 5.81 | ≥4.08 ± 1.61 | non confrontabile: idem |
-| goals | 5.23 | 5.38 | 2.68 ± 1.65 | resta fuori |
-| corners | 18.08 | 18.02 | 10.30 ± 3.58 | resta fuori, indizio aperto |
-| saves | 5.08 | 5.27 | 9.37 ± 3.37 | resta fuori |
+| stoppage_first_half_min | 3.45 | 3.17 | ≥1.49 ± 1.35 | not comparable: real = last Wyscout event, engine = whistle |
+| stoppage_second_half_min | 5.92 | 5.81 | ≥4.08 ± 1.61 | not comparable: same |
+| goals | 5.23 | 5.38 | 2.68 ± 1.65 | stays out |
+| corners | 18.08 | 18.02 | 10.30 ± 3.58 | stays out, open clue |
+| saves | 5.08 | 5.27 | 9.37 ± 3.37 | stays out |
 
-**In banda: 212 → 9 su 22**, come al 211 (10 dopo T11: la banda `saves` era gonfiata dal tag GOAL sui tentativi del portiere, non dal motore). La causa è una regola (Law 7.3), non una taratura; il guard `the_knock_and_his_change_are_one_stoppage` chiude il doppio conteggio. Le due righe di recupero non sono più lette come scarto di banda: la banda reale è il limite inferiore dell'ultimo evento Wyscout (1.488/4.083 min su 380 partite), il motore misura il fischio; OI-101 resta aperto come modello del comportamento dell'arbitro, non come differenza tra due misure dello stesso fatto.
+**In band: 212 → 9 of 22**, as at 211 (10 after T11: the `saves` band was inflated by the GOAL tag on keeper attempts, not by the engine). The cause is a rule (Law 7.3), not a tuning; the guard `the_knock_and_his_change_are_one_stoppage` closes the double count. The two stoppage rows are no longer read as a band gap: the real band is the lower bound of the last Wyscout event (1.488/4.083 min over 380 matches), the engine measures the whistle; OI-101 stays open as a referee-behavior model, not as a difference between two measurements of the same fact.
 
-## La misura del 211 (2026-11-25, DD-74)
+## The measurement of 211 (2026-11-25, DD-74)
 
-Stesso comando, stessa banda; il confronto è con la misura del 209 (`target/opencode/run23-g-base209.txt`), perché il 210 non era stato misurato a sé prima della correzione del rimbalzo.
+Same command, same band; the comparison is with the measurement of 209 (`target/opencode/run23-g-base209.txt`), because 210 had not been measured on its own before the rebound fix.
 
-| metrica | 209 | 211 | reale | nota |
+| metric | 209 | 211 | real | note |
 |---|---|---|---|---|
-| shots | 38.73 | 30.50 | 24.60 ± 5.46 | appena fuori (30.06 il limite) |
-| throw_ins | 17.77 | 33.32 | 42.72 ± 8.92 | appena fuori (33.80 il limite) |
-| corners | 7.73 | 18.08 | 10.30 ± 3.58 | l'indizio degli angoli resta aperto |
-| saves | 6.75 | 5.08 | 9.37 ± 3.37 | esce dalla banda (6.00 il limite) |
-| goals | 4.87 | 5.23 | 2.68 ± 1.65 | resta fuori |
-| aerial_duels | 6.82 | 8.97 | 38.14 ± 12.98 | resta fuori |
+| shots | 38.73 | 30.50 | 24.60 ± 5.46 | just out (limit 30.06) |
+| throw_ins | 17.77 | 33.32 | 42.72 ± 8.92 | just out (limit 33.80) |
+| corners | 7.73 | 18.08 | 10.30 ± 3.58 | the corners clue stays open |
+| saves | 6.75 | 5.08 | 9.37 ± 3.37 | leaves the band (limit 6.00) |
+| goals | 4.87 | 5.23 | 2.68 ± 1.65 | stays out |
+| aerial_duels | 6.82 | 8.97 | 38.14 ± 12.98 | stays out |
 
-**In banda: 211 → 9 su 22** (le due metriche che il riferimento dichiara non confrontabili, cross e intercetti, restano escluse). La causa di SIM 211 non è una taratura ma una regola: il blocco dà il possesso ai difensori; il guard sulle registrazioni (`the_shooter_waits_after_a_block`) chiude il doppio possesso. L'indizio degli angoli e delle parate resta per il passo successivo.
+**In band: 211 → 9 of 22** (the two metrics the reference declares non-comparable, crosses and interceptions, stay excluded). SIM 211's cause is not a tuning but a rule: the block gives possession to the defenders; the guard on the recordings (`the_shooter_waits_after_a_block`) closes the double possession. The corners and saves clue stays for the next step.
 
-## La misura del 210 (2026-11-25, DD-71)
+## The measurement of 210 (2026-11-25, DD-71)
 
-Lo stesso comando e la stessa banda; la misura è quella presa sopra il 207 (HANDOFF §4 A0, opencode RUN 17), sul motore 210.
+Same command and same band; the measurement is the one taken above 207 (HANDOFF §4 A0, opencode RUN 17), on engine 210.
 
-| metrica | 207 | 210 | reale | causa | bug o taratura |
+| metric | 207 | 210 | real | cause | bug or tuning |
 |---|---|---|---|---|---|
-| corners | 7.23 | 18.97 | 10.31 ± 3.58 | il lancio guarda un passo avanti: più palloni alti finiscono sul fondo; chi li manda e chi li tocca per ultimo è l'indizio aperto (RUN 17: `receiver_best_pass` conta anche i lanci del ricevitore) | bug a valle, da indagare |
-| goals | 4.98 | 6.93 | 2.68 ± 1.65 | ogni pallone alto in area diventa un tiro (T29 chiuso, resta la scelta) | resta fuori |
-| own_goals | 0.23 | 0.47 | 0.10 ± 0.31 | più palloni alti in area propria | resta fuori |
-| shots | 42.7 | 49.4 | 24.60 ± 5.46 | come sopra | resta fuori |
-| aerial_duels | 6.6 | 11.0 | 38.14 ± 12.98 | più palloni alti giocati, ma la contesa resta nel tick | resta fuori |
-| throw_ins | 19.1 | 33.4 | 42.72 ± 8.92 | più palloni che escono sul fondo | ai limiti della banda |
+| corners | 7.23 | 18.97 | 10.31 ± 3.58 | the loft looks one step ahead: more high balls end up on the back line; who sends them and who touches them last is the open clue (RUN 17: `receiver_best_pass` also counts the receiver's lofts) | downstream bug, to investigate |
+| goals | 4.98 | 6.93 | 2.68 ± 1.65 | every high ball in the box becomes a shot (T29 closed, the choice remains) | stays out |
+| own_goals | 0.23 | 0.47 | 0.10 ± 0.31 | more high balls in our own box | stays out |
+| shots | 42.7 | 49.4 | 24.60 ± 5.46 | as above | stays out |
+| aerial_duels | 6.6 | 11.0 | 38.14 ± 12.98 | more high balls played, but the contest stays in the tick | stays out |
+| throw_ins | 19.1 | 33.4 | 42.72 ± 8.92 | more balls going out on the back line | at the edge of the band |
 
-**In banda: 210 → 10 su 22** (12 al 207). Nessun numero scelto guardando la metrica: il lookahead del lancio usa la stessa misura del passaggio a terra (ADR-052, OI-116 A). L'indizio successivo è l'angolo: troppi palloni alti finiscono fuori, e la catena va cercata nelle registrazioni prima di toccare il motore.
+**In band: 210 → 10 of 22** (12 at 207). No number chosen by looking at the metric: the loft's lookahead uses the same measure as the ground pass (ADR-052, OI-116 A). The next clue is the corner: too many high balls go out, and the chain must be sought in the recordings before touching the engine.
 
-## La misura del 207 (2026-11-25)
+## The measurement of 207 (2026-11-25)
 
-Nella propria area il primo controllo va di lato (T9, opencode RUN 10).
+In his own box the first touch goes sideways (T9, opencode RUN 10).
 
-| metrica | 206 | 207 | reale | causa | bug o taratura |
+| metric | 206 | 207 | real | cause | bug or tuning |
 |---|---|---|---|---|---|
-| own_goals | 0.90 | 0.23 | 0.10 ± 0.31 | il pallone non smorzato correva verso la propria linea (corretto) | bug, corretto: in banda |
-| goals | 5.48 | 4.98 | 2.68 ± 1.65 | una parte erano autogol; il resto: tiri ×1.7 (T30, OI-100) | resta fuori |
-| corners | 10.88 | 7.23 | 10.30 ± 3.58 | meno palloni giocati sul fondo dai propri difensori | in banda |
+| own_goals | 0.90 | 0.23 | 0.10 ± 0.31 | the undamped ball ran toward its own line (fixed) | bug, fixed: in band |
+| goals | 5.48 | 4.98 | 2.68 ± 1.65 | part were own goals; the rest: shots ×1.7 (T30, OI-100) | stays out |
+| corners | 10.88 | 7.23 | 10.30 ± 3.58 | fewer balls played to the back line by our own defenders | in band |
 
-**In banda: 207 → 12 su 22** (contate come al 206, intercettazioni comprese: 11 al 206).
+**In band: 207 → 12 of 22** (counted as at 206, interceptions included: 11 at 206).
 
-## La misura del 206 (2026-11-25)
+## The measurement of 206 (2026-11-25)
 
-Il dribbling è superare l'uomo (opencode RUN 15). Su 42..101 cambia solo il conteggio dei dribbling riusciti, ogni altra metrica è identica alla cifra.
+Dribbling is beating the man (opencode RUN 15). On 42..101 only the successful-dribble count changes, every other metric is identical to the figure.
 
-| metrica | 205 | 206 | reale | causa | bug o taratura |
+| metric | 205 | 206 | real | cause | bug or tuning |
 |---|---|---|---|---|---|
-| take_ons_won | 25.98 | 9.73 | 16.03 ± 5.67 | contato al contatto, non al superamento (corretto); resta quante volte si prova a saltare l'uomo | bug, corretto; il resto da indagare |
+| take_ons_won | 25.98 | 9.73 | 16.03 ± 5.67 | counted at contact, not at beating the man (fixed); how often one tries to beat the man remains | bug, fixed; the rest to investigate |
 
-**In banda: 206 → 10 su 22**, come il 205.
+**In band: 206 → 10 of 22**, as 205.
 
-## La misura del 205 (2026-11-24, DD-68)
+## The measurement of 205 (2026-11-24, DD-68)
 
-Stesso comando e banda. **10 su 22** (shots_on_target, penalties, fouls, yellow_cards, red_cards, corners, goal_kicks, free_kicks, clearances, saves); gol 5.48, autogol 0.9, tiri 42.92, in porta 11.13, passaggi 1628.97, duelli aerei 7.92, duelli a terra 210.83, dribbling 25.98, spazzate 22.77, rimesse 17.82, fuorigioco 9.25, recupero 7.22/6.75. Nessun numero adattato. I duelli aerei 6.15 → 7.92: la contesa nel tick c'è, ma i palloni alti giocati sono pochi (i cross 8.7 contro 33.8 reali, la metrica che `ds-reference` non confronta): **indizio nuovo, la scelta del pallone alto** (lancio, cross) va cercata come bug nel pensiero di chi passa.
+Same command and band. **10 of 22** (shots_on_target, penalties, fouls, yellow_cards, red_cards, corners, goal_kicks, free_kicks, clearances, saves); goals 5.48, own goals 0.9, shots 42.92, on target 11.13, passes 1628.97, aerial duels 7.92, ground duels 210.83, dribbles 25.98, clearances 22.77, throw-ins 17.82, offsides 9.25, stoppage 7.22/6.75. No number adjusted. Aerial duels 6.15 → 7.92: the contest in the tick exists, but few high balls are played (crosses 8.7 against 33.8 real, the metric `ds-reference` does not compare): **new clue, the choice of the high ball** (loft, cross) must be sought as a bug in the passer's thinking.
 
-## La misura del 204 (2026-11-24, DD-65)
+## The measurement of 204 (2026-11-24, DD-65)
 
-Stesso comando e banda. **10 su 22** (shots_on_target, penalties, fouls, yellow_cards, red_cards, corners, goal_kicks, free_kicks, clearances, saves); gol 5.43, autogol 0.83, tiri 42.37, in porta 11.32, passaggi 1626.17, duelli aerei 6.15, duelli a terra 213.62, dribbling 27.23, spazzate 22.5, rimesse 17.73, fuorigioco 9.2, recupero 7.17/6.74. Nessun numero adattato. Rientrano i tiri in porta; le spazzate scendono da 36.5 a 22.5 (in banda). Restano fuori, con le cause della misura del 203: gol, autogol, tiri, passaggi, duelli aerei (la contesa solo nello stesso piccolo passo), duelli a terra e dribbling, rimesse, fuorigioco, recupero (taratura dichiarata). Nuovo sintomo dei gol in eccesso: in coppa i rigori arrivano una partita su circa 150 (il calcio vero circa una su otto).
+Same command and band. **10 of 22** (shots_on_target, penalties, fouls, yellow_cards, red_cards, corners, goal_kicks, free_kicks, clearances, saves); goals 5.43, own goals 0.83, shots 42.37, on target 11.32, passes 1626.17, aerial duels 6.15, ground duels 213.62, dribbles 27.23, clearances 22.5, throw-ins 17.73, offsides 9.2, stoppage 7.17/6.74. No number adjusted. Shots on target return; clearances drop from 36.5 to 22.5 (in band). Still out, with 203's causes: goals, own goals, shots, passes, aerial duels (contest only in the same small step), ground duels and dribbles, throw-ins, offsides, stoppage (declared calibration). New symptom of excess goals: in the cup a shootout comes once in about 150 matches (real football about one in eight).
 
-## La misura del 203 (2026-11-24, DD-63)
+## The measurement of 203 (2026-11-24, DD-63)
 
-Stesso comando e banda. **9 su 22** (penalties, fouls, yellow_cards, red_cards, corners, goal_kicks, free_kicks, clearances, saves); gol 5.5, autogol 0.78, tiri 45.02, in porta 11.92, passaggi 1583.57, duelli aerei 6.08, duelli a terra 214.63, dribbling 26.53, falli 27.27, gialli 3.1, rossi 0.45, angoli 8.67, rimesse 18.37, punizioni 34.9, fuorigioco 9.77, spazzate 36.53, parate 7.47, recupero 7.16/6.83. Nessun numero adattato. Le parate restano "in banda" con la riserva di T11 (la banda reale conta anche i tentativi sui gol).
+Same command and band. **9 of 22** (penalties, fouls, yellow_cards, red_cards, corners, goal_kicks, free_kicks, clearances, saves); goals 5.5, own goals 0.78, shots 45.02, on target 11.92, passes 1583.57, aerial duels 6.08, ground duels 214.63, dribbles 26.53, fouls 27.27, yellows 3.1, reds 0.45, corners 8.67, throw-ins 18.37, free kicks 34.9, offsides 9.77, clearances 36.53, saves 7.47, stoppage 7.16/6.83. No number adjusted. Saves stay "in band" with T11's caveat (the real band also counts attempts on goals).
 
-| Metrica | Motore 203 | Fuori banda | Causa | Bug o taratura |
+| Metric | Engine 203 | Out of band | Cause | Bug or tuning |
 |---|---|---|---|---|
-| gol, tiri, in porta | 5.5, 45.02, 11.92 | sopra | T29 (ogni pallone alto vinto in area avversaria è un tiro), T30 (la scelta di prima su una scena più povera) | bug aperti |
-| autogol | 0.78 | sopra (×7) | dopo T1-T3 resta da cercare: controllo fallito e conduzione verso la propria porta (T9) | bug da indagare |
-| passaggi, riusciti | 1583.57, 1434.38 | sopra (×1.8) | T17 (le riprese giocate come palla in movimento), T12 (la misura conta i passaggi delle riprese) | bug aperti |
-| duelli aerei | 6.08 | sotto (×0.14) | T29 (la spazzata di testa imposta, anche sul passaggio del compagno), il duello solo nello stesso piccolo passo | bug aperti |
-| duelli a terra, dribbling | 214.63, 26.53 | sopra | dal 203 (T32) il portatore resta sulla palla il suo tempo di decisione e subisce più contrasti | da indagare |
-| rimesse laterali | 18.37 | sotto (×0.46) | i corpi fermi dentro il campo, il rinvio di testa sempre dritto | bug da indagare |
-| fuorigioco | 9.77 | sopra (×2.5) | T23 (le punte del blocco sulla linea per costruzione) | bug aperto |
-| recupero | 7.16/6.83 | sopra | T15 corretto; resta il modello: il motore recupera tutto il tempo perso, l'arbitro circa metà (OI-101) | taratura dichiarata |
+| goals, shots, on target | 5.5, 45.02, 11.92 | above | T29 (every high ball won in the opponent's box is a shot), T30 (the first-time choice on a poorer scene) | open bugs |
+| own goals | 0.78 | above (×7) | after T1-T3 still to seek: failed control and carrying toward one's own goal (T9) | bug to investigate |
+| passes, successful | 1583.57, 1434.38 | above (×1.8) | T17 (restarts played as a ball in motion), T12 (the measure counts restart passes) | open bugs |
+| aerial duels | 6.08 | below (×0.14) | T29 (headed clearance imposed, also on a mate's pass), the duel only in the same small step | open bugs |
+| ground duels, dribbles | 214.63, 26.53 | above | since 203 (T32) the carrier stays on the ball for his decision time and suffers more challenges | to investigate |
+| throw-ins | 18.37 | below (×0.46) | still bodies inside the field, headed clearance always straight | bug to investigate |
+| offsides | 9.77 | above (×2.5) | T23 (the block's forwards on the line by construction) | open bug |
+| stoppage | 7.16/6.83 | above | T15 fixed; the model remains: the engine adds all time lost, referees about half (OI-101) | declared calibration |
 
-## La misura del 202 (2026-11-24, DD-62)
+## The measurement of 202 (2026-11-24, DD-62)
 
-Stesso comando e banda. **6 su 22** (penalties, ground_duels, fouls, red_cards, goal_kicks, saves); gol 7.38, autogol 1.03, tiri 43.45, in porta 20.3, passaggi 1832.7, falli 29.87, gialli 1.37, rossi 0.53, parate 11.62, fuorigioco 15.38, recupero 8.86/8.48. Nessun numero adattato. Rispetto al 201 la porta ha la misura della palla (pali e traversa a un raggio fuori, Legge 1): gol 7.78 → 7.38, parate 13.3 → 11.62 (di nuovo in banda). I controlli delle Leggi (`laws_hold`, 100 partite) sono puliti.
+Same command and band. **6 of 22** (penalties, ground_duels, fouls, red_cards, goal_kicks, saves); goals 7.38, own goals 1.03, shots 43.45, on target 20.3, passes 1832.7, fouls 29.87, yellows 1.37, reds 0.53, saves 11.62, offsides 15.38, stoppage 8.86/8.48. No number adjusted. Compared with 201 the goal has the ball's size (posts and crossbar one radius outside, Law 1): goals 7.78 → 7.38, saves 13.3 → 11.62 (in band again). The Laws' checks (`laws_hold`, 100 matches) are clean.
 
-Ogni riga fuori banda è un indizio da seguire negli eventi delle partite più lontane (Terza fase, punto 3). Dove la colonna dice "da indagare", la catena causale non è ancora stata cercata su questo motore: la causa scritta è l'ipotesi o l'OI che la copre, non una conclusione.
+Every out-of-band row is a clue to follow in the events of distant matches (Third phase, point 3). Where the column says "to investigate", the causal chain has not yet been sought on this engine: the written cause is the hypothesis or the OI covering it, not a conclusion.
 
-| Metrica | Reale ± | Motore 202 | Fuori banda | Causa | Bug o taratura |
+| Metric | Real ± | Engine 202 | Out of band | Cause | Bug or tuning |
 |---|---|---|---|---|---|
-| gol | 2.68 ± 1.65 | 7.38 | sopra (×2.8) | la catena dei troppi tiri e il tiro troppo preciso (OI-100) | da indagare |
-| autogol | 0.10 ± 0.31 | 1.03 | sopra (×10) | la spazzata sotto pressione e le deviazioni verso la propria porta (OI-100) | audit 2026-11-24: bug (a) `check_goal_line` non chiama `keeper_meets_the_shot` per palle non-tiro; bug (b) `play_clearance` senza `played_by` attribuisce male ultimo tocco. Fix (a) candidato principale; occhio a `saves` limite alto |
-| tiri | 24.6 ± 5.46 | 43.45 | sopra | troppi tiri dalla catena dei passaggi e delle ripartenze (OI-100) | da indagare |
-| tiri in porta | 8.69 ± 3.22 | 20.3 | sopra | segue i tiri; quota nello specchio 47% (reale 35%) | da indagare |
-| passaggi | 887.7 ± 122.8 | 1832.7 | sopra (×2.1) | troppi passaggi e troppi intercettati (OI-100) | da indagare |
-| passaggi riusciti | 739.2 ± 124.8 | 1512.2 | sopra | segue i passaggi (quota 82.5%, reale 83.3%) | segue i passaggi |
-| duelli aerei | 38.14 ± 12.98 | 13.2 | sotto | pochi palloni alti contesi (OI-102, causa chiusa, divario aperto) | da indagare |
-| dribbling riusciti | 16.03 ± 5.67 | 22.02 | sopra, al bordo | il portatore punta l'uomo troppo spesso (OI-103) | da indagare |
-| gialli | 3.97 ± 1.96 | 1.37 | sotto | il fallo tattico che ferma un'azione promettente non è ammonito (Legge 12) | da indagare, candidato bug |
-| angoli | 10.3 ± 3.58 | 15.77 | sopra | la catena dei troppi tiri (OI-100) | da indagare |
-| rimesse laterali | 42.72 ± 8.92 | 13.83 | sotto (×0.3) | duelli e passaggi sbagliati che non mandano la palla fuori; dal 200 fuori solo a palla intera | da indagare |
-| punizioni | 29.45 ± 6.81 | 42.87 | sopra | falli + fuorigioco: i 15 fuorigioco diventano punizioni (OI-112) | segue i fuorigioco |
-| fuorigioco | 4.26 ± 2.40 | 15.38 | sopra (×3.6) | la linea letta senza l'errore di percezione (OI-098/104) | da indagare |
-| spazzate | 29.53 ± 8.65 | 46.63 | sopra | la spazzata di testa resta una regola (ADR-064, passo 2) | da indagare |
-| recupero, primo tempo | 1.49 ± 1.35 | 8.86 | sopra | il motore aggiunge tutto il tempo perso, gli arbitri circa metà (OI-101) | da indagare |
-| recupero, secondo tempo | 4.08 ± 1.61 | 8.48 | sopra | come sopra (OI-101) | da indagare |
+| goals | 2.68 ± 1.65 | 7.38 | above (×2.8) | the chain of too many shots and the shot too accurate (OI-100) | to investigate |
+| own goals | 0.10 ± 0.31 | 1.03 | above (×10) | clearance under pressure and deflections toward one's own goal (OI-100) | audit 2026-11-24: bug (a) `check_goal_line` does not call `keeper_meets_the_shot` for non-shot balls; bug (b) `play_clearance` without `played_by` misattributes the last touch. Fix (a) main candidate; watch `saves` upper limit |
+| shots | 24.6 ± 5.46 | 43.45 | above | too many shots from the passing and counter chain (OI-100) | to investigate |
+| shots on target | 8.69 ± 3.22 | 20.3 | above | follows shots; share on target 47% (real 35%) | to investigate |
+| passes | 887.7 ± 122.8 | 1832.7 | above (×2.1) | too many passes and too many intercepted (OI-100) | to investigate |
+| successful passes | 739.2 ± 124.8 | 1512.2 | above | follows passes (share 82.5%, real 83.3%) | follows passes |
+| aerial duels | 38.14 ± 12.98 | 13.2 | below | few high balls contested (OI-102, cause closed, gap open) | to investigate |
+| successful dribbles | 16.03 ± 5.67 | 22.02 | above, at the edge | the carrier attacks the man too often (OI-103) | to investigate |
+| yellows | 3.97 ± 1.96 | 1.37 | below | the tactical foul stopping a promising action is not booked (Law 12) | to investigate, bug candidate |
+| corners | 10.3 ± 3.58 | 15.77 | above | the chain of too many shots (OI-100) | to investigate |
+| throw-ins | 42.72 ± 8.92 | 13.83 | below (×0.3) | duels and misplaced passes that do not send the ball out; since 200 out only for the whole ball | to investigate |
+| free kicks | 29.45 ± 6.81 | 42.87 | above | fouls + offsides: the 15 offsides become free kicks (OI-112) | follows offsides |
+| offsides | 4.26 ± 2.40 | 15.38 | above (×3.6) | the line read without perception error (OI-098/104) | to investigate |
+| clearances | 29.53 ± 8.65 | 46.63 | above | the headed clearance remains a rule (ADR-064, step 2) | to investigate |
+| stoppage, first half | 1.49 ± 1.35 | 8.86 | above | the engine adds all time lost, referees about half (OI-101) | to investigate |
+| stoppage, second half | 4.08 ± 1.61 | 8.48 | above | as above (OI-101) | to investigate |
 
-## La misura del 201 (2026-11-24, DD-61)
+## The measurement of 201 (2026-11-24, DD-61)
 
-Stesso comando e banda. **5 su 22** (penalties, ground_duels, fouls, red_cards, goal_kicks); gol 7.78, autogol 1.13, tiri 43.58, in porta 21.17, passaggi 1830.32, falli 30.63, gialli 1.38, rossi 0.48, parate 13.3, fuorigioco 14.1, recupero 9.33/8.66. Nessun numero adattato.
+Same command and band. **5 of 22** (penalties, ground_duels, fouls, red_cards, goal_kicks); goals 7.78, own goals 1.13, shots 43.58, on target 21.17, passes 1830.32, fouls 30.63, yellows 1.38, reds 0.48, saves 13.3, offsides 14.1, stoppage 9.33/8.66. No number adjusted.
 
-## La misura del 200 (2026-11-24, DD-60)
+## The measurement of 200 (2026-11-24, DD-60)
 
-Stesso comando e banda. **7 su 22** (penalties, ground_duels, take_ons_won, fouls, red_cards, goal_kicks, saves); gol 6.53, autogol 0.82, tiri 42.43, in porta 19.7, passaggi 1854.2, falli 31.4, gialli 1.45, rossi 0.55, parate 12.47, fuorigioco 14.73, recupero 8.79/8.21. Nessun numero adattato.
+Same command and band. **7 of 22** (penalties, ground_duels, take_ons_won, fouls, red_cards, goal_kicks, saves); goals 6.53, own goals 0.82, shots 42.43, on target 19.7, passes 1854.2, fouls 31.4, yellows 1.45, reds 0.55, saves 12.47, offsides 14.73, stoppage 8.79/8.21. No number adjusted.
 
-## La misura del 199 (2026-11-24, DD-59)
+## The measurement of 199 (2026-11-24, DD-59)
 
-Stesso comando e banda. **5 su 22** (penalties, ground_duels, fouls, red_cards, goal_kicks); gol 7.17, autogol 0.87, tiri 45.03, in porta 20.78, passaggi 1843.65, falli 32.33, gialli 1.22, rossi 0.67, parate 13.48, fuorigioco 12.52, recupero 8.87/9.08. Nessun numero adattato.
+Same command and band. **5 of 22** (penalties, ground_duels, fouls, red_cards, goal_kicks); goals 7.17, own goals 0.87, shots 45.03, on target 20.78, passes 1843.65, fouls 32.33, yellows 1.22, reds 0.67, saves 13.48, offsides 12.52, stoppage 8.87/9.08. No number adjusted.
 
-## La misura del 198 (2026-11-24, DD-58)
+## The measurement of 198 (2026-11-24, DD-58)
 
-Stesso comando e banda. **7 su 22** (penalties, ground_duels, take_ons_won, fouls, red_cards, goal_kicks, saves); gol 6.95, autogol 0.83, tiri 43.63, in porta 20.15, passaggi 1829.75, falli 30.68, gialli 1.42, rossi 0.7, parate 12.72, fuorigioco 12.78, recupero 8.4/8.78. Nessun numero adattato.
+Same command and band. **7 of 22** (penalties, ground_duels, take_ons_won, fouls, red_cards, goal_kicks, saves); goals 6.95, own goals 0.83, shots 43.63, on target 20.15, passes 1829.75, fouls 30.68, yellows 1.42, reds 0.7, saves 12.72, offsides 12.78, stoppage 8.4/8.78. No number adjusted.
 
-## La misura del 192 (2026-11-23, DD-52/ADR-110)
+## The measurement of 192 (2026-11-23, DD-52/ADR-110)
 
-Stesso comando e tranche (60 partite), stessa banda. Nessun numero adattato.
+Same command and tranche (60 matches), same band. No number adjusted.
 
-| Metrica | Reale | Motore 191 | Dentro? | Motore 192 | Dentro? |
+| Metric | Real | Engine 191 | Inside? | Engine 192 | Inside? |
 |---|---|---|---|---|---|
 | goals | 2.68 | 9.78 | no | 10.82 | no |
 | own_goals | 0.1 | 2.03 | no | 1.95 | no |
 | shots | 24.6 | 36.82 | no | 39.48 | no |
 | shots_on_target | 8.69 | 19.37 | no | 21.1 | no |
-| penalties | 0.33 | 0.32 | sì | 0.28 | sì |
+| penalties | 0.33 | 0.32 | yes | 0.28 | yes |
 | passes | 887.68 | 1750 | no | 1701.87 | no |
 | passes_accurate | 739.17 | 1443.07 | no | 1383.77 | no |
 | aerial_duels | 38.14 | 9.13 | no | 7.58 | no |
-| ground_duels | 182.63 | 147.82 | no | 172.07 | sì |
-| take_ons_won | 16.03 | 19.5 | sì | 20.7 | sì |
-| fouls | 26 | 23.83 | sì | 27.5 | sì |
+| ground_duels | 182.63 | 147.82 | no | 172.07 | yes |
+| take_ons_won | 16.03 | 19.5 | yes | 20.7 | yes |
+| fouls | 26 | 23.83 | yes | 27.5 | yes |
 | yellow_cards | 3.97 | 7.33 | no | 7.58 | no |
-| red_cards | 0.24 | 0.5 | sì | 0.5 | sì |
+| red_cards | 0.24 | 0.5 | yes | 0.5 | yes |
 | corners | 10.3 | 21.35 | no | 21.87 | no |
 | throw_ins | 42.72 | 21.95 | no | 27.02 | no |
-| goal_kicks | 17.15 | 18.45 | sì | 19.78 | sì |
-| free_kicks | 29.45 | 31.45 | sì | 39.08 | no |
+| goal_kicks | 17.15 | 18.45 | yes | 19.78 | yes |
+| free_kicks | 29.45 | 31.45 | yes | 39.08 | no |
 | offsides | 4.26 | 9.55 | no | 13.43 | no |
 | clearances | 29.53 | 43.87 | no | 43.5 | no |
 | saves | 9.37 | 13.1 | no | 14.25 | no |
 | stoppage_first_half_min | 1.49 | 9.07 | no | 10.06 | no |
 | stoppage_second_half_min | 4.08 | 8.66 | no | 9.93 | no |
 
-**In banda: 192 → 6 su 22** (rigori, duelli a terra, dribbling, falli, rossi, rinvii). Entrano i duelli a terra, escono le punizioni (fuorigioco 13.4 + falli 27.5). Varianti misurate: solo difesa sul passaggio 6/22 (fuorigioco 9.0); parte 1 completa senza memoria della corsa 5/22 (fuorigioco 17.0).
+**In band: 192 → 6 of 22** (penalties, ground duels, dribbles, fouls, reds, goal kicks). Ground duels enter, free kicks leave (offsides 13.4 + fouls 27.5). Measured variants: defense-only on the pass 6/22 (offsides 9.0); part 1 complete without run memory 5/22 (offsides 17.0).
 
-## La misura del 191 (2026-11-23, DD-51/ADR-109)
+## The measurement of 191 (2026-11-23, DD-51/ADR-109)
 
-Stesso comando e stesse tre tranche del 190 (42..61, 62..81, 82..101; 60 partite), stessa banda. Nessun numero adattato (A5-bis).
+Same command and the same three tranches as 190 (42..61, 62..81, 82..101; 60 matches), same band. No number adjusted (A5-bis).
 
-| Metrica | Reale | Motore 190 | Dentro? | Motore 191 | Dentro? |
+| Metric | Real | Engine 190 | Inside? | Engine 191 | Inside? |
 |---|---|---|---|---|---|
 | goals | 2.68 | 10.98 | no | 9.78 | no |
 | own_goals | 0.1 | 2.32 | no | 2.03 | no |
 | shots | 24.6 | 37.02 | no | 36.82 | no |
 | shots_on_target | 8.69 | 19.6 | no | 19.37 | no |
-| penalties | 0.33 | 0.42 | sì | 0.32 | sì |
+| penalties | 0.33 | 0.42 | yes | 0.32 | yes |
 | passes | 887.68 | 1743.95 | no | 1750 | no |
 | passes_accurate | 739.17 | 1437.62 | no | 1443.07 | no |
 | aerial_duels | 38.14 | 7.9 | no | 9.13 | no |
 | ground_duels | 182.63 | 146.42 | no | 147.82 | no |
-| take_ons_won | 16.03 | 18.7 | sì | 19.5 | sì |
-| fouls | 26 | 24.47 | sì | 23.83 | sì |
+| take_ons_won | 16.03 | 18.7 | yes | 19.5 | yes |
+| fouls | 26 | 24.47 | yes | 23.83 | yes |
 | yellow_cards | 3.97 | 7.27 | no | 7.33 | no |
-| red_cards | 0.24 | 0.67 | sì | 0.5 | sì |
+| red_cards | 0.24 | 0.67 | yes | 0.5 | yes |
 | corners | 10.3 | 21.5 | no | 21.35 | no |
 | throw_ins | 42.72 | 23.5 | no | 21.95 | no |
-| goal_kicks | 17.15 | 17.27 | sì | 18.45 | sì |
-| free_kicks | 29.45 | 32.72 | sì | 31.45 | sì |
+| goal_kicks | 17.15 | 17.27 | yes | 18.45 | yes |
+| free_kicks | 29.45 | 32.72 | yes | 31.45 | yes |
 | offsides | 4.26 | 10.27 | no | 9.55 | no |
 | clearances | 29.53 | 42.27 | no | 43.87 | no |
 | saves | 9.37 | 13.05 | no | 13.1 | no |
 | stoppage_first_half_min | 1.49 | 10.01 | no | 9.07 | no |
 | stoppage_second_half_min | 4.08 | 9.13 | no | 8.66 | no |
 
-**In banda: 191 → 6 su 22**, come 190 e 188. Gol 10.98 → 9.78, fuori banda. Sonda temporanea su 10 partite (42..51): in difesa "restare" 74% → 72%, pressing 7.923 → 8.491 decisioni (il secondo uomo 1.289, il terzo 469: prima 0), marcatura 32.749 → 38.141. Il terzo uomo e oltre restano al posto nel 97% dei casi: con lo stesso passo creduto, chi è più vicino arriva prima, quindi il pericolo che gli resta è piccolo; è la lettura giusta della zona, non un taglio. La leva di OI-100 non è qui: resta il 42% di decisioni con la palla in volo, dove l'unica opzione è restare (prossimo, SIM 192).
+**In band: 191 → 6 of 22**, as 190 and 188. Goals 10.98 → 9.78, out of band. Temporary probe on 10 matches (42..51): in defense "staying" 74% → 72%, pressing 7.923 → 8.491 decisions (second man 1.289, third 469: before 0), marking 32.749 → 38.141. The third man and beyond stay in place in 97% of cases: with the same believed step, the nearer arrives first, so the danger he leaves is small; it is the right reading of the zone, not a cut. OI-100's lever is not here: 42% of decisions with the ball in flight remain, where the only option is to stay (next, SIM 192).
 
-## La misura del 197 (2026-11-24, DD-57)
+## The measurement of 197 (2026-11-24, DD-57)
 
-Stesso comando e banda. **5 su 22** (penalties, ground_duels, fouls, red_cards, goal_kicks); gol 7.75, autogol 0.78, tiri 47.83, passaggi 1833.95, falli 31.75, gialli 1.28, rossi 0.65, fuorigioco 12.15, recupero 9.12/9.22. Nessun numero adattato.
+Same command and band. **5 of 22** (penalties, ground_duels, fouls, red_cards, goal_kicks); goals 7.75, own goals 0.78, shots 47.83, passes 1833.95, fouls 31.75, yellows 1.28, reds 0.65, offsides 12.15, stoppage 9.12/9.22. No number adjusted.
 
-## La misura del 196 (2026-11-23, DD-55)
+## The measurement of 196 (2026-11-23, DD-55)
 
-Stesso comando e banda. I difetti della sezione A dell'audit del codice, nessun numero nuovo. **In banda: 196 → 6 su 22** (rigori, duelli a terra, dribbling riusciti, falli 30.08, rossi 0.73, rinvii). Gol 9.28 → 7.65, autogol 1.25 → 0.95, tiri 46.95 → 44.57, fuorigioco 10.55 → 12.03 (ora anche di testa), gialli 1.23, recupero 9.18 / 8.49.
+Same command and band. The defects of section A of the code audit, no new number. **In band: 196 → 6 of 22** (penalties, ground duels, successful dribbles, fouls 30.08, reds 0.73, goal kicks). Goals 9.28 → 7.65, own goals 1.25 → 0.95, shots 46.95 → 44.57, offsides 10.55 → 12.03 (now also by head), yellows 1.23, stoppage 9.18 / 8.49.
 
-## La misura del 195 (2026-11-23, DD-54)
+## The measurement of 195 (2026-11-23, DD-54)
 
-Stesso comando (`compare --seeds 42..101`, 60 partite in una passata), stessa banda (media reale ± una deviazione standard). Nessun numero adattato guardando la metrica: la frenata viene da Harper et al. 2020, la soglia del colpo è rifissata con il suo metodo di grado 2 (semi pari, verifica sui dispari) e non entra in nessuna delle 22 metriche.
+Same command (`compare --seeds 42..101`, 60 matches in one pass), same band (real mean ± one standard deviation). No number adjusted by looking at the metric: braking comes from Harper et al. 2020, the knock threshold is reset with its grade 2 method (even seeds, verification on odd ones) and does not enter any of the 22 metrics.
 
-| Metrica | Reale ± | 194 | 195 |
+| Metric | Real ± | 194 | 195 |
 |---|---|---|---|
-| gol | 2.68 ± 1.65 | 9.2 | 9.28 |
-| autogol | 0.10 ± 0.31 | 1.05 | 1.25 |
-| tiri | 24.60 ± 5.46 | 48 | 46.95 |
-| passaggi | 887.7 ± 122.8 | 1838 | 1843 |
-| duelli aerei | 38.1 ± 13.0 | 16.6 | 15.95 |
-| duelli a terra | 182.6 ± 27.5 | — | 207.5 (in banda) |
-| falli | 26.0 ± 6.7 | 35.2 | 35.93 |
-| gialli | 3.97 ± 1.96 | 1.38 | 1.70 |
-| rossi | 0.24 ± 0.49 | 0.93 | 0.98 |
-| fuorigioco | 4.26 ± 2.40 | 9.98 | 10.55 |
-| recupero 1°/2° tempo | 1.49 / 4.08 | — | 10.39 / 10.87 |
+| goals | 2.68 ± 1.65 | 9.2 | 9.28 |
+| own goals | 0.10 ± 0.31 | 1.05 | 1.25 |
+| shots | 24.60 ± 5.46 | 48 | 46.95 |
+| passes | 887.7 ± 122.8 | 1838 | 1843 |
+| aerial duels | 38.1 ± 13.0 | 16.6 | 15.95 |
+| ground duels | 182.6 ± 27.5 | — | 207.5 (in band) |
+| fouls | 26.0 ± 6.7 | 35.2 | 35.93 |
+| yellows | 3.97 ± 1.96 | 1.38 | 1.70 |
+| reds | 0.24 ± 0.49 | 0.93 | 0.98 |
+| offsides | 4.26 ± 2.40 | 9.98 | 10.55 |
+| stoppage 1st/2nd half | 1.49 / 4.08 | — | 10.39 / 10.87 |
 
-**In banda: 195 → 4 su 22** (rigori, duelli a terra, dribbling riusciti, rinvii), come il 194. La frenata più dolce di 0.3 m/s² non sposta nessuna metrica di banda; il recupero (10 minuti per tempo) resta la leva del branch `sim-193-law7-stoppage`.
+**In band: 195 → 4 of 22** (penalties, ground duels, successful dribbles, goal kicks), as 194. The gentler braking by 0.3 m/s² does not move any metric into band; stoppage (10 minutes per half) remains the lever of the `sim-193-law7-stoppage` branch.
 
-## La misura del 194 (2026-11-23, DD-53/ADR-111)
+## The measurement of 194 (2026-11-23, DD-53/ADR-111)
 
-Stesso comando del 190, tre tranche 42..61, 62..81, 82..101 (60 partite), media semplice; banda = media reale ± una deviazione standard. Ogni colonna aggiunge un passo al precedente; l'ultima è il SIM 194 committato. Nessun numero adattato (A5-bis): ogni passo è una correzione della fisica, della lettura o della Legge, tenuto anche quando il conteggio scende.
+Same command as 190, three tranches 42..61, 62..81, 82..101 (60 matches), simple average; band = real mean ± one standard deviation. Each column adds a step to the previous one; the last is committed SIM 194. No number adjusted (A5-bis): every step is a correction of physics, reading or Law, kept even when the count goes down.
 
-| Metrica | Reale | Intercetto | + accelerazione | + lancio lungo | + frenata e Legge 12 (194) |
+| Metric | Real | Interception | + acceleration | + long ball | + braking and Law 12 (194) |
 |---|---|---|---|---|---|
 | goals | 2.68 | 10.32 no | 9.88 no | 9.3 no | 9.2 no |
 | own_goals | 0.1 | 2.07 no | 1.95 no | 1.38 no | 1.05 no |
 | shots | 24.6 | 39.83 no | 39.67 no | 39.07 no | 48.47 no |
 | shots_on_target | 8.69 | 19.93 no | 20.23 no | 20.03 no | 23.18 no |
-| penalties | 0.33 | 0.33 sì | 0.47 sì | 0.38 sì | 0.32 sì |
+| penalties | 0.33 | 0.33 yes | 0.47 yes | 0.38 yes | 0.32 yes |
 | passes | 887.68 | 1702.22 no | 1685.02 no | 1677.2 no | 1837.58 no |
 | passes_accurate | 739.17 | 1388.83 no | 1378.57 no | 1371.43 no | 1509.7 no |
 | aerial_duels | 38.14 | 7.42 no | 7.2 no | 7.07 no | 16.6 no |
-| ground_duels | 182.63 | 169.47 sì | 168.02 sì | 172.78 sì | 201.62 sì |
-| take_ons_won | 16.03 | 20.98 sì | 19.55 sì | 19.98 sì | 20.37 sì |
-| fouls | 26 | 27.42 sì | 26.97 sì | 27.05 sì | 35.15 no |
+| ground_duels | 182.63 | 169.47 yes | 168.02 yes | 172.78 yes | 201.62 yes |
+| take_ons_won | 16.03 | 20.98 yes | 19.55 yes | 19.98 yes | 20.37 yes |
+| fouls | 26 | 27.42 yes | 26.97 yes | 27.05 yes | 35.15 no |
 | yellow_cards | 3.97 | 7.68 no | 7.93 no | 8.6 no | 1.38 no |
-| red_cards | 0.24 | 0.63 sì | 0.63 sì | 0.62 sì | 0.93 no |
+| red_cards | 0.24 | 0.63 yes | 0.63 yes | 0.62 yes | 0.93 no |
 | corners | 10.3 | 21 no | 20.95 no | 19.62 no | 20.48 no |
 | throw_ins | 42.72 | 26.23 no | 25.53 no | 25.72 no | 17.6 no |
-| goal_kicks | 17.15 | 21.98 no | 21.77 no | 20.9 sì | 18.77 sì |
+| goal_kicks | 17.15 | 21.98 no | 21.77 no | 20.9 yes | 18.77 yes |
 | free_kicks | 29.45 | 39.67 no | 40.07 no | 41.23 no | 41.75 no |
 | offsides | 4.26 | 14.02 no | 15.13 no | 15.6 no | 9.98 no |
 | clearances | 29.53 | 42.32 no | 44.98 no | 45.32 no | 54.58 no |
@@ -1524,230 +1528,230 @@ Stesso comando del 190, tre tranche 42..61, 62..81, 82..101 (60 partite), media 
 | stoppage_first_half_min | 1.49 | 10 no | 10.1 no | 9.66 no | 10.57 no |
 | stoppage_second_half_min | 4.08 | 9.46 no | 8.77 no | 8.66 no | 10.35 no |
 
-**In banda: intercetto 5, + accelerazione 5, + lancio lungo 6, SIM 194 finale 4 su 22** (main al 192: 6). Migliorano autogol (192: 1.95 → 1.05), fuorigioco (13.4 → 9.98), duelli aerei (7.6 → 16.6), gol (10.8 → 9.2), rinvii dal fondo in banda. Peggiorano, con la frenata: falli 27.5 → 35.2, rossi fuori banda (0.93: tutti scivolate da dietro entro 25 m fuori area, chiara occasione negata — la Legge è giusta, le occasioni sono troppe), gialli 1.38 (il modello del cartellino conosce solo la scivolata da dietro veloce), passaggi 1702 → 1838, tiri 39 → 48. La regola sul rasoterra (la deviazione laterale contro la portata più la corsa del compagno) a queste velocità non cambia nulla: identica al passo precedente, numero per numero.
+**In band: interception 5, + acceleration 5, + long ball 6, final SIM 194 4 of 22** (main at 192: 6). Own goals improve (192: 1.95 → 1.05), offsides (13.4 → 9.98), aerial duels (7.6 → 16.6), goals (10.8 → 9.2), goal kicks back in band. Worsening, with braking: fouls 27.5 → 35.2, reds out of band (0.93: all tackles from behind within 25 m outside the box, clear chance denied — the Law is right, the chances are too many), yellows 1.38 (the card model knows only the fast tackle from behind), passes 1702 → 1838, shots 39 → 48. The ground-ball rule (lateral deviation against reach plus the mate's run) changes nothing at these speeds: identical to the previous step, number for number.
 
-## La misura del 188 rifatta e del 190 (2026-11-22, DD-50/ADR-108)
+## The measurement of 188 redone and of 190 (2026-11-22, DD-50/ADR-108)
 
-Stesso comando, tre tranche 42..61, 62..81, 82..101 (60 partite), aggregate con media semplice; banda = media reale ± una deviazione standard (decisione Y). **Correzione:** la tabella "La misura del 188" qui sotto segnava "in banda" tiri (36.16, banda 19.1–30.1), duelli a terra (147.53, banda 155–210) e rimesse (22.66, banda 33.8–51.6), che non lo sono: il 188 era **6 su 22**, non 9 (né 10). Rimisurato qui con lo stesso metodo del 190. Nessun numero adattato (A5-bis).
+Same command, three tranches 42..61, 62..81, 82..101 (60 matches), aggregated with a simple average; band = real mean ± one standard deviation (decision Y). **Correction:** the "The measurement of 188" table below marked shots (36.16, band 19.1–30.1), ground duels (147.53, band 155–210) and throw-ins (22.66, band 33.8–51.6) as "in band", which they are not: 188 was **6 of 22**, not 9 (nor 10). Remeasured here with 190's same method. No number adjusted (A5-bis).
 
-| Metrica | Reale | Motore 188 | Dentro? | Motore 190 | Dentro? |
+| Metric | Real | Engine 188 | Inside? | Engine 190 | Inside? |
 |---|---|---|---|---|---|
 | goals | 2.68 | 10.18 | no | 10.98 | no |
 | own_goals | 0.1 | 1.95 | no | 2.32 | no |
 | shots | 24.6 | 36.5 | no | 37.02 | no |
 | shots_on_target | 8.69 | 20.02 | no | 19.6 | no |
-| penalties | 0.33 | 0.22 | sì | 0.42 | sì |
+| penalties | 0.33 | 0.22 | yes | 0.42 | yes |
 | passes | 887.68 | 1758.52 | no | 1743.95 | no |
 | passes_accurate | 739.17 | 1447.9 | no | 1437.62 | no |
 | aerial_duels | 38.14 | 8.97 | no | 7.9 | no |
 | ground_duels | 182.63 | 147.82 | no | 146.42 | no |
-| take_ons_won | 16.03 | 18.83 | sì | 18.7 | sì |
-| fouls | 26 | 24.3 | sì | 24.47 | sì |
+| take_ons_won | 16.03 | 18.83 | yes | 18.7 | yes |
+| fouls | 26 | 24.3 | yes | 24.47 | yes |
 | yellow_cards | 3.97 | 6.87 | no | 7.27 | no |
-| red_cards | 0.24 | 0.5 | sì | 0.67 | sì |
+| red_cards | 0.24 | 0.5 | yes | 0.67 | yes |
 | corners | 10.3 | 22.12 | no | 21.5 | no |
 | throw_ins | 42.72 | 22.55 | no | 23.5 | no |
-| goal_kicks | 17.15 | 16.93 | sì | 17.27 | sì |
-| free_kicks | 29.45 | 32.13 | sì | 32.72 | sì |
+| goal_kicks | 17.15 | 16.93 | yes | 17.27 | yes |
+| free_kicks | 29.45 | 32.13 | yes | 32.72 | yes |
 | offsides | 4.26 | 9.47 | no | 10.27 | no |
 | clearances | 29.53 | 41.55 | no | 42.27 | no |
 | saves | 9.37 | 13.42 | no | 13.05 | no |
 | stoppage_first_half_min | 1.49 | 9.5 | no | 10.01 | no |
 | stoppage_second_half_min | 4.08 | 8.78 | no | 9.13 | no |
 
-**In banda: 188 → 6 su 22; 190 → 6 su 22** (rigori, dribbling riusciti, falli, rossi, rinvii dal fondo, punizioni). Il 190 non cambia banda a nessuna metrica: cambia chi sa che cosa (la lettura dei compagni), non la radice di OI-100. Il SIM 189 (DD-49, il gioco di prima) misurava 5 su 22, e 4 su 22 con la sua correzione: è accantonato sul branch `sim-189-first-time`, non è su main.
+**In band: 188 → 6 of 22; 190 → 6 of 22** (penalties, successful dribbles, fouls, reds, goal kicks, free kicks). 190 does not change any metric's band: what changes is who knows what (the reading of mates), not OI-100's root. SIM 189 (DD-49, first-time play) measured 5 of 22, and 4 of 22 with its fix: it is shelved on branch `sim-189-first-time`, it is not on main.
 
-## La misura del 188 (2026-11-22, DD-48/ADR-106)
+## The measurement of 188 (2026-11-22, DD-48/ADR-106)
 
-`cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101` spezzato in tre tranche (42..62, 62..81, 81..101; 62 partite), motore 188, aggregato manualmente. La banda è la stessa (media reale ± una deviazione standard); le due voci non confrontabili (cross, intercetti) restano fuori. Nessun numero è stato adattato per rientrare in banda (A5-bis).
+`cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101` split into three tranches (42..62, 62..81, 81..101; 62 matches), engine 188, manually aggregated. The band is the same (real mean ± one standard deviation); the two non-comparable items (crosses, interceptions) stay out. No number was adjusted to fall into band (A5-bis).
 
-| Metrica | Reale | Motore 188 | Banda | Dentro? | Causa o OI |
+| Metric | Real | Engine 188 | Band | Inside? | Cause or OI |
 |---|---|---|---|---|---|
-| gol | 2.68 | 10.10 | 1.0–4.3 | no | OI-100: catena dei troppi tiri e delle ripartenze |
-| autogol | 0.10 | 1.97 | 0–0.4 | no | OI-100: spazzata sotto pressione deviata |
-| tiri | 24.60 | 36.16 | 19.1–30.1 | sì | DD-48: header letto come tiro riduce il rumore, ma la catena resta aperta |
-| tiri in porta | 8.69 | 19.87 | 5.5–11.9 | no | OI-100: troppi tiri in porta |
-| rigori | 0.33 | 0.21 | 0–0.9 | sì | — |
-| passaggi | 887.68 | 1758.55 | 765–1011 | no | OI-100: troppi passaggi |
-| passaggi riusciti | 739.17 | 1448.81 | 614–864 | no | OI-100: troppi passaggi in tutto |
-| duelli aerei | 38.14 | 8.84 | 25.2–51.1 | no | OI-102: causa nota (ADR-081), divario aperto |
-| duelli a terra | 182.63 | 147.53 | 155–210 | sì | DD-48/contesto partita; resta da leggere col filtro LUNA |
-| dribbling riusciti | 16.03 | 18.95 | 10.4–21.7 | sì | — |
-| falli | 26.00 | 24.13 | 19.3–32.7 | sì | OI-114 chiusa |
-| gialli | 3.97 | 6.90 | 2.0–5.9 | no | Conseguenza dichiarata della popolazione di falli; non tarata |
-| rossi | 0.24 | 0.50 | 0–0.73 | sì | — |
-| angoli | 10.30 | 21.92 | 6.7–13.9 | no | OI-100: catena dei troppi tiri |
-| rimesse laterali | 42.72 | 22.66 | 33.8–51.6 | sì | Direzione migliorata; causa da confermare |
-| rinvii dal fondo | 17.15 | 16.84 | 13.0–21.4 | sì | — |
-| punizioni | 29.45 | 32.07 | 22.6–36.3 | sì | Effetto collaterale dei più falli; OI-112 non toccata |
-| fuorigioco | 4.26 | 9.52 | 1.9–6.7 | no | OI-098 / OI-104: errore di percezione non costruito |
-| spazzate | 29.53 | 41.29 | 20.9–38.2 | no | OI-100: troppe spazzate, regola ADR-064 |
-| parate | 9.37 | 13.34 | 6.0–12.7 | no | DD-46 mantiene la lettura corretta; resta fuori banda per OI-100 |
-| recupero, primo tempo (min) | 1.49 | 9.42 | 0.1–2.8 | no | OI-101: il motore addiziona tutto il tempo perso |
-| recupero, secondo tempo (min) | 4.08 | 8.73 | 2.5–5.7 | no | OI-101: stessa causa del primo tempo |
+| goals | 2.68 | 10.10 | 1.0–4.3 | no | OI-100: chain of too many shots and counters |
+| own goals | 0.10 | 1.97 | 0–0.4 | no | OI-100: deflected clearance under pressure |
+| shots | 24.60 | 36.16 | 19.1–30.1 | yes | DD-48: header read as a shot reduces noise, but the chain stays open |
+| shots on target | 8.69 | 19.87 | 5.5–11.9 | no | OI-100: too many shots on target |
+| penalties | 0.33 | 0.21 | 0–0.9 | yes | — |
+| passes | 887.68 | 1758.55 | 765–1011 | no | OI-100: too many passes |
+| successful passes | 739.17 | 1448.81 | 614–864 | no | OI-100: too many passes overall |
+| aerial duels | 38.14 | 8.84 | 25.2–51.1 | no | OI-102: known cause (ADR-081), gap open |
+| ground duels | 182.63 | 147.53 | 155–210 | yes | DD-48/match context; still to read with the LUNA filter |
+| successful dribbles | 16.03 | 18.95 | 10.4–21.7 | yes | — |
+| fouls | 26.00 | 24.13 | 19.3–32.7 | yes | OI-114 closed |
+| yellows | 3.97 | 6.90 | 2.0–5.9 | no | Declared consequence of the foul population; not tuned |
+| reds | 0.24 | 0.50 | 0–0.73 | yes | — |
+| corners | 10.30 | 21.92 | 6.7–13.9 | no | OI-100: chain of too many shots |
+| throw-ins | 42.72 | 22.66 | 33.8–51.6 | yes | Direction improved; cause to confirm |
+| goal kicks | 17.15 | 16.84 | 13.0–21.4 | yes | — |
+| free kicks | 29.45 | 32.07 | 22.6–36.3 | yes | Side effect of more fouls; OI-112 untouched |
+| offsides | 4.26 | 9.52 | 1.9–6.7 | no | OI-098 / OI-104: perception error not built |
+| clearances | 29.53 | 41.29 | 20.9–38.2 | no | OI-100: too many clearances, ADR-064 rule |
+| saves | 9.37 | 13.34 | 6.0–12.7 | no | DD-46 keeps the correct reading; stays out of band for OI-100 |
+| stoppage, first half (min) | 1.49 | 9.42 | 0.1–2.8 | no | OI-101: the engine adds all time lost |
+| stoppage, second half (min) | 4.08 | 8.73 | 2.5–5.7 | no | OI-101: same cause as first half |
 
-**In banda (SIM 188): 9 su 22 — conteggio sbagliato, in realtà 6 su 22 (vedi "La misura del 188 rifatta e del 190")** (tiri, rigori, duelli a terra, dribbling riusciti, falli, rossi, rimesse, rinvii dal fondo, punizioni). DD-48 fa entrare tiri, duelli a terra e rimesse; parate restano fuori per 0.64 (13.34, banda 6.0–12.7). Nessun numero adattato (A5-bis).
+**In band (SIM 188): 9 of 22 — wrong count, actually 6 of 22 (see "The measurement of 188 redone and of 190")** (shots, penalties, ground duels, successful dribbles, fouls, reds, throw-ins, goal kicks, free kicks). DD-48 brings in shots, ground duels and throw-ins; saves stay out by 0.64 (13.34, band 6.0–12.7). No number adjusted (A5-bis).
 
-## La misura del 184 (2026-11-21)
+## The measurement of 184 (2026-11-21)
 
-`cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101`, motore 184. La banda è la stessa della tabella storica (media reale ± una deviazione standard); le due voci non confrontabili (cross, intercetti) restano fuori.
+`cargo run --release -p ds-reference -- compare --reference L0-match/reference/serie-a-2017-18.json --seeds 42..101`, engine 184. The band is the same as the historical table (real mean ± one standard deviation); the two non-comparable items (crosses, interceptions) stay out.
 
-| Metrica | Reale | Motore 184 | Banda | Dentro? | Causa o OI |
+| Metric | Real | Engine 184 | Band | Inside? | Cause or OI |
 |---|---|---|---|---|---|
-| gol | 2.68 | 13.20 | 1.0–4.3 | no | OI-100: catena dei troppi tiri e delle ripartenze; tiro troppo preciso |
-| autogol | 0.10 | 1.92 | 0–0.4 | no | OI-100: spazzata sotto pressione deviata |
-| tiri | 24.60 | 52.70 | 19.1–30.1 | no | OI-100: troppi tiri |
-| tiri in porta | 8.69 | 24.75 | 5.5–11.9 | no | OI-100: tiri in eccesso; ADR-087 già attuata sullo specchio |
-| rigori | 0.33 | 0.02 | 0–0.9 | sì | — |
-| passaggi | 887.68 | 1526.27 | 765–1011 | no | OI-100: troppi passaggi e troppi intercettati |
-| passaggi riusciti | 739.17 | 1207.85 | 614–864 | no | OI-100: troppi passaggi in tutto, quota di riuscita da leggere |
-| duelli aerei | 38.14 | 15.77 | 25.2–51.1 | no | OI-102: causa nota (ADR-081), divario ancora aperto |
-| duelli a terra | 182.63 | 163.63 | 155–210 | sì | — |
-| dribbling riusciti | 16.03 | 19.97 | 10.4–21.7 | sì | — |
-| falli | 26.00 | 11.37 | 19.3–32.7 | no | OI-114: troppi contrasti vinti, e un contrasto vinto non è fallo |
-| gialli | 3.97 | 4.20 | 2.0–5.9 | sì | — |
-| rossi | 0.24 | 0.13 | 0–0.7 | sì | — |
-| angoli | 10.30 | 28.87 | 6.7–13.9 | no | OI-100: catena dei troppi tiri |
-| rimesse laterali | 42.72 | 30.62 | 33.8–51.6 | no | OI-100: un duello manda poco spesso la palla fuori |
-| rinvii dal fondo | 17.15 | 26.77 | 13.0–21.4 | no | OI-100: seguono le troppe spazzate |
-| punizioni | 29.45 | 20.35 | 22.6–36.3 | no | OI-112: probabilmente di conteggio |
-| fuorigioco | 4.26 | 10.72 | 1.9–6.7 | no | OI-098 / OI-104: errore di percezione non costruito |
-| spazzate | 29.53 | 73.37 | 20.9–38.2 | no | OI-100: troppe spazzate, regola ADR-064 |
-| parate | 9.37 | 29.95 | 6.0–12.7 | no | OI-100: troppe parate seguono i troppi tiri in porta |
-| recupero, primo tempo (min) | 1.49 | 8.93 | 0.1–2.8 | no | OI-101: il motore addiziona tutto il tempo perso |
-| recupero, secondo tempo (min) | 4.08 | 8.06 | 2.5–5.7 | no | OI-101: stessa causa del primo tempo |
+| goals | 2.68 | 13.20 | 1.0–4.3 | no | OI-100: chain of too many shots and counters; shot too accurate |
+| own goals | 0.10 | 1.92 | 0–0.4 | no | OI-100: deflected clearance under pressure |
+| shots | 24.60 | 52.70 | 19.1–30.1 | no | OI-100: too many shots |
+| shots on target | 8.69 | 24.75 | 5.5–11.9 | no | OI-100: excess shots; ADR-087 already implemented on the target |
+| penalties | 0.33 | 0.02 | 0–0.9 | yes | — |
+| passes | 887.68 | 1526.27 | 765–1011 | no | OI-100: too many passes and too many intercepted |
+| successful passes | 739.17 | 1207.85 | 614–864 | no | OI-100: too many passes overall, completion rate to be read |
+| aerial duels | 38.14 | 15.77 | 25.2–51.1 | no | OI-102: known cause (ADR-081), gap still open |
+| ground duels | 182.63 | 163.63 | 155–210 | yes | — |
+| successful dribbles | 16.03 | 19.97 | 10.4–21.7 | yes | — |
+| fouls | 26.00 | 11.37 | 19.3–32.7 | no | OI-114: too many challenges won, and a won challenge is not a foul |
+| yellows | 3.97 | 4.20 | 2.0–5.9 | yes | — |
+| reds | 0.24 | 0.13 | 0–0.7 | yes | — |
+| corners | 10.30 | 28.87 | 6.7–13.9 | no | OI-100: chain of too many shots |
+| throw-ins | 42.72 | 30.62 | 33.8–51.6 | no | OI-100: a duel rarely sends the ball out |
+| goal kicks | 17.15 | 26.77 | 13.0–21.4 | no | OI-100: follow the too many clearances |
+| free kicks | 29.45 | 20.35 | 22.6–36.3 | no | OI-112: probably a counting issue |
+| offsides | 4.26 | 10.72 | 1.9–6.7 | no | OI-098 / OI-104: perception error not built |
+| clearances | 29.53 | 73.37 | 20.9–38.2 | no | OI-100: too many clearances, ADR-064 rule |
+| saves | 9.37 | 29.95 | 6.0–12.7 | no | OI-100: too many saves follow too many shots on target |
+| stoppage, first half (min) | 1.49 | 8.93 | 0.1–2.8 | no | OI-101: the engine adds all time lost |
+| stoppage, second half (min) | 4.08 | 8.06 | 2.5–5.7 | no | OI-101: same cause as first half |
 
-**In banda (SIM 184): 5 metriche su 22 confrontabili** (rigori, duelli a terra, dribbling riusciti, gialli, rossi). **Fuori banda: 17**, ognuna con la sua causa o il suo OI aperto (OI-098, OI-100, OI-101, OI-102, OI-103, OI-104, OI-112, OI-114). La caduta da 6 a 5 rispetto al 171 non è un peggioramento dei comportamenti: il DD-41 ha tolto l'ultimo termine aperto della latenza e ha cambiato i tempi di lettura; la misura si rilegge dopo ogni SIM senza fittere numeri.
+**In band (SIM 184): 5 metrics out of 22 comparable** (penalties, ground duels, successful dribbles, yellows, reds). **Out of band: 17**, each with its cause or open OI (OI-098, OI-100, OI-101, OI-102, OI-103, OI-104, OI-112, OI-114). The drop from 6 to 5 compared with 171 is not a worsening of behaviors: DD-41 removed the last open latency term and changed reading times; the measurement is reread after every SIM without fitting numbers.
 
-## La misura del 186 (2026-11-22)
+## The measurement of 186 (2026-11-22)
 
-Stesso comando, motore 186, stessa banda (media reale ± una deviazione standard). Le due voci non confrontabili (cross, intercetti) restano fuori. Nessun numero è stato adattato per rientrare in banda (A5-bis).
+Same command, engine 186, same band (real mean ± one standard deviation). The two non-comparable items (crosses, interceptions) stay out. No number was adjusted to fall into band (A5-bis).
 
-| Metrica | Reale | Motore 186 | Banda | Dentro? | Causa o OI |
+| Metric | Real | Engine 186 | Band | Inside? | Cause or OI |
 |---|---|---|---|---|---|
-| gol | 2.68 | 9.53 | 1.0–4.3 | no | OI-100: catena dei troppi tiri e delle ripartenze |
-| autogol | 0.10 | 1.97 | 0–0.4 | no | OI-100: spazzata sotto pressione deviata |
-| tiri | 24.60 | 38.07 | 19.1–30.1 | no | OI-100: troppi tiri (34.10 con la sola OI-116) |
-| tiri in porta | 8.69 | 17.45 | 5.5–11.9 | no | OI-100; ADR-087 invariata per decisione del maintainer |
-| rigori | 0.33 | 0.30 | 0–0.9 | sì | — |
-| passaggi | 887.68 | 1753.28 | 765–1011 | no | OI-100: troppi passaggi; un passo di lettura in più non li riduce |
-| passaggi riusciti | 739.17 | 1444.53 | 614–864 | no | OI-100: troppi passaggi in tutto |
-| duelli aerei | 38.14 | 9.08 | 25.2–51.1 | no | OI-102: causa nota (ADR-081), divario aperto |
-| duelli a terra | 182.63 | 147.38 | 155–210 | no | OI-114: più contatti vinti, meno duelli contati; era 163.63 al 184 |
-| dribbling riusciti | 16.03 | 18.07 | 10.4–21.7 | sì | — |
-| falli | 26.00 | 23.93 | 19.3–32.7 | sì | OI-114 chiusa: soglia derivata 675, 11,37 → 23,93 |
-| gialli | 3.97 | 6.85 | 2.0–5.9 | no | Conseguenza dichiarata della nuova popolazione di falli; non tarata |
-| rossi | 0.24 | 0.43 | 0–0.73 | sì | — |
-| angoli | 10.30 | 23.40 | 6.7–13.9 | no | OI-100: catena dei troppi tiri |
-| rimesse laterali | 42.72 | 20.73 | 33.8–51.6 | no | OI-100: un duello manda poco spesso la palla fuori |
-| rinvii dal fondo | 17.15 | 17.65 | 13.0–21.4 | sì | — |
-| punizioni | 29.45 | 31.33 | 22.6–36.3 | sì | Effetto collaterale dei più falli: OI-112 non è stata toccata |
-| fuorigioco | 4.26 | 9.33 | 1.9–6.7 | no | OI-098 / OI-104: errore di percezione non costruito |
-| spazzate | 29.53 | 42.85 | 20.9–38.2 | no | OI-100: troppe spazzate, regola ADR-064 |
-| parate | 9.37 | 20.80 | 6.0–12.7 | no | OI-100: troppe parate seguono i troppi tiri in porta; riletto dopo DD-46 (vedi sotto) |
-| recupero, primo tempo (min) | 1.49 | 9.01 | 0.1–2.8 | no | OI-101: il motore addiziona tutto il tempo perso |
-| recupero, secondo tempo (min) | 4.08 | 8.50 | 2.5–5.7 | no | OI-101: stessa causa del primo tempo |
+| goals | 2.68 | 9.53 | 1.0–4.3 | no | OI-100: chain of too many shots and counters |
+| own goals | 0.10 | 1.97 | 0–0.4 | no | OI-100: deflected clearance under pressure |
+| shots | 24.60 | 38.07 | 19.1–30.1 | no | OI-100: too many shots (34.10 with OI-116 alone) |
+| shots on target | 8.69 | 17.45 | 5.5–11.9 | no | OI-100; ADR-087 unchanged by maintainer decision |
+| penalties | 0.33 | 0.30 | 0–0.9 | yes | — |
+| passes | 887.68 | 1753.28 | 765–1011 | no | OI-100: too many passes; one more reading step does not reduce them |
+| successful passes | 739.17 | 1444.53 | 614–864 | no | OI-100: too many passes overall |
+| aerial duels | 38.14 | 9.08 | 25.2–51.1 | no | OI-102: known cause (ADR-081), gap open |
+| ground duels | 182.63 | 147.38 | 155–210 | no | OI-114: more contacts won, fewer duels counted; was 163.63 at 184 |
+| successful dribbles | 16.03 | 18.07 | 10.4–21.7 | yes | — |
+| fouls | 26.00 | 23.93 | 19.3–32.7 | yes | OI-114 closed: derived threshold 675, 11,37 → 23,93 |
+| yellows | 3.97 | 6.85 | 2.0–5.9 | no | Declared consequence of the new foul population; not tuned |
+| reds | 0.24 | 0.43 | 0–0.73 | yes | — |
+| corners | 10.30 | 23.40 | 6.7–13.9 | no | OI-100: chain of too many shots |
+| throw-ins | 42.72 | 20.73 | 33.8–51.6 | no | OI-100: a duel rarely sends the ball out |
+| goal kicks | 17.15 | 17.65 | 13.0–21.4 | yes | — |
+| free kicks | 29.45 | 31.33 | 22.6–36.3 | yes | Side effect of more fouls: OI-112 was not touched |
+| offsides | 4.26 | 9.33 | 1.9–6.7 | no | OI-098 / OI-104: perception error not built |
+| clearances | 29.53 | 42.85 | 20.9–38.2 | no | OI-100: too many clearances, ADR-064 rule |
+| saves | 9.37 | 20.80 | 6.0–12.7 | no | OI-100: too many saves follow too many shots on target; reread after DD-46 (below) |
+| stoppage, first half (min) | 1.49 | 9.01 | 0.1–2.8 | no | OI-101: the engine adds all time lost |
+| stoppage, second half (min) | 4.08 | 8.50 | 2.5–5.7 | no | OI-101: same cause as first half |
 
-### La rilettura del 186 (2026-11-22, DD-46)
+### The rereading of 186 (2026-11-22, DD-46)
 
-Stesso motore, stessi 60 semi 42..101, stessa banda: cambia solo il conteggio delle parate in `ds-reference`. Il portiere che prende un cross emette `Save` con `claim: true`; quelle prese non sono parate di un tiro (ADR-104). Sul seed 42, 9 dei 21 `Save` sono prese.
+Same engine, same 60 seeds 42..101, same band: only the saves count in `ds-reference` changes. The keeper claiming a cross emits `Save` with `claim: true`; those claims are not saves of a shot (ADR-104). On seed 42, 9 of the 21 `Save` events are claims.
 
-| Metrica | Reale | Motore 186 riletto | Banda | Dentro? |
+| Metric | Real | Reread engine 186 | Band | Inside? |
 |---|---|---|---|---|
-| parate | 9.37 | 15.22 | 6.0–12.7 | no |
+| saves | 9.37 | 15.22 | 6.0–12.7 | no |
 
-Le parate scendono 20.80 → 15.22 e tornano sotto i 17,45 tiri in porta: l'impossibilità interna è rimossa senza toccare l'evento, i numeri o il SIM. La metrica resta **fuori banda** e il conteggio resta **6/22**: la causa aperta è ancora OI-100 (troppi tiri in porta), non il conteggio. Nessun numero è stato adattato per rientrare in banda (A5-bis). Gemello: `a_keepers_claim_is_not_a_save`.
+Saves drop 20.80 → 15.22 and return below the 17,45 shots on target: the internal impossibility is removed without touching the event, the numbers or the SIM. The metric stays **out of band** and the count stays **6/22**: the open cause is still OI-100 (too many shots on target), not the count. No number was adjusted to fall into band (A5-bis). Twin: `a_keepers_claim_is_not_a_save`.
 
-**In banda (SIM 186): 6 metriche su 22 confrontabili** (rigori, dribbling riusciti, falli, rossi, rinvii dal fondo, punizioni). **Fuori banda: 16.** Rispetto al 184 entrano falli, rinvii e punizioni; escono duelli a terra e gialli. I gialli sono la conseguenza dichiarata della soglia OI-114: il maintainer li ha tenuti fuori dalla decisione e non vanno ritoccati per rientrare nella banda. **`STATE.md` e la decisione L (16/22) non sono soddisfatti: la taratura continua.** OI-112 resta aperta: le punizioni sono entrate in banda per effetto dei più falli, non perché il vantaggio sia stato corretto.
+**In band (SIM 186): 6 metrics out of 22 comparable** (penalties, successful dribbles, fouls, reds, goal kicks, free kicks). **Out of band: 16.** Compared with 184, fouls, goal kicks and free kicks enter; ground duels and yellows leave. Yellows are the declared consequence of the OI-114 threshold: the maintainer kept them out of the decision and they must not be tweaked to return to band. **`STATE.md` and decision L (16/22) are not satisfied: calibration continues.** OI-112 stays open: free kicks entered the band as an effect of more fouls, not because the advantage was fixed.
 
-**Decisione del maintainer (2026-11-22):** ADR-087 resta come è: lo scarto assoluto sotto gli 11 m è la forma corretta e l'errore residuo (54,6% contro 46% nello specchio) resta una causa documentata di OI-100, non un numero da ritoccare. Non si riaprono né `error_pressure_rad` né il tiro di prima di SIM 166.
+**Maintainer decision (2026-11-22):** ADR-087 stays as it is: absolute deviation under 11 m is the correct form and the residual error (54,6% against 46% on target) remains a documented OI-100 cause, not a number to tweak. Neither `error_pressure_rad` nor SIM 166's first-time shot is reopened.
 
-**Decisioni del maintainer (2026-11-22), attuate insieme al SIM 186:** OI-116 (A): il passaggio vale la migliore opzione che il ricevente avrà dove arriva, un solo passo in più dello stesso pensiero, nessun numero nuovo (DD-43/ADR-101). OI-114: via libera alla soglia derivata per il fallo da pressione, con le stesse radici del fallo di contrasto e la fonte StatsBomb del 6,6% delle pressioni che finiscono in fallo; i gialli restano fuori dalla decisione, da osservare come conseguenza e non da tarare (DD-44/ADR-102). La misura si rilegge senza adattare numeri (A5-bis).
+**Maintainer decisions (2026-11-22), implemented together with SIM 186:** OI-116 (A): the pass is worth the best option the receiver will have where it arrives, one more step of the same thinking, no new number (DD-43/ADR-101). OI-114: go ahead with the derived threshold for the pressing foul, with the same roots as the challenge foul and StatsBomb's 6,6% source of pressures ending in a foul; yellows stay out of the decision, to be observed as a consequence and not tuned (DD-44/ADR-102). The measurement is reread without adjusting numbers (A5-bis).
 
-**Prova scartata (2026-11-21, DD-42 non aperto):** allineare la credenza del tiro al pavimento di ADR-087 — usare `kick.shot_error_distance_cm(meet)` invece di `meet` in `thought::chance_with` — con gemello rosso/verde in `ds-calculator`. Su 42..101 i gol scendono 13.20 → 11.37 e i tiri in porta 24.75 → 24.15, ma le metriche in banda restano **5**: tiri 52.45, passaggi 1532.10, parate 30.68, spazzate 70.75. La misura dell'ADR-052 è riservata al maintainer (OI-100), quindi la prova è stata riportata indietro senza SIM bump: il difetto di credenza sotto gli 11 m resta aperto, con la sua misura. **Prova scartata (stessa data):** togliere il clamp della destinazione della spazzata in `technique::play_clearance`, così il punto fuori campo scelto dal giocatore resta fuori. Le rimesse salgono solo 30.62 → 30.83 (banda 33.8–51.6) e le spazzate 73.37 → 73.80: il clamp non era la causa del divario, e la prova è stata riportata indietro.
+**Discarded trial (2026-11-21, DD-42 not opened):** align the shot belief with ADR-087's floor — use `kick.shot_error_distance_cm(meet)` instead of `meet` in `thought::chance_with` — with a red/green twin in `ds-calculator`. On 42..101 goals drop 13.20 → 11.37 and shots on target 24.75 → 24.15, but in-band metrics stay at **5**: shots 52.45, passes 1532.10, saves 30.68, clearances 70.75. ADR-052's measurement is reserved to the maintainer (OI-100), so the trial was rolled back without a SIM bump: the under-11 m belief defect stays open, with its measurement. **Discarded trial (same date):** remove the clearance destination clamp in `technique::play_clearance`, so the out-of-play point chosen by the player stays out. Throw-ins rise only 30.62 → 30.83 (band 33.8–51.6) and clearances 73.37 → 73.80: the clamp was not the cause of the gap, and the trial was rolled back.
 
-### La tabella storica (SIM 171)
+### The historical table (SIM 171)
 
-**In banda (SIM 171): 6 metriche su 22 confrontabili** (rigori, duelli a terra, gialli, rossi, rinvii dal fondo, recupero del secondo tempo). **Fuori banda: 16**, ognuna con la sua causa o il suo OI aperto (OI-098, OI-100, OI-101, OI-102, OI-103, OI-104, OI-112, OI-114). Storico: SIM 170 **6/22**; SIM 169 **6/22**; SIM 168 **6/22**; SIM 167 **6/22**; SIM 166 **6/22**; SIM 165 **6/22**; SIM 164 **6/22**; SIM 163 **6/22**; SIM 154 **9/22**; SIM 151 **11/22**; SIM 147 **11/22**; SIM 141 **12/22**. SIM 166 (ADR-083, la palla libera rotola) non cambia il conteggio: la fisica della palla era un prerequisito, non la causa del comportamento che si vede in area. Il maintainer conferma che in 2.5D la scena è identica: i giocatori fanno movimenti, ma nessuno ottiene il possesso con le proprie abilità. La caduta da 12 a 6 non è un peggioramento dei numeri ma l'effetto di togliere i burattini: più ordine imposto (ADR-071, SIM 154; calci morti e piedi migliori, SIM 163), meno calcio; la rincorsa è dal nocciolo verso l'esterno, non il contrario.
+**In band (SIM 171): 6 metrics out of 22 comparable** (penalties, ground duels, yellows, reds, goal kicks, second-half stoppage). **Out of band: 16**, each with its cause or open OI (OI-098, OI-100, OI-101, OI-102, OI-103, OI-104, OI-112, OI-114). History: SIM 170 **6/22**; SIM 169 **6/22**; SIM 168 **6/22**; SIM 167 **6/22**; SIM 166 **6/22**; SIM 165 **6/22**; SIM 164 **6/22**; SIM 163 **6/22**; SIM 154 **9/22**; SIM 151 **11/22**; SIM 147 **11/22**; SIM 141 **12/22**. SIM 166 (ADR-083, the loose ball rolls) does not change the count: ball physics was a prerequisite, not the cause of the behavior seen in the box. The maintainer confirms that in 2.5D the scene is identical: players make movements, but nobody gains possession with their own abilities. The drop from 12 to 6 is not a worsening of the numbers but the effect of removing puppets: more imposed order (ADR-071, SIM 154; dead balls and better feet, SIM 163), less football; the chase goes from the core outward, not the other way.
 
-## I parametri di grado 3 (fase 4.1)
+## Grade 3 parameters (phase 4.1)
 
-L'inventario completo è in `L0-AUDIT.md` §7: 381 parametri, di cui 25 di grado 1, 0 di grado 2 e 356 di grado 3. Nessuno è stato portato a grado 1 o 2 in questa fase:
-- **le fonti:** quelle che servirebbero sono negli OI qui sopra (lo StatsBomb degli expected completion per la precisione dei passaggi; gli esiti dei duelli a terra per `duel.json`), e non sono ancora lette;
-- **il grado 2:** chiede una metrica reale tenuta da parte, e i fuori banda sono legati fra loro (tiri, tiri in porta, parate, angoli, gol). Fissarne uno guardando un altro della stessa catena non sarebbe una verifica indipendente.
+The full inventory is in `L0-AUDIT.md` §7: 381 parameters, of which 25 grade 1, 0 grade 2 and 356 grade 3. None was raised to grade 1 or 2 in this phase:
+- **the sources:** the ones needed are in the OIs above (StatsBomb's expected completion for passing accuracy; ground-duel outcomes for `duel.json`), and have not yet been read;
+- **grade 2:** asks for a real metric held back, and the out-of-band ones are linked to each other (shots, shots on target, saves, corners, goals). Fixing one by looking at another in the same chain would not be an independent check.
 
-Restano quindi tutti nel registro, con il conteggio in `STATE.md`.
+So all remain in the register, with the count in `STATE.md`.
 
-## L'ampiezza del gioco (2026-11-15)
+## The width of the game (2026-11-15)
 
-- **Reale, Wyscout Serie A 2017-18** (337.317 passaggi): il 20,3% parte dal decimo esterno della larghezza, da un lato o dall'altro.
-- **Reale, Metrica Sports** (partite campione 1 e 2): la palla sta nel decimo esterno il 7,5-9,8% del tempo per lato; con la palla l'uomo più vicino a una linea laterale ne dista 4 m (mediana).
-- **Motore 126** (semi 42-51, dal registro dei tick): l'1,6% dei passaggi parte dal decimo esterno; le ali non andavano oltre 9 m dalla linea (la lettura della griglia, corretta al 127).
-- **Dal centro verso la fascia:** dai decimi 2-4 della larghezza il 7,5-17,9% dei passaggi veri arriva nel decimo esterno del proprio lato (Wyscout); nel motore 128 lo 0,5-1,6%. Dalla fascia invece il motore è vicino al vero (dal decimo esterno ci resta il 39% contro il 29%). Manca il passaggio verso la linea, e il compagno che la tiene: con la palla in gioco e al centro, il più largo vero sta a 9-10 m dalla linea, quello del motore a circa 13 m (al 128; con la palla dovunque, mediana 10,6 m).
+- **Real, Wyscout Serie A 2017-18** (337.317 passes): 20,3% start from the outer tenth of the width, on either side.
+- **Real, Metrica Sports** (sample matches 1 and 2): the ball is in the outer tenth 7,5-9,8% of the time per side; with the ball the nearest man to a touchline is 4 m away (median).
+- **Engine 126** (seeds 42-51, from the tick register): 1,6% of passes start from the outer tenth; wingers did not go beyond 9 m from the line (the grid reading, fixed at 127).
+- **From the center to the flank:** from tenths 2-4 of the width 7,5-17,9% of real passes arrive in the outer tenth of their own side (Wyscout); in engine 128 0,5-1,6%. From the flank instead the engine is close to real (from the outer tenth it stays there 39% against 29%). Missing is the pass to the line, and the mate holding it: with the ball in play and in the center, the real widest man is 9-10 m from the line, the engine's about 13 m (at 128; with the ball anywhere, median 10,6 m).
 
-## Auditoria delle tarature storiche (2026-11-19)
+## Audit of historical calibrations (2026-11-19)
 
-Richiesta dal maintainer: distinguere i numeri scelti per spiegare il calcio
-da quelli scelti per far tornare un conteggio. Esito, letto su
-`CHANGELOG-SIM.md`, `balance/SOURCES.md` e `context/RULES.md` A5-bis:
+Requested by the maintainer: distinguish numbers chosen to explain football
+from those chosen to make a count come back. Result, read on
+`CHANGELOG-SIM.md`, `balance/SOURCES.md` and `context/RULES.md` A5-bis:
 
-- **11 episodi sospetti o border-line**, di cui **7 ancora vivi** nel
-  comportamento e **4 morti o superati**.
-- I vivi più rilevanti: reach/reaction/aim del portiere (`save.json`,
-  SIM 61 e 71), soglie fallo/cartellino (`duel.json`, `laws.json`, SIM 64),
-  retry/slide dei duelli (`duel.json`, SIM 63), `progression_gain`
-  (`shot_choice.json`, SIM 57), velocità di calcio (`kick.json`, SIM 55),
-  contributi al recupero (`stoppage_time.json`, SIM 7).
-- Sono legittimi, con fonte o verifica fuori campione: reazione allenatore,
-  soglia knock, errore base del tiro, goal→kick-off, soglia offside,
-  larghezza del blocco, `line_break_milli` come scelta dichiarata.
-- Alcune documentazioni sono vecchie e contraddicono il valore attuale
-  (`save.json`, `duel.json`, `SOURCES.md`): va segnalato, non usato per
-  ricalibrare.
+- **11 suspect or border-line episodes**, of which **7 still alive** in
+  behavior and **4 dead or superseded**.
+- The most relevant live ones: keeper reach/reaction/aim (`save.json`,
+  SIM 61 and 71), foul/card thresholds (`duel.json`, `laws.json`, SIM 64),
+  duel retry/slide (`duel.json`, SIM 63), `progression_gain`
+  (`shot_choice.json`, SIM 57), kick speed (`kick.json`, SIM 55),
+  stoppage contributions (`stoppage_time.json`, SIM 7).
+- Legitimate, with source or out-of-sample verification: coach reaction,
+  knock threshold, base shot error, goal→kick-off, offside threshold,
+  block width, `line_break_milli` as a declared choice.
+- Some documentation is old and contradicts the current value
+  (`save.json`, `duel.json`, `SOURCES.md`): it should be reported, not used to
+  recalibrate.
 
-**Regola operativa:** nessuno di questi numeri è una causa. Se una metrica
-fuori banda sembra richiederlo, si prepara un DD/ADR e ci si ferma, come per
-ogni scelta di modello.
+**Operational rule:** none of these numbers is a cause. If an out-of-band metric
+seems to need one, prepare a DD/ADR and stop, as with
+any model choice.
 
-## Bisection delle regressioni (2026-11-19)
+## Bisection of regressions (2026-11-19)
 
-Misura sugli stessi 60 semi, in worktree separati: SIM 141 **12/22**, SIM 147
+Measurement on the same 60 seeds, in separate worktrees: SIM 141 **12/22**, SIM 147
 **11/22**, SIM 151 **11/22**, SIM 154 **9/22**, SIM 163 **6/22**, SIM 164
-**6/22**, SIM 165 **6/22**. Il primo salto negativo è con la posizione senza
-palla (SIM 154, ADR-071); il secondo con i calci morti e i piedi migliori
-(SIM 163). SIM 164 non aggiunge metriche in banda: la causa del duello aereo
-è tolta (11.02 da 10.82), ma il conteggio resta 6/22. SIM 165 attua
-l'emendamento del burattino: la lettura del giocatore sceglie la linea nel suo
-corridoio quando nessuno arriva, le fasce accanto restano pesate dal gioco.
-La garanzia di pressione ADR-070 e il test del piede restano verdi, e il
-conteggio resta 6/22: i gialli rientrano in banda (5.00), i duelli aerei
-tornano a 10.85.
+**6/22**, SIM 165 **6/22**. The first negative jump is with the off-ball
+place (SIM 154, ADR-071); the second with dead balls and better feet
+(SIM 163). SIM 164 adds no in-band metric: the aerial-duel cause
+is removed (11.02 from 10.82), but the count stays 6/22. SIM 165 implements
+the puppet amendment: the player's reading chooses the line in his own
+corridor when nobody arrives, the adjacent flanks stay weighted by the game.
+The ADR-070 pressure guard and the foot test stay green, and the
+count stays 6/22: yellows return to band (5.00), aerial duels
+go back to 10.85.
 
-## OI-102: causa trovata, scelta C applicata (SIM 164)
+## OI-102: cause found, choice C applied (SIM 164)
 
-L'agente ha trovato la causa dell'isolamento del duello aereo: SIM 160 manda
-il secondo uomo solo sul lato che difende e solo su un passaggio in volo, e
-il `Target` aereo hardcodifica `rank: 0`, così la race del secondo uomo in
-`offball.rs` non scatta mai. Il trial B (ogni palla alta, entrambi i lati)
-portò i duelli aerei da 10,82 a 12,12 e i gol da 5,20 a 4,52 senza aggiungere
-metriche in banda, e fece sparire dal campione dei semi 42-49 i tiri e i cross
-laterali su cui si regge il test del piede (`feet.rs`).
+The agent found the cause of aerial-duel isolation: SIM 160 sent
+the second man only on the side he defends and only on a ball in flight, and
+the aerial `Target` hardcodes `rank: 0`, so the second man's race in
+`offball.rs` never starts. Trial B (every high ball, both sides)
+brought aerial duels from 10,82 to 12,12 and goals from 5,20 to 4,52 without adding
+in-band metrics, and made disappear from seeds 42-49 the shots and crosses
+on which the foot test (`feet.rs`) rests.
 
-Il maintainer ha scelto **C** (DD-19, ADR-081 `Accepted`): ogni palla alta,
-entrambi i lati, ma il secondo va solo se può arrivarci, con la corsa e la
-lettura già esistenti, nessun numero nuovo. In SIM 164 `thought.rs` legge il
-drop point da entrambi i lati e passa il rank vero; `offball.rs` decide con la
-race sul passo del giocatore. Il gemello
-`the_second_reaches_the_near_ball_and_holds_for_the_far_one` e il test del
-piede `swapped_wide_men_strike_with_the_feet_they_have` sono verdi. La misura
-sulle stesse 60 partite 42..101 (2026-11-20) dà i numeri della tabella qui
-sopra: i duelli aerei salgono da 10.82 a 11.02, i gol da 5.20 a 5.25, e le
-metriche in banda restano 6 su 22. La causa di OI-102 è chiusa; il divario
-del conteggio resta e va cercato in un'altra causa del nocciolo. In SIM 165
-l'emendamento ADR-071 (posto senza palla letto dal giocatore, non imposto)
-rimette il gemello di pressione ADR-070 verde senza toccare semi né asserzioni,
-e il conteggio resta 6/22: le due cause sono accoppiate nel golden 165. In SIM 166 ADR-083 restituisce il rotolamento alla palla libera senza numeri nuovi; golden e conteggio restano 6/22, e il maintainer in 2.5D vede la stessa scena: il difetto non è che la palla sia ferma, ma che l'ottenimento del possesso non è ancora un'azione del giocatore con le sue abilità.
+The maintainer chose **C** (DD-19, ADR-081 `Accepted`): every high ball,
+both sides, but the second man goes only if he can get there, with the run and
+reading already existing, no new number. In SIM 164 `thought.rs` reads the
+drop point from both sides and passes the true rank; `offball.rs` decides with the
+race on the player's step. The twin
+`the_second_reaches_the_near_ball_and_holds_for_the_far_one` and the foot
+test `swapped_wide_men_strike_with_the_feet_they_have` are green. The measurement
+on the same 60 matches 42..101 (2026-11-20) gives the table's numbers
+above: aerial duels rise from 10.82 to 11.02, goals from 5.20 to 5.25, and the
+in-band metrics stay 6 of 22. OI-102's cause is closed; the count
+gap remains and must be sought in another core cause. In SIM 165
+ADR-071's amendment (off-ball place read by the player, not imposed)
+makes the ADR-070 pressure twin green again without touching seeds or assertions,
+and the count stays 6/22: the two causes are coupled in golden 165. In SIM 166 ADR-083 gives rolling back to the loose ball without new numbers; golden and count stay 6/22, and the maintainer in 2.5D sees the same scene: the defect is not that the ball is still, but that gaining possession is not yet a player's action with his abilities.
 
-## La prossima misura
+## The next measurement
 
-Dopo ogni causa corretta: la stessa misura, la tabella aggiornata qui, il `SIM_VERSION` con la sua voce in `CHANGELOG-SIM.md`.
+After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.

@@ -2,37 +2,37 @@
 
 - **Status:** Accepted (delegated, 2026-11-16) — to be reviewed by the maintainer
 - **Date:** 2026-11-16
-- **Decision:** DD-9, from decision AB (`context/plans/DECISIONS-2026-11-15.md`; `context/plans/L1.md`, "L'allenamento", point 7)
+- **Decision:** DD-9, from decision AB (`context/plans/DECISIONS-2026-11-15.md`; `context/plans/L1.md`, "Training", point 7) *[translated]*
 - **Depends on:** ADR-030 (fatigue), ADR-060 (states, not characteristics)
 
 *Written in Italian as the project's working language; the decision is binding as written.*
 
-## Contesto
+## Context
 
-La decisione AB vuole che la partita riceva lo stato di partenza di ogni giocatore come input: freschezza fisica e cognitiva, condizione, danno. È un input del motore, non un cambio di calcio, da mettere in L0 con il suo test. L'allenamento di L1 scriverà questi stati; la partita li legge. Oggi il motore legge solo la fatica di partenza. `condition` esiste nel modello ma nessuno la legge.
+Decision AB wants the match to receive each player's starting state as input: physical and cognitive freshness, condition, damage. This is an input to the engine, not a change to the football, to be put in L0 with its own test. L1's training will write these states; the match reads them. Today the engine reads only the starting fatigue. `condition` exists in the model but nobody reads it.
 
 ## LUNA
 
-Una partita non comincia da zero: ognuno arriva con il suo corpo e la sua testa di quella settimana.
+A match does not start from zero: everyone arrives with the body and the head of that week.
 
-## Partita vera
+## Real match
 
-- **Come lo riconoscono gli attori:** chi rientra da un infortunio e cala dopo un'ora; chi ha giocato tre giorni prima e non ha lo scatto; chi arriva da un viaggio lungo e sbaglia le scelte semplici.
-- **Da cosa dipende:** dall'allenamento, dalle partite ravvicinate, dal viaggio, dal riposo; tutto prima del calcio d'inizio.
-- **Chi lo produce:** la settimana (L1); la partita lo riceve.
+- **How the actors recognise it:** the player coming back from an injury who fades after an hour; the one who played three days earlier and has no burst; the one who arrives from a long trip and gets the simple choices wrong.
+- **What it depends on:** training, matches close together, travel, rest; all before kick-off.
+- **Who produces it:** the week (L1); the match receives it.
 
-## Decisione
+## Decision
 
-Ogni stato è letto da un consumatore che il motore ha già. Nessun numero nuovo.
+Every state is read by a consumer the engine already has. No new numbers.
 
-1. **La freschezza fisica** è il complemento della fatica di partenza (`PhysicalStateMinimal.fatigue`), come prima.
-2. **La freschezza cognitiva** è il complemento di `cognitive_fatigue`. La stanchezza mentale di partenza si somma a quella fisica, al massimo 1, nel rallentare la decisione. È la forma che il motore già usa dalla concentrazione (Smith et al. 2016: la fatica mentale rallenta la decisione).
-3. **La condizione** pesa la resistenza: nel plugin della fatica la sua `endurance` conta per la quota della sua `condition`. Fuori condizione si stanca prima.
-4. **Il danno muscolare** (`damage`) è una fatica che la partita non restituisce. Il giocatore parte almeno così stanco, e né il riposo in campo né l'intervallo lo portano sotto il danno.
-5. **I valori di base** (fresco, in condizione, senza danno) lasciano la partita com'era: i golden restano identici. Il contratto dei plugin ha `condition`.
+1. **Physical freshness** is the complement of the starting fatigue (`PhysicalStateMinimal.fatigue`), as before.
+2. **Cognitive freshness** is the complement of `cognitive_fatigue`. Starting mental fatigue adds to the physical one, up to 1, in slowing the decision. This is the form the engine already uses from concentration (Smith et al. 2016: mental fatigue slows decision-making).
+3. **Condition** weights endurance: in the fatigue plugin its `endurance` counts for the share of its `condition`. Out of condition, he tires sooner.
+4. **Muscle damage** (`damage`) is a fatigue the match does not pay back. The player starts at least that tired, and neither rest on the pitch nor half-time brings him below the damage.
+5. **The base values** (fresh, in condition, no damage) leave the match as it was: the goldens stay identical. The plugins' contract has `condition`.
 
-## Conseguenze
+## Consequences
 
-- L1 scrive questi stati con l'allenamento e il viaggio; nella scheda prima della partita il manager li vede.
-- `match_sharpness` (il ritmo partita) resta senza consumatore: L1 deciderà se è uno stato distinto dalla condizione o la stessa cosa. Annotato, non usato.
-- La forma della freschezza cognitiva (somma con la fisica) è una scelta: sarà verificata con le fonti sulla fatica mentale nel calcio quando L1 la scrive.
+- L1 writes these states with training and travel; on the pre-match card the manager sees them.
+- `match_sharpness` (match rhythm) stays without a consumer: L1 will decide whether it is a state distinct from condition or the same thing. Noted, not used.
+- The form of cognitive freshness (the sum with the physical one) is a choice: it will be verified against the sources on mental fatigue in football when L1 writes it.

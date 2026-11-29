@@ -1,30 +1,27 @@
-# ADR-074 — Complementary movements (strato 3, second piece)
+# ADR-074 — Complementary movements (layer 3, second piece)
 
 - **Status:** Accepted (delegated, 2026-11-19) — to be reviewed by the maintainer
 - **Date:** 2026-11-19
-- **Decision:** DD-15, from strato 3 of `context/plans/BEHAVIOURS.md`
+- **Decision:** DD-15, from layer 3 of `context/plans/BEHAVIOURS.md`
 - **Depends on:** ADR-049, ADR-052, ADR-071, ADR-073
 
-## Contesto
+## Context
 
-Una coppia affiatata fa movimenti complementari: se il compagno viene corto,
-io vado lungo, perché so che lo farà (BEHAVIOURS.md, strato 3). Finora il
-posto senza palla (ADR-071) tiene conto solo di dove stanno i compagni ora,
-non di dove andranno.
+A pair that knows each other well makes complementary movements: if my team-mate comes short, I go long, because I know he will do it (BEHAVIOURS.md, layer 3). Until now the place without the ball (ADR-071) took account only of where team-mates are now, not of where they will go.
 
-## Decisione
+## Decision
 
-1. Il posto con la palla (ADR-071 §2-3) pesa anche dove i compagni stanno
-   andando: la loro velocità, pochi tick avanti, entra nel controllo di
-   affollamento, ma solo per chi conosce abbastanza i compagni (intesa ≥ 0.5).
-2. Una coppia che si è appena conosciuta ignora la previsione: solo le
-   posizioni attuali, come prima.
-3. Nessun numero nuovo: l'orizzonte di previsione (5 tick) è una costante
-   dichiarata in `state.rs`.
+1. The place with the ball (ADR-071 §2-3) also weighs where team-mates are
+   going: their velocity, a few ticks ahead, enters the crowding check,
+   but only for those who know the team-mates well enough (understanding >= 0.5).
+2. A pair that has just met ignores the forecast: only current
+   positions, as before.
+3. No new numbers: the forecast horizon (5 ticks) is a constant
+   declared in `state.rs`.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 156. Golden rigenerato.
-- Il test gemello è da aggiungere in `state.rs::marking_tests` (due uomini
-  della stessa squadra, stessa zona, stessa velocità verso la fascia: con
-  intesa alta non finiscono nello stesso corridoio).
+- `SIM_VERSION` 156. Golden regenerated.
+- The twin test is to be added in `state.rs::marking_tests` (two men
+  of the same side, same zone, same velocity towards the flank: with
+  high understanding they do not end up in the same corridor).

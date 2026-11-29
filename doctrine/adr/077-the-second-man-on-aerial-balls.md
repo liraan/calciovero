@@ -5,25 +5,24 @@
 - **Decision:** DD-18, from OI-102
 - **Depends on:** ADR-049, ADR-051
 
-## Contesto
+## Context
 
-Sulle palle alte, solo il più vicino contestava (rank 0): i duelli aerei
-erano 10,4 a partita contro 38,1 del vero, perché il secondo uomo non
-arrivava mai.
+On high balls only the nearest contested (rank 0): aerial duels were
+10.4 per match against the real 38.1, because the second man never arrived.
 
-## Decisione
+## Decision
 
-1. Su ogni palla alta, da entrambi i lati, anche il secondo uomo (rank 1)
-   legge il punto di caduta e contesta se può raggiungerlo.
-2. Il più vicino (rank 0) va sempre; il secondo solo se può arrivare. Il
-   raggiungimento non è un punto fisso: il suo `Target` porta il rank vero,
-   così la corsa con il proprio passo (`offball.rs::goes_for_loose_ball`,
-   `ThoughtBalance::race`) e la sua lettura del gioco decidono se ci va.
-   Nessun numero nuovo.
-3. Emendata il 2026-11-20 da ADR-081 (scelta C): prima la lettura era
-   limitata al lato che difende e al pass in volo, e il `Target` aereo
-   hardcodificava `rank: 0`, quindi la corsa del secondo non scattava mai.
+1. On every high ball, from both sides, the second man (rank 1)
+   also reads the drop point and contests if he can reach it.
+2. The nearest (rank 0) always goes; the second only if he can arrive. Reaching
+   is not a fixed point: his `Target` carries the true rank,
+   so the run with his own pace (`offball.rs::goes_for_loose_ball`,
+   `ThoughtBalance::race`) and his reading of the game decide whether he goes.
+   No new numbers.
+3. Amended on 2026-11-20 by ADR-081 (choice C): before, the reading was
+   limited to the defending side and to the pass in flight, and the aerial
+   `Target` hardcoded `rank: 0`, so the second man's run never started.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 160. Golden rigenerato.
+- `SIM_VERSION` 160. Golden regenerated.

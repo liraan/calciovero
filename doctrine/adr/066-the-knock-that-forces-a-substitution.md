@@ -8,35 +8,35 @@
 
 *Written in Italian as the project's working language; the decision is binding as written.*
 
-## Contesto
+## Context
 
-Nel motore un contatto può essere un fallo, con il suo cartellino, ma nessun contatto fa male a nessuno. La caratteristica `injury_proneness` esiste e non ha consumatori. La decisione Y del maintainer vuole il colpo che costringe al cambio in L0, letto dalla forza del contatto e dal corpo del giocatore, con la frequenza misurata sull'effetto come grado 2. Durata e tipo dell'infortunio restano a L1.
+In the engine a contact can be a foul, with its card, but no contact hurts anyone. The characteristic `injury_proneness` exists and has no consumers. The maintainer's decision Y wants the knock that forces a substitution in L0, read from the force of the contact and the player's body, with the frequency measured on the effect as grade 2. The duration and type of the injury stay in L1.
 
 ## LUNA
 
-Un corpo che si rompe cambia la partita: la squadra perde un giocatore che non ha scelto di togliere.
+A body that breaks changes the match: the side loses a player it did not choose to take off.
 
-## Partita vera
+## Real match
 
-- **Come lo riconoscono gli attori:** il giocatore resta a terra, l'arbitro ferma il gioco, la panchina deve cambiarlo.
-- **Da cosa dipende:** dalla forza del contatto e dal corpo di chi lo subisce.
-- **Chi lo produce:** il contrasto, non il motore e non un dado.
+- **How the actors recognise it:** the player stays down, the referee stops play, the bench has to replace him.
+- **What it depends on:** the force of the contact and the body of the one who suffers it.
+- **Who produces it:** the challenge, not the engine and not a die.
 
-## Decisione
+## Decision
 
-1. **La forza del contatto** è la velocità con cui l'avversario arriva nel fallo, in millesimi della velocità di riferimento. È lo stesso fatto che la Regola 12 legge per il cartellino (`FoulFacts.approach_milli`).
-2. **Il corpo la pesa:** forza × (0,5 + `injury_proneness`). Se il prodotto arriva alla soglia `knock_force_milli` (`balance/knock.json`), il giocatore non può continuare. Niente dadi: lo stesso contatto sullo stesso corpo dà sempre lo stesso esito. Il fatto è l'evento `Injury`, al suo tick, con chi l'ha causato e la forza.
-3. **Alla prima interruzione esce.** Lo sostituisce un uomo della panchina del suo ruolo (il portiere con il portiere), altrimenti un qualsiasi uomo di movimento. Se i cambi sono finiti, o non c'è nessuno da far entrare, esce lo stesso e la squadra resta in dieci (Regola 3). Il cambio forzato viene prima di quelli previsti, ordinati o decisi dall'allenatore.
-4. **La soglia è di grado 2, fissata sull'effetto.** L'effetto sono i cambi fatti prima del 45' non dopo un'espulsione della stessa squadra: nel calcio vero sono quasi tutti forzati. In Serie A 2017-18 (Wyscout) sono 0,19 a partita nelle partite con id pari e 0,25 in quelle con id dispari.
-   - **Fissata:** sui 120 semi pari del motore (42-281), 0,19 colpi a partita nel primo tempo.
-   - **Verificata:** sui 120 semi dispari, 0,19 contro lo 0,25 vero. Le due metà vere differiscono anch'esse di 0,06: è il campionamento, circa 0,035 per metà.
-   - **Coerenza con lo studio UEFA sugli infortuni nei club d'élite** (Ekstrand, Hägglund e Waldén 2011): 27,5 infortuni ogni 1000 ore di partita, circa 0,9 a partita, quasi tutti da contatto. Non tutti costringono a uscire subito.
-5. **Il contratto dei plugin** (`ds_match_api::World`) ha due metodi nuovi: `knocked` (gli uomini di una squadra fermati da un colpo, ancora in campo) e `carry_off`.
+1. **The force of the contact** is the speed at which the opponent arrives in the foul, in thousandths of the reference speed. It is the same fact Law 12 reads for the card (`FoulFacts.approach_milli`).
+2. **The body weights it:** force × (0.5 + `injury_proneness`). If the product reaches the threshold `knock_force_milli` (`balance/knock.json`), the player cannot continue. No dice: the same contact on the same body always gives the same outcome. The fact is the `Injury` event, at its tick, with who caused it and the force.
+3. **He goes off at the first stoppage.** A man from his bench in the same role replaces him (the goalkeeper with the goalkeeper), otherwise any outfield man. If the substitutions are used up, or there is nobody to bring on, he still goes off and the side stays with ten men (Law 3). The forced substitution comes before the planned ones, whether ordered or decided by the coach.
+4. **The threshold is grade 2, fixed on the effect.** The effect is substitutions made before the 45th minute not following a sending-off of the same side: in a real match almost all of them are forced. In Serie A 2017-18 (Wyscout) they are 0.19 per match in matches with an even id and 0.25 in those with an odd id.
+   - **Fixed on:** the 120 even seeds of the engine (42-281), 0.19 knocks per match in the first half.
+   - **Verified on:** the 120 odd seeds, 0.19 against the real 0.25. The two real halves also differ by 0.06: that is sampling, about 0.035 per half.
+   - **Consistency with the UEFA study on injuries in elite clubs** (Ekstrand, Hägglund and Waldén 2011): 27.5 injuries per 1000 match hours, about 0.9 per match, almost all from contact. Not all force a player off at once.
+5. **The plugins' contract** (`ds_match_api::World`) has two new methods: `knocked` (the men of a side stopped by a knock, still on the pitch) and `carry_off`.
 
-## Conseguenze
+## Consequences
 
-- `injury_proneness` ha il suo consumatore (RULES D3).
-- Il colpo nasce solo dai falli fischiati. Oggi il motore ne fischia 13,9 a partita contro i 26 veri (OI-114): se i falli salgono, la soglia va rifissata con la stessa procedura, non ritoccata.
-- I contatti senza fallo non fanno male a nessuno; il calcio vero ne ha (Ekstrand: circa metà degli infortuni da contatto non sono fallo). È un limite dichiarato, da riprendere con il modello dei contatti.
-- Nel 2.5D l'evento `Injury` ha la sua riga nella tabella evento → animazione (ADR-065): il pallino resta a terra e si rialza piano.
-- L1 riceve il fatto (chi, quando, la forza) e ne fa un infortunio con la sua durata.
+- `injury_proneness` has its consumer (RULES D3).
+- The knock is born only from whistled fouls. Today the engine whistles 13.9 per match against the real 26 (OI-114): if fouls rise, the threshold must be refixed with the same procedure, not tweaked.
+- Contacts without a foul hurt nobody; a real match has them (Ekstrand: about half of contact injuries are not fouls). This is a declared limit, to be taken up again with the contacts model.
+- In the 2.5D the `Injury` event has its row in the event → animation table (ADR-065): the dot stays on the ground and gets up slowly.
+- L1 receives the fact (who, when, the force) and makes of it an injury with its duration.

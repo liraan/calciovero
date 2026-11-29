@@ -388,20 +388,27 @@ impl MatchState {
             let params = self.reception_params(ctx);
             let rctx = self.arrival(ctx, winner, !home);
             let controls = ctx.hidden.resolve_reception(&rctx, &params).controlled;
-            if self
-                .first_time_choice(ctx, winner, controls, true)
-                .is_some()
-            {
-                // A header away from his goal: up and out. A header is a play
-                // like any other: he needs the same moment before he can play
-                // the ball again as after a first-time clearance (SIM 135).
-                // Without it, after the ball came back off the crosser's body,
-                // the same defender headed it twice in two ticks.
+            if let Some(to) = self.first_time_choice(ctx, winner, controls, true, (bx, by)) {
+                // The landing he chose is where the header goes (ADR-064 step
+                // 4): up his wing, through the middle, or back behind his own
+                // goal, as on the ground. A header is a play like any other:
+                // he needs the same moment before he can play the ball again
+                // as after a first-time clearance (SIM 135). Without it, after
+                // the ball came back off the crosser's body, the same defender
+                // headed it twice in two ticks.
                 let retry = ctx.hidden.duel_balance().retry_ticks;
                 self.challenges.insert(winner, tick + retry);
                 let forward = if own.0 == 0 { 1.0 } else { -1.0 };
+                let dx = f64::from(to.0 - bx);
+                let dy = f64::from(to.1 - by);
+                let d = dmath::hypot(dx, dy);
+                let (vx, vy) = if d > 0.0 {
+                    (speed * dx / d, speed * dy / d)
+                } else {
+                    (forward * speed, 0.0)
+                };
                 #[allow(clippy::cast_possible_truncation)]
-                let v = ((forward * speed) as i16, 0, (speed * 0.3) as i16);
+                let v = (vx as i16, vy as i16, (speed * 0.3) as i16);
                 self.spatial.deflect_ball((bx, by, bz), v);
                 self.spatial.played_by(winner);
                 self.emit_event(
@@ -690,6 +697,7 @@ impl MatchState {
         id: PlayerId,
         controls: bool,
         high_ball: bool,
+        at: (i32, i32),
     ) -> Option<(i32, i32)> {
         let (length, _) = pitch_cm(ctx);
         let home = ctx.match_.home.players.iter().any(|p| p.id == id);
@@ -726,8 +734,9 @@ impl MatchState {
         // SIM 239: the same man, the same reading of heights and mates he had
         // as the carrier. Without this, first time was judged against strangers.
         crate::state::fill_reception_reading(&self.bodies, &self.intesa, id, &mut scene);
-        // He imagines himself where the ball reaches him.
-        scene.positions.insert(id, self.spatial.ball());
+        // He imagines himself where the ball reaches him: in the air that is
+        // the small step of the contact, not where the tick ended (SIM 148).
+        scene.positions.insert(id, at);
         // Controlled, does he play it before the man on him gets there? His
         // own time to decide (`latency.json`, the carrier's), against the
         // nearest opponent's run at the pace and reaction he believes; if
@@ -756,7 +765,7 @@ impl MatchState {
         id: PlayerId,
         controls: bool,
     ) -> bool {
-        let Some(to) = self.first_time_choice(ctx, id, controls, false) else {
+        let Some(to) = self.first_time_choice(ctx, id, controls, false, self.spatial.ball()) else {
             return false;
         };
         let home = ctx.match_.home.players.iter().any(|p| p.id == id);
@@ -957,7 +966,9 @@ impl MatchState {
 
     /// What `receiver` meets as the ball reaches him (ADR-058): its speed
     /// now, and how far the nearest player of the other side (`home` the
-    /// side that presses him) is from the ball.
+    /// side that presses him) is from the ball, where the receiver has seen
+    /// him (ADR-062): the first touch must read the same scene as the choice
+    /// that follows it.
     pub(crate) fn arrival(
         &self,
         ctx: &MatchContext<'_>,
@@ -974,8 +985,8 @@ impl MatchState {
         let opponent_cm = squad
             .players
             .iter()
-            .filter_map(|p| self.spatial.agent(p.id))
-            .map(|a| distance_squared(a.position, ball).isqrt())
+            .filter_map(|p| self.perceived(receiver, p.id))
+            .map(|at| distance_squared(at, ball).isqrt())
             .min()
             .unwrap_or(i64::MAX);
         ds_orchestrator::ReceptionContext {
@@ -1476,6 +1487,46 @@ mod tests {
         );
     }
 
+    /// ADR-062 at the arrival: same receiver, ball and opponent at the same
+    /// true spot; only the look changes. `arrival` used to read the true body
+    /// positions, so the man he never saw was already pressing his touch.
+    #[test]
+    fn an_unseen_man_does_not_press_the_arrival() {
+        use crate::context::{MatchConfig, MatchContext};
+        use crate::state::MatchState;
+        use ds_stats::EventChain;
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let me = m.home.players[5].id;
+        let opp = m.away.players[5].id;
+        let at = (5_000, 3_400);
+        let near = (at.0 + 10, at.1);
+        let read = |seen: bool| {
+            let mut hidden = ds_orchestrator::GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            s.spatial.set_position(me, at);
+            s.spatial.set_position(opp, near);
+            s.spatial.set_ball_in_flight((at.0, at.1, 0), (100, 0, 0));
+            let gaze = if seen { 90 } else { 270 };
+            s.perception.memory.see(&[
+                (crate::plugins::key(me), at, gaze),
+                (crate::plugins::key(opp), near, 270),
+            ]);
+            s.arrival(&ctx, me, false).opponent_cm
+        };
+        let blind = read(false);
+        let seen = read(true);
+        assert_eq!(blind, i64::MAX, "an unseen man is not at the ball");
+        assert!(seen <= 10, "the man he saw is at the ball: {seen}");
+    }
+
     /// ADR-062/DD-41 at the header: the same man, the same high ball in the
     /// same area, the same defenders at the same spots. Only the look
     /// changes, so the men he has not seen are not standing on his shot line
@@ -1690,5 +1741,137 @@ mod tests {
         );
         assert_eq!(back_headers, 1, "with nowhere to play it he heads it away");
         assert_eq!(back_carrier, None, "the headed ball is away from his feet");
+    }
+
+    /// SIM 148: a high ball is met at the small step of the contact, not
+    /// where the tick ended. He imagines himself at that point, so the
+    /// landing he chooses follows the contact: the same man with the ball
+    /// still at the end-of-tick spot used to choose from the wrong place.
+    #[test]
+    fn the_first_touch_is_imaged_at_the_contact_not_at_the_end_of_the_tick() {
+        use crate::context::{MatchConfig, MatchContext};
+        use crate::state::MatchState;
+        use ds_stats::EventChain;
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let me = m.home.players[6].id;
+        let mate = m.home.players[9].id;
+        let presser = m.away.players[5].id;
+        let centre = i32::from(m.pitch.width_m) * 100 / 2;
+        let landing = |at: (i32, i32)| {
+            let mut hidden = ds_orchestrator::GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            s.spatial.set_position(me, (4000, centre));
+            s.spatial.set_position(mate, (1000, centre));
+            s.spatial.set_position(presser, (4150, centre));
+            s.spatial.set_ball_in_flight((4000, centre, 150), (0, 0, 0));
+            s.perception.memory.see(&[
+                (crate::plugins::key(me), (4000, centre), 90),
+                (crate::plugins::key(mate), (1000, centre), 270),
+                (crate::plugins::key(presser), (4150, centre), 270),
+            ]);
+            s.first_time_choice(&mut ctx, me, false, true, at)
+        };
+        let here = landing((4000, centre)).expect("clearance");
+        let later = landing((4300, centre)).expect("clearance");
+        assert_eq!(
+            later.0 - here.0,
+            300,
+            "the landing follows the contact, not the ball at the tick's end"
+        );
+    }
+
+    /// ADR-064 passo 4: the winner heads the ball to the landing he chose.
+    /// Same flight, same man, same presser; only the mate he has looked at
+    /// changes wing. Before, every header went straight up the pitch with no
+    /// across component whatever he chose.
+    #[test]
+    fn the_header_goes_to_the_landing_he_chose() {
+        use crate::context::{MatchConfig, MatchContext};
+        use crate::state::MatchState;
+        use ds_stats::{EventChain, EventType};
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let winner = m.home.players[6].id;
+        let mate = m.home.players[9].id;
+        let presser = m.away.players[5].id;
+        let blocker = m.away.players[6].id;
+        let width = i32::from(m.pitch.width_m) * 100;
+        let centre = width / 2;
+        let at = (4000, centre);
+        let headed = |mate_at: (i32, i32)| {
+            let mut hidden = ds_orchestrator::GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            let mut k = 0;
+            for squad in [&m.home, &m.away] {
+                for p in &squad.players {
+                    if p.id == winner {
+                        s.spatial.set_position(p.id, at);
+                    } else if p.id == presser {
+                        s.spatial.set_position(p.id, (at.0 + 150, at.1));
+                    } else if p.id == blocker {
+                        s.spatial.set_position(p.id, (8000, centre));
+                    } else if p.id == mate {
+                        s.spatial.set_position(p.id, mate_at);
+                    } else {
+                        k += 1;
+                        s.spatial
+                            .set_position(p.id, (9000 + (k % 5) * 80, 200 + (k % 12) * 500));
+                    }
+                }
+            }
+            // One look up the wing to the mate, one up the pitch to the
+            // presser: a man outside the cone is not in his scene (ADR-062).
+            let to_mate = if mate_at.1 < at.1 { 135 } else { 45 };
+            s.perception.memory.see(&[
+                (crate::plugins::key(winner), at, to_mate),
+                (crate::plugins::key(mate), mate_at, 270),
+                (crate::plugins::key(presser), (at.0 + 150, at.1), 270),
+                (crate::plugins::key(blocker), (8000, centre), 270),
+            ]);
+            s.perception.memory.see(&[
+                (crate::plugins::key(winner), at, 90),
+                (crate::plugins::key(mate), mate_at, 270),
+                (crate::plugins::key(presser), (at.0 + 150, at.1), 270),
+                (crate::plugins::key(blocker), (8000, centre), 270),
+            ]);
+            s.spatial.set_ball_in_flight((at.0, at.1, 150), (340, 0, 0));
+            s.meet_ball_in_air(&mut ctx, 101);
+            let headers = ctx
+                .chain
+                .events()
+                .iter()
+                .filter(|e| {
+                    e.event_type == EventType::Clearance
+                        && e.fields
+                            .get("header")
+                            .and_then(serde_json::Value::as_bool)
+                            .unwrap_or(false)
+                })
+                .count();
+            (headers, s.spatial.ball_velocity().1)
+        };
+        let (low_headers, low_across) = headed((8000, width / 10));
+        let (high_headers, high_across) = headed((8000, width - width / 10));
+        assert_eq!(low_headers, 1, "he heads it away on both wings");
+        assert_eq!(high_headers, 1, "he heads it away on both wings");
+        assert!(
+            low_across < 0 && high_across > 0,
+            "the header follows his landing, not a fixed forward line: {low_across} vs {high_across}"
+        );
     }
 }

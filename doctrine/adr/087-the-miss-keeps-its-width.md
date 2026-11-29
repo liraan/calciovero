@@ -1,86 +1,84 @@
-# ADR-087 — Il tiro non diventa preciso perché è vicino (OI-100)
+# ADR-087 — The shot does not become accurate because it is close (OI-100)
 
-- **Status:** Accepted (delegated, 2026-11-20) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-20) — to be reviewed by the maintainer
 - **Date:** 2026-11-20
 - **Decision:** DD-27
-- **Amends:** ADR-054 §Decision 1 (la forma angolare dell'errore), ADR-076 (l'altezza del tiro)
-- **Depends on:** ADR-035 (nessun dado), ADR-051 (la famiglia del calcio), ADR-052 (la scena letta), ADR-057 (l'autocontrollo)
+- **Amends:** ADR-054 §Decision 1 (the angular form of the error), ADR-076 (shot height)
+- **Depends on:** ADR-035 (no dice), ADR-051 (the football family), ADR-052 (the scene read), ADR-057 (self-control)
 
-## Contesto
+## Context
 
-`error_ref_rad` 0,062 viene da Shimotashiro e Shinya 2024: calci da fermo a
-**11 m**, pallone a terra, senza avversario, con uno scarto di circa 0,57 m per
-asse (ADR-054). Il motore lo applica come angolo costante: lo scarto è
-`distanza × angolo`. Sotto gli 11 m lo scarto si rimpicciolisce in proporzione,
-finché a 3 m il tiro è quasi infallibile. Nelle stesse 60 partite 42..101 lo
-specchio sotto gli 11 m resta troppo preciso (96% contro il 46% di StatsBomb,
-prima ancora che il maintainer chiedesse il tiro di prima): il criterio di
-fallimento scritto in `L0-match/balance/SOURCES.md` per `error_pressure_rad`
-scatta, e chiede l'ADR sulla forma dell'errore, non un altro numero.
+`error_ref_rad` 0.062 comes from Shimotashiro and Shinya 2024: stationary kicks at
+**11 m**, ball on the ground, no opponent, with a spread of about 0.57 m per
+axis (ADR-054). The engine applies it as a constant angle: the spread is
+`distance × angle`. Below 11 m the spread shrinks in proportion,
+until at 3 m the shot is almost infallible. In the same 60 matches 42..101 the
+sub-11 m mirror is still too accurate (96% against StatsBomb's 46%,
+even before the maintainer asked for the first-time shot): the
+failure criterion written in `L0-match/balance/SOURCES.md` for `error_pressure_rad`
+triggers, and asks for the ADR on the form of the error, not for another number.
 
-La causa non è la distanza in sé. A 3 m dal portiere il calciatore non ha il
-tempo e il corpo che ha a 11 m sul pallone fermo: ha l'avversario addosso, il
-pallone che arriva, il passo che non è assestato, il portiere che chiude. Il
-tempo disponibile e l'assetto del corpo sono già nella scena letta — pressione,
-passo (`gait`), corsa e traverso del corpo, stanchezza — e il maintainer ha
-chiesto che l'errore dipenda da essi oltre che dalla pressione. Quello che non
-può essere vero è che, avendo meno tempo e meno spazio, l'errore *assoluto*
-diventi piccolo solo perché la distanza è piccola. Il primo tentativo (SIM 166
-di prova, aggiungere il tiro di prima a ogni ricezione) ha aumentato i tiri da
-30,5 a 40,5 a partita contro 24,6 reali e fatto uscire i rinvii dal fondo dalla
-fascia: la causa era reale, ma l'attuazione era un burattino che vinceva troppo
-spesso. È stata revertita senza toccare semi, bande o asserzioni.
+The cause is not distance in itself. At 3 m from the goalkeeper the footballer does not have
+the time and the body he has at 11 m over a stationary ball: he has the opponent on him, the
+ball arriving, his step unsettled, the goalkeeper closing. The available time and the
+body's set-up are already in the scene read — pressure, step (`gait`), run and body cross, fatigue — and the maintainer has
+asked that the error depend on them as well as on pressure. What cannot be true is that, having less time and less space, the *absolute*
+error becomes small only because the distance is small. The first attempt (trial SIM 166
+— adding the first-time shot at every reception) raised shots from
+30.5 to 40.5 per match against the real 24.6 and pushed goal kicks out of
+band: the cause was real, but the implementation was a puppet that won too
+often. It was reverted without touching seeds, bands or assertions.
 
 ## LUNA
 
-Il dito: l'angolo di errore, la distanza in centimetri, la fase del passo, il
-contatore di tick, l'evento `Shot` con il suo `on_target`.
+The finger: the error angle, the distance in centimetres, the phase of the step, the
+tick counter, the `Shot` event with its `on_target`.
 
-La luna: lo stesso calciatore, con la sua finalizzazione, il suo piede, il suo
-autocontrollo, la sua corsa e la sua lettura, che davanti a una porta vicina
-sceglie dove tirare e calcia con il corpo che ha in quel momento. Non cambia
-identità da 11 m a 3 m: cambiano il tempo che ha, l'assetto e il portiere che
-gli sta davanti. L'errore è la sua misura di sé, non un regalo del motore.
+LUNA: the same footballer, with his finishing, his foot, his
+self-control, his run and his reading, who in front of a nearby goal
+chooses where to shoot and kicks with the body he has at that moment. He does not change
+identity from 11 m to 3 m: what changes is the time he has, his set-up and the goalkeeper in
+front of him. The error is his measure of himself, not a gift from the engine.
 
-## Decisione
+## Decision
 
-1. **La larghezza misurata non si accorcia sotto la distanza misurata.** Per il
-   tiro, la distanza usata per l'errore è la maggiore fra la distanza reale e
-   **1100 cm**, la distanza del campione da cui viene `error_ref_rad`. Non è un
-   numero nuovo: è la distanza già dichiarata della fonte di ADR-054. Sopra 11 m
-   il modello non cambia; sotto, il tiro conserva lo scarto assoluto che la
-   stessa tecnica ha a 11 m, mentre il tempo e l'assetto già letti (pressione,
-   passo, corsa, traverso, fatica) continuano a decidere *quanto* e *dove*
-   sbaglia. Nessun dado (ADR-035).
-2. **Il calciatore non lo vede, quindi non lo usa per mirare.** ADR-054 §4:
-   legge l'angolo della sua tecnica e la pressione, ma non la fase del passo con
-   cui il piede incontra il pallone. La larghezza minima è la parte dell'errore
-   che viene dall'assetto e dal tempo, non una mira che può scegliere: quindi
-   `aim_inside` resta `distanza × angolo` e la scelta del tiro non cambia. Non è
-   un burattino: cambia solo ciò che il contatto fa al pallone, non un ordine
-   dato al giocatore. Il gemello del burattino regge (la stessa scena dà la
-   stessa scelta).
-3. **Vale per il tiro e per la testata.** La testata usa lo stesso
-   `error_rad_composed` e lo stesso angolo; la stessa distanza effettiva si
-   applica al suo scarto, senza una regola separata. I passaggi no: la loro
-   precisione ha un riferimento e una destinazione propri e restano intatti.
+1. **The measured width does not shrink below the measured distance.** For the
+   shot, the distance used for the error is the greater of the real distance and
+   **1100 cm**, the distance of the sample from which `error_ref_rad` comes. This is not a
+   new number: it is the distance already declared of ADR-054's source. Above 11 m
+   the model does not change; below, the shot keeps the absolute spread that the
+   same technique has at 11 m, while the time and set-up already read (pressure,
+   step, run, cross, fatigue) continue to decide *how much* and *where*
+   he errs. No die (ADR-035).
+2. **The footballer does not see it, so he does not use it to aim.** ADR-054 §4:
+   he reads the angle of his technique and the pressure, but not the phase of the step with
+   which the foot meets the ball. The minimum width is the part of the error
+   that comes from set-up and time, not an aim he can choose: therefore
+   `aim_inside` stays `distance × angle` and the choice of shot does not change. It is not
+   a puppet: only what the contact does to the ball changes, not an order
+   given to the player. The puppet twin holds (the same scene gives the
+   same choice).
+3. **It holds for the shot and for the header.** The header uses the same
+   `error_rad_composed` and the same angle; the same effective distance applies
+   to its spread, without a separate rule. Passes do not: their
+   accuracy has its own reference and destination and stays intact.
 
-## Scartate
+## Rejected
 
-- **Alzare ancora `error_pressure_rad`:** la fascia 11-18 m è già a 48% contro
-  46%; a 0,16 scende al 28% e peggiora tutto. `SOURCES.md` vieta esplicitamente
-  di cercare un altro numero dopo questo criterio di fallimento.
-- **Rimettere il tiro di prima di SIM 166:** aumenta i tiri fuori area e rompe
-  i rinvii dal fondo; la causa va cercata nella forma dell'errore, non nel
-  conteggio delle occasioni.
-- **Un errore diverso per ogni zona:** sarebbe una tabella di casi, non la
-  lettura di uno stesso giocatore con capacità diverse.
+- **Raising `error_pressure_rad` further:** the 11-18 m band is already at 48% against
+  46%; at 0.16 it drops to 28% and worsens everything. `SOURCES.md` explicitly forbids
+  seeking another number after this failure criterion.
+- **Reinstating the SIM 166 first-time shot:** it increases shots outside the box and breaks
+  goal kicks; the cause is to be sought in the form of the error, not in
+  the count of chances.
+- **A different error per zone:** that would be a table of cases, not the
+  reading of one same player with different abilities.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` +1, golden rigenerati, voce in `CHANGELOG-SIM.md`, P1 e gemello
-  nei test del tiro, misura 42..101 e tabella autorevole aggiornata.
-- Il numero di tiri e la scelta del tiro non cambiano: cambia dove arriva il
-  pallone quando il tiro parte vicino. La misura attesa è meno tiri in porta
-  sotto gli 11 m, con le altre fasce e i gol da ricontrollare.
-- Nessun merge in `main` senza autorizzazione.
+- `SIM_VERSION` +1, goldens regenerated, entry in `CHANGELOG-SIM.md`, P1 and twin
+  in the shot tests, measure 42..101 and the authoritative table updated.
+- The number of shots and the choice of shot do not change: what changes is where the
+  ball arrives when the shot is taken close. The expected measure is fewer shots on target
+  below 11 m, with the other bands and the goals to be rechecked.
+- No merge into `main` without authorisation.

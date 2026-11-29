@@ -1,65 +1,33 @@
-# ADR-121 — I guanti passano all'espulsione (DD-101)
+# ADR-121 — The gloves pass at the sending-off (DD-101)
 
-- **Status:** Accepted (delegated, 2026-11-28) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-28) — to be reviewed by the maintainer
 - **Date:** 2026-11-28
 - **Decision:** DD-101
 - **Depends on:** Law 3, Law 12, ADR-063, ADR-120
-- **Amends:** ADR-120 (chiude il residuo S8/T22 del portiere espulso a metà partita)
+- **Amends:** ADR-120 (closes the S8/T22 remainder of the keeper sent off mid-match)
 
-## Il problema
+## The problem
 
-T22 dell'audit, residuo di S8: se il portiere veniva espulso (o portato fuori)
-durante il gioco, i guanti restavano al vecchio numero fino alla sosta.
-`bench.rs::keep_a_keeper` girava solo dentro `substitute_due`, quando
-`self.stoppage`: fino al fischio nessuno era in porta, e i lettori in gioco
-cercavano ancora il portiere nell'undici della formazione. Ogni tiro nello
-specchio diventava gol, anche con un compagno a tre metri dalla propria linea.
+T22 of the audit, remainder of S8: if the keeper was sent off (or carried off) during play, the gloves stayed with the old number until the stoppage. `bench.rs::keep_a_keeper` only ran inside `substitute_due`, when `self.stoppage`: until the whistle nobody was in goal, and the in-play readers still looked for the keeper in the formation's eleven. Every shot straight at the mirror became a goal, even with a mate three metres from his own line.
 
-## I filtri
+## The filters
 
-- **partita vera:** il dito è il cartellino rosso e il portiere che esce; la
-  luna è la squadra che, per la Legge 3, deve avere sempre un portiere. Il
-  guanto passa quando l'uomo esce, non quando l'arbitro fischia una sosta
-  qualsiasi: il tempo tra i due eventi è gioco vero, non un intervallo.
-- **LUNA:** l'uomo che prende i guanti è già in campo e resta lo stesso
-  giocatore: cambia il compito, non l'identità, la capacità o la scelta. Non
-  gli viene imposto un gesto, né gli si tolgono le opzioni: la regola dice
-  solo chi difende la porta, come già faceva `keep_a_keeper` alla sosta.
+- **real match:** the finger is the red card and the keeper coming off; LUNA is the team which, by Law 3, must always have a keeper. The gloves pass when the man goes off, not when the referee whistles any stoppage: the time between the two events is real play, not an interval.
+- **LUNA:** the man who takes the gloves is already on the pitch and remains the same player: what changes is the task, not the identity, ability or choice. No gesture is imposed on him, nor are his options removed: the rule only says who defends the goal, as `keep_a_keeper` already did at stoppages.
 
-## Decisione
+## Decision
 
-1. `SpatialState::send_off` passa i guanti subito quando esce il portiere di
-   una squadra: lo prende il compagno in campo più vicino alla propria porta,
-   con lo stesso criterio e lo stesso pareggio per slot già usati a
-   stoppage. Nessun numero, soglia, ruolo o opzione nuova.
-2. `SpatialState::goalkeeper(home)` è la verità del portiere corrente: il
-   lettore in gioco (palla in porta, palla in arrivo, duello, colpo di testa,
-   scena del portatore, ripresa, negazione di un'occasione) legge quello, non
-   il primo della rosa. La rosa resta la formazione; il cambio di portiere in
-   `bench.rs` resta il momento in cui si aggiorna l'undici dichiarato.
-3. Il gemello `the_gloves_pass_at_the_send_off_not_at_the_stoppage` tiene
-   fissi i ventidue e cambia solo l'uomo espulso: se esce il portiere i
-   guanti vanno al compagno più vicino alla porta, se esce un altro la
-   geometria resta invariata.
+1. `SpatialState::send_off` passes the gloves immediately when a team's keeper goes off: the on-pitch mate closest to his own goal takes them, with the same criterion and the same slot tie-break already used at stoppages. No new number, threshold, role or option.
+2. `SpatialState::goalkeeper(home)` is the truth of the current keeper: the in-play reader (ball in goal, incoming ball, duel, header, carrier scene, restart, denial of a chance) reads that, not the first in the squad list. The squad remains the formation; the keeper change in `bench.rs` remains the moment the declared eleven is updated.
+3. The twin `the_gloves_pass_at_the_send_off_not_at_the_stoppage` holds the twenty-two fixed and changes only who is sent off: if the keeper goes off the gloves go to the mate closest to the goal, if someone else goes off the geometry is unchanged.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` +1 e voce in `CHANGELOG-SIM.md`; nessun evento, campo,
-  parametro o gesto nuovo, nessun numero preso dalla banda (A5-bis).
-- I cinque semi dei golden e della coppa non contengono un'espulsione di un
-  portiere: gli hash e i semi restano identici, aggiornati solo i commenti
-  che citano la versione. Misura `ds-reference 42..101` scritta in
-  `L0-CALIBRATION.md` §228; ogni riga fuori banda conserva la sua causa.
+- `SIM_VERSION` +1 and entry in `CHANGELOG-SIM.md`; no new event, field, parameter or gesture, no number taken from the band (A5-bis).
+- The five golden and cup seeds contain no keeper sending-off: hashes and seeds stay identical, only the comments citing the version are updated. Measure `ds-reference 42..101` written in `L0-CALIBRATION.md` §228; each out-of-band row keeps its cause.
 
-## Scartate
+## Rejected
 
-- **Aspettare la sosta, poi cambiare l'undici.** Era il difetto: Law 3 non
-  sospende il gioco per un portiere espulso, e un tiro immediato non poteva
-  trovare un uomo in porta.
-- **Far scegliere il compagno al portiere espulso.** Non è più in campo e non
-  ha la scena: la scelta di chi prende i guanti è una regola della squadra,
-  già scritta in `keep_a_keeper`; inventarne un'altra sarebbe un numero o una
-  preferenza senza fonte.
-- **Aggiungere un evento `KeeperChange`.** Nessun letto ha bisogno del
-  evento: lo stato del portiere è già letto da `spatial`, e un evento nuovo
-  cambierebbe il racconto senza correggere il gioco.
+- **Waiting for the stoppage, then changing the eleven.** It was the defect: Law 3 does not suspend play for a sent-off keeper, and an immediate shot could find no man in goal.
+- **Letting the sent-off keeper choose the mate.** He is no longer on the pitch and has no scene: choosing who takes the gloves is a team rule, already written in `keep_a_keeper`; inventing another would be a number or a preference without a source.
+- **Adding a `KeeperChange` event.** No reader needs the event: the keeper's state is already read from `spatial`, and a new event would change the story without correcting the play.

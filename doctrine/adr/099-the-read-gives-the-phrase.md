@@ -1,93 +1,93 @@
-# ADR-099 — Il riconoscimento chiude OI-96 (DD-41)
+# ADR-099 — Recognition closes OI-96 (DD-41)
 
-- **Status:** Accepted (delegated, 2026-11-21) — Form B scelta e §4 confermata dal maintainer il 21 nov; da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-21) — Form B chosen and §4 confirmed by the maintainer on 21 nov; to be reviewed by the maintainer
 - **Date:** 2026-11-21
 - **Decision:** DD-41
-- **Chiude:** OI-96 (il terzo termine della latenza, `plausible_options`)
-- **Amends:** ADR-047 §2 e §5 (la forma del riconoscimento è decisa; qui si chiude il buco dell'attuazione); ADR-044 §6 (la durata della catena sta nella relazione *percepita*)
-- **Depends on:** ADR-035 (nessun dado), ADR-039 (read/choose/contact/band), ADR-043 (l'attore decide), ADR-044 (la catena), ADR-047 (la scelta è riconoscimento), ADR-062 (la percezione non è esatta), ADR-059 (l'intenzione del coach), `BEHAVIOURS.md` 83-91 (primo uomo istintivo, secondo uomo lettura)
+- **Closes:** OI-96 (the third term of latency, `plausible_options`)
+- **Amends:** ADR-047 §2 and §5 (the form of recognition is decided; here the implementation hole is closed); ADR-044 §6 (the chain's duration lives in the *perceived* relationship)
+- **Depends on:** ADR-035 (no dice), ADR-039 (read/choose/contact/band), ADR-043 (the actor decides), ADR-044 (the chain), ADR-047 (the choice is recognition), ADR-062 (perception is not exact), ADR-059 (the coach's intention), `BEHAVIOURS.md` 83-91 (first man instinct, second man reading)
 
-## Contesto
+## Context
 
-Nella lista delle fasi in cui il giocatore agisce (ricostruita il 21 novembre dai due filtri), la catena reale è:
+In the list of phases in which the player acts (reconstructed on 21 November from the two filters), the real chain is:
 
-    Legge → corpo si muove → percezione → riconoscimento → scelta → tempo → esecuzione
+    Reads → body moves → perception → recognition → choice → time → execution
 
-Il riconoscimento non era una fase: `choose_off_ball` (`ds-orchestrator/src/offball.rs:240`) offre sempre tutte le opzioni, e `latency.rs:21-26` dichiara che un terzo termine della latenza (`plausible_options`) non si può scrivere senza duplicare la plausibilità del choose o senza circolarità — OI-96 resta aperto dal SIM 31.
+Recognition was not a phase: `choose_off_ball` (`ds-orchestrator/src/offball.rs:240`) always offers all the options, and `latency.rs:21-26` declares that a third term of latency (`plausible_options`) cannot be written without duplicating the plausibility of the choose or without circularity — OI-96 has remained open since SIM 31.
 
-La distinzione non è un nuovo peso. Il maintainer ha scelto esplicitamente la **forma B** (21 novembre): il +1 tick va sulla **disponibilità della frase nella lettura**, non su un ritardo di esecuzione dopo l'argmax (forma A, respinta perché ADR-044 §6 la vieta e la rende circolare). L'atto resta scelto dal giocatore; la frase pensata diventa disponibile un tick dopo.
+The distinction is not a new weight. The maintainer explicitly chose **form B** (21 November): the +1 tick goes on the **availability of the phrase in the read**, not on an execution delay after the argmax (form A, rejected because ADR-044 §6 forbids it and makes it circular). The act remains chosen by the player; the thought phrase becomes available one tick later.
 
-Due ulteriori difetti sono emersi dalla stessa verifica, con gli stessi due filtri:
+Two further defects emerged from the same verification, with the same two filters:
 
-- `latency_scene` (`thought.rs:1149`) calcolava `crowding` e `nearest_threat` da **posizioni vere** (`self.spatial`), mentre la scena dell'attore è filtrata con `as_seen_by` (`:144`). Il tempo della catena dipendeva da un avversario che il giocatore non percepisce.
-- `pick_from_space` (`thought.rs:973`) eleggeva l'attore come il giocatore in possesso **più vicino alla palla**, e subito dopo `decide()` verificava `carrier() == attacker` (`:53`). Il selettore per distanza è l'avanzo del modello vecchio: nei tick in cui il portatore non è il più vicino, nessuno decideva.
+- `latency_scene` (`thought.rs:1149`) calculated `crowding` and `nearest_threat` from **true positions** (`self.spatial`), while the actor's scene is filtered with `as_seen_by` (`:144`). The duration of the chain depended on an opponent the player does not perceive.
+- `pick_from_space` (`thought.rs:973`) elected as actor the player in possession **closest to the ball**, and immediately afterwards `decide()` checked `carrier() == attacker` (`:53`). The selector by distance is a leftover of the old model: in the ticks where the carrier is not the nearest, nobody decided.
 
-Il **dito** è il tick, la frase disponibile, la posizione percepita, l'id del portatore. La **luna** è lo stesso giocatore: legge con i propri occhi, riconosce con il proprio bagaglio, sceglie fra ciò che ha in mano ed esegue con il proprio corpo. Cambia il *come* e il *quando* della catena, non l'etichetta dell'atto, non la fisica, non la Legge.
+The **finger** is the tick, the available phrase, the perceived position, the carrier's id. **LUNA** is the same player: he reads with his own eyes, recognises with his own background, chooses among what he has in hand and executes with his own body. What changes is the *how* and the *when* of the chain, not the act's label, not the physics, not the Law.
 
-## Decisione
+## Decision
 
-### 1. Il riconoscimento è una fase, non un termine
+### 1. Recognition is a phase, not a term
 
-Il read produce le frasi **disponibili**, il choose sceglie fra esse (ADR-047 §2). Non si aggiunge un peso "istinto" e non si scrive una lista nuova di atti pensati: la frontiera è già `BEHAVIOURS.md:83-91` e `game_reading` dice quante frasi il giocatore riconosce (ADR-047:47).
+The read produces the **available** phrases, the choose picks among them (ADR-047 §2). No "instinct" weight is added and no new list of thought acts is written: the boundary is already `BEHAVIOURS.md:83-91` and `game_reading` says how many phrases the player recognises (ADR-047:47).
 
-- **Frase istintiva** (primo uomo: `rank(0)`, pallone libero più vicino, sfida a portata): disponibile nel tick in cui la scena la mostra.
-- **Frase pensata** (secondo uomo: i termini `rank(1)` — raddoppio, secondo uomo sul pallone libero): disponibile un tick dopo che la scena l'ha mostrata.
+- **Instinctive phrase** (first man: `rank(0)`, nearest loose ball, challenge within reach): available in the tick in which the scene shows it.
+- **Thought phrase** (second man: the `rank(1)` terms — doubling up, second man on the loose ball): available one tick after the scene showed it.
 
-Il +1 sta nella disponibilità, quindi prima dell'argmax. Non c'è un `plausible_options` nella formula della latenza: OI-96 si chiude spostando il conteggio delle opzioni dal tempo della catena al riconoscimento, dove ADR-047 lo mette. Nessun numero nuovo, nessun dado.
+The +1 is in availability, therefore before the argmax. There is no `plausible_options` in the latency formula: OI-96 closes by moving the counting of options from the chain's time to recognition, where ADR-047 puts it. No new number, no dice.
 
-### 2. La durata si legge da ciò che il giocatore percepisce
+### 2. The duration is read from what the player perceives
 
-`latency_scene` usa `self.perceived(actor, opp)` invece di `self.spatial.agent(opp)`. Un avversario fuori dal cono, mai visto, non rallenta la catena: la durata è una relazione (ADR-044 §6) e la relazione è quella percepita (ADR-062). È una riga, non un cambio di dottrina.
+`latency_scene` uses `self.perceived(actor, opp)` instead of `self.spatial.agent(opp)`. An opponent outside the cone, never seen, does not slow the chain: duration is a relationship (ADR-044 §6) and the relationship is the perceived one (ADR-062). It is one line, not a change of doctrine.
 
-### 3. L'attore è chi ha il pallone
+### 3. The actor is whoever has the ball
 
-`pick_from_space` è cancellato. `decide()` prende `self.spatial.carrier()`: chi ha il pallone è un fatto fisico, non un ruolo assegnato dal motore per distanza. Il `defender` resta soltanto nel ramo `ChosenAction::Duel`, oggi irraggiungibile (`build_choice` non emette Duel): quando Plan E lo riattiverà, andrà preso dagli avversari che il portatore *percepisce*, non dalle posizioni vere. `nearest_in_squad` resta come helper della Legge (`set_pieces.rs:257`) e della copertura (`thought.rs:1222`).
+`pick_from_space` is deleted. `decide()` takes `self.spatial.carrier()`: who has the ball is a physical fact, not a role assigned by the engine by distance. The `defender` remains only in the `ChosenAction::Duel` branch, currently unreachable (`build_choice` does not emit Duel): when Plan E reactivates it, it must be taken from the opponents the carrier *perceives*, not from true positions. `nearest_in_squad` remains as a helper of the Law (`set_pieces.rs:257`) and of coverage (`thought.rs:1222`).
 
-### 4. Plumbing (scelta di attuazione, non di modello)
+### 4. Plumbing (implementation choice, not model choice)
 
-Il riconoscimento vive nell'orchestratore, che è il read dell'attore; il motore resta applicazione (ADR-041). L'orchestratore restituisce al motore il tick in cui la frase è diventata disponibile; il motore lo scrive in `offball_due`. Il motore non vale e non sceglie nulla. **Confermata dal maintainer il 21 novembre 2026.**
+Recognition lives in the orchestrator, which is the actor's read; the engine remains application (ADR-041). The orchestrator returns to the engine the tick in which the phrase became available; the engine writes it in `offball_due`. The engine values and chooses nothing. **Confirmed by the maintainer on 2026-11-21.**
 
-### 5. Il portatore fermo non aspetta il vecchio orologio
+### 5. The still carrier does not wait for the old clock
 
-Dalla 2.5D (seed 42) il maintainer ha visto il portatore fermarsi. Il **dito**: un ricevitore con palla al piede, velocity zero e `carry_target = None` restava fermo fino a scadere il `latencies` del suo possesso precedente. La **luna**: è lo stesso giocatore che ha già la palla e non ha niente da eseguire; il vecchio timer non è una sua lettura. Se è fermo e senza destinazione, legge una volta subito; poi la sua scelta (anche `Hold`) resta valida per tutto il suo tempo di decisione. Un portatore in movimento conserva il proprio ritmo: non si cambia la velocità, né si anticipa la scelta di chi sta correndo. Sullo stesso seed le finestre di sosta scendono da 83/1132 tick a 39/519; `no_match_diverges` resta verde (il reset anticipato per tutti dava 23 gol sul seed 4 ed è scartato).
+From the 2.5D (seed 42) the maintainer saw the carrier stop. The **finger**: a receiver with the ball at his feet, zero velocity and `carry_target = None` stayed still until the `latencies` of his previous possession expired. **LUNA**: it is the same player who already has the ball and has nothing to execute; the old timer is not one of his readings. If he is still and has no destination, he reads once immediately; then his choice (even `Hold`) stays valid for all of his decision time. A moving carrier keeps his own rhythm: his speed is not changed, nor is the choice of someone running anticipated. On the same seed the stoppage windows drop from 83/1132 ticks to 39/519; `no_match_diverges` stays green (resetting early for everyone gave 23 goals on seed 4 and is rejected).
 
-## I due filtri
+## The two filters
 
-| | Partita vera (D6, attori) | Luna |
+| | Real match (D6, actors) | LUNA |
 |---|---|---|
-| Riconoscimento | Si vede come esitazione del secondo uomo: il primo agisce, il secondo ci pensa. Non come un peso diverso sulla scelta. | È lo stesso giocatore con la sua storia: il bagaglio decide *cosa ha in mano*, non *cosa sceglie*. |
-| Latenza percepita | Un giocatore pressato da un uomo fuori dal suo cono non esita. | Il dito è il tick in più; la luna è lo stesso giocatore che non può misurare una minaccia che non ha visto. |
-| Attore | Il tifoso vede il portatore decidere, non un arbitro che nomina il più vicino. | Il dito è una distanza e un id; la luna è il portatore che decide, senza alternative sottratte. |
+| Recognition | It is seen as the second man's hesitation: the first acts, the second thinks about it. Not as a different weight on the choice. | It is the same player with his history: his background decides *what he has in hand*, not *what he chooses*. |
+| Perceived latency | A player pressed by a man outside his cone does not hesitate. | The finger is the extra tick; LUNA is the same player who cannot measure a threat he has not seen. |
+| Actor | The fan sees the carrier decide, not a referee appointing the nearest. | The finger is a distance and an id; LUNA is the carrier who decides, with no alternatives taken away. |
 
-Nessun filtro giudica il crate layout (NOTA §9): i tre punti non spostano responsabilità, tolgono un selettore e correggono una misura.
+No filter judges the crate layout (NOTE §9): the three points do not shift responsibilities, they remove a selector and correct a measure.
 
-## Verifica sulla partita vera
+## Verification on the real match
 
-Tre gemelli, uno per punto:
+Three twins, one per point:
 
-1. **Disponibilità**: stessa scena, stessa frase; istantanea per il primo uomo, disponibile al tick+1 per il secondo. Nessun secondo salto dopo l'argmax.
-2. **Latenza percepita**: stesso portatore, avversario visto contro avversario mai visto → latenza diversa.
-3. **Attore = portatore**: portatore più vicino contro portatore non più vicino → decide comunque.
+1. **Availability**: same scene, same phrase; instantaneous for the first man, available at tick+1 for the second. No second jump after the argmax.
+2. **Perceived latency**: same carrier, seen opponent against never-seen opponent → different latency.
+3. **Actor = carrier**: nearest carrier against non-nearest carrier → he decides anyway.
 
-`SIM_VERSION` 183 → 184; golden e semi rigenerati (coppa 117 → 45, pareggio 44 → 44, decisivo 42 → 42, shoot-out 117 → 45); `the_match_never_freezes` rivalutato e verde. `ds-reference compare --seeds 42..51`: gol 11.30 → 12.80, tiri 47.60 → 49.20, in porta 21.50 → 20.90, passaggi 1384.00 → 1526.10 — variazione caotica, non tarata. TUI seed 42 e 2.5D girati con il maintainer.
+`SIM_VERSION` 183 → 184; golden and seeds regenerated (cup 117 → 45, draw 44 → 44, decisive 42 → 42, shoot-out 117 → 45); `the_match_never_freezes` reassessed and green. `ds-reference compare --seeds 42..51`: goals 11.30 → 12.80, shots 47.60 → 49.20, on target 21.50 → 20.90, passes 1384.00 → 1526.10 — chaotic variation, not tuned. TUI seed 42 and 2.5D run with the maintainer.
 
-## Conseguenze
+## Consequences
 
-- OI-96 chiuso: la latenza resta `base × bias(decision_making) × scene(crowding, threat)`; il terzo termine non entra perché il suo contenuto è ora una fase del read.
-- Nessun behavioural latente nuovo, nessun numero nuovo in `balance/`, nessuna lista di atti pensati.
-- Il test `the_match_never_freezes` e i golden devono essere rivalutati dopo la rigenerazione: il selettore per distanza tolto può cambiare il momento della ripartenza.
-- Da fare separatamente, **dopo** questo cantiere: D5, i `Threats` di `TeamView::threats` (`state.rs:547`) calcolati dall'orchestratore, così i valori che l'attore pesa sono suoi. Cambia i valori per giocatore: SIM bump a parte.
+- OI-96 closed: latency remains `base × bias(decision_making) × scene(crowding, threat)`; the third term does not enter because its content is now a phase of the read.
+- No new behavioural latent, no new number in `balance/`, no list of thought acts.
+- The test `the_match_never_freezes` and the golden must be reassessed after regeneration: removing the distance selector can change the moment of the restart.
+- To be done separately, **after** this work site: D5, the `Threats` of `TeamView::threats` (`state.rs:547`) calculated by the orchestrator, so that the values the actor weighs are his own. It changes values per player: separate SIM bump.
 
-## Scartate
+## Rejected
 
-- **Forma A** (+1 dopo l'argmax): ADR-044 §6 la vieta e `latency.rs:21-26` la dichiara circolare.
-- **Un peso "istinto"**: ADR-031 vieta il terzo termine; `instinct(0.5, 0.5, 0)` garantisce già la presenza.
-- **Una lista di atti pensati**: la frontiera è `BEHAVIOURS.md:83-91`, non un nuovo catalogo.
-- **Un `plausible_options` nella formula**: duplica la plausibilità del choose (D7) e rende la latenza dipendente dall'esito della scelta.
-- **Tenere `pick_from_space` come protezione**: il gate `carrier() == attacker` la rende inutile in tutti i casi tranne quello in cui blocca il portatore.
+- **Form A** (+1 after the argmax): ADR-044 §6 forbids it and `latency.rs:21-26` declares it circular.
+- **An "instinct" weight**: ADR-031 forbids the third term; `instinct(0.5, 0.5, 0)` already guarantees presence.
+- **A list of thought acts**: the boundary is `BEHAVIOURS.md:83-91`, not a new catalogue.
+- **A `plausible_options` in the formula**: it duplicates the choose's plausibility (D7) and makes latency depend on the outcome of the choice.
+- **Keeping `pick_from_space` as a safeguard**: the gate `carrier() == attacker` makes it useless in every case except the one where it blocks the carrier.
 
-## Note datate
+## Dated notes
 
-- **2026-11-21.** Scritto dopo la lista in ordine reale e l'armonizzazione a due filtri approvata dal maintainer. I tre punti di codice sono stati letti prima della stesura (ADR-026). Le modifiche a `latency_scene` e a `decide()` sono applicate e compilano; golden, semi e SIM bump seguono la chiusura del cantiere.
-- **2026-11-21 (tardo).** §4 confermata; attuata la Form B con stato del riconoscimento in `GroundTruth` e gemello `the_second_man_gets_the_phrase_one_tick_later`. Aggiunto §5 dopo l'osservazione dalla 2.5D; gemello `a_new_carrier_decides_without_waiting_for_the_old_clock`, con controllo che `Hold` non venga disfatto. GUI ricompilata con l'indicatore dello sguardo a freccia.
-- **2026-11-21 (chiusura).** SIM bump 184, golden e semi rigenerati, pulizia delle ridondanze di codice e della documentazione; ADR-071 §5 emendata con la nota sullo spostamento di `choose_closed_place` in `ds-orchestrator/src/offball.rs`. `choose_closed_place` resta regola dell'orchestratore, nessun comportamento cambiato.
+- **2026-11-21.** Written after the list in real order and the two-filter harmonisation approved by the maintainer. The three code points were read before drafting (ADR-026). The changes to `latency_scene` and `decide()` are applied and compile; golden, seeds and SIM bump follow the closing of the work site.
+- **2026-11-21 (late).** §4 confirmed; form B implemented with recognition state in `GroundTruth` and twin `the_second_man_gets_the_phrase_one_tick_later`. §5 added after the observation from the 2.5D; twin `a_new_carrier_decides_without_waiting_for_the_old_clock`, with a check that `Hold` is not undone. GUI recompiled with the arrow gaze indicator.
+- **2026-11-21 (closing).** SIM bump 184, golden and seeds regenerated, cleanup of code and documentation redundancies; ADR-071 §5 amended with the note on moving `choose_closed_place` to `ds-orchestrator/src/offball.rs`. `choose_closed_place` remains an orchestrator rule, no behaviour changed.

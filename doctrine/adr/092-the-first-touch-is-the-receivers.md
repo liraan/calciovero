@@ -1,87 +1,41 @@
-# ADR-092 — Il primo tocco è del ricevitore (DD-33)
+# ADR-092 — The first touch belongs to the receiver (DD-33)
 
-- **Status:** Accepted (delegated, 2026-11-21) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-21) — to be reviewed by the maintainer
 - **Date:** 2026-11-21
 - **Decision:** DD-33
-- **Closes:** OI-123 (ADR-053 §5, «The ball won at full speed and run past is the reception, open»)
-- **Amends:** ADR-058 §5 (lato del corpo e orientamento «Declared, not read yet»)
-- **Depends on:** ADR-035 (nessun dado), ADR-048 §4 (numeri dichiarati),
-  ADR-083 (la palla resta fisica qualunque sia l'etichetta), ADR-088/089 (la
-  frenata del portatore)
+- **Closes:** OI-123 (ADR-053 §5, "The ball won at full speed and run past is the reception, open")
+- **Amends:** ADR-058 §5 (body side and orientation "Declared, not read yet")
+- **Depends on:** ADR-035 (no dice), ADR-048 §4 (declared numbers),
+  ADR-083 (the ball stays physical whatever the label), ADR-088/089 (the
+  carrier's braking)
 
-## Contesto
+## Context
 
-Il maintainer, guardando seed 42 in 2.5D: «non puoi fixarle da solo questi
-comportamenti? sono cose chiaramente che non succedono nella partita reale …
-guardati la partita tick per tick, poi la cosa più importante è capire perché
-succede, non il fatto nello specifico». Il caso indicato è il «9 rosso» al
-second 16 (home slot 8, etichetta GUI `slot + 1`).
+The maintainer, watching seed 42 in 2.5D: "can't you fix these behaviours yourself? they are clearly things that don't happen in the real match … watch the match tick by tick, then the most important thing is to understand why it happens, not the specific fact". The case indicated is the "red 9" at second 16 (home slot 8, GUI label `slot + 1`).
 
-Tick per tick: al tick 152 controlla a 2 cm con velocità −67 cm/tick; al tick
-153 il primo tocco manda la palla a 4,84 cm/tick in direzione
-`(0.7775, 0.6289)`, indietro verso chi l'ha passata, con `period = 0` e
-`held_cm = 0`; dal tick 154 al 188 l'uomo ha la palla come bersaglio (`overdue`)
-e frena secondo SIM 173/174, ma l'inerzia lo porta 651 cm oltre il pallone al
-tick 170, mentre il pallone si muove di circa 70 cm; al tick 189 è di nuovo a
-0 cm e la gioca lunga (tick 190, `z = 127`). 37 tick, 3,7 s.
+Tick by tick: at tick 152 he controls the ball at 2 cm with velocity −67 cm/tick; at tick 153 the first touch sends the ball at 4,84 cm/tick in direction `(0.7775, 0.6289)`, back towards whoever passed it, with `period = 0` and `held_cm = 0`; from tick 154 to 188 the man has the ball as his target (`overdue`) and brakes according to SIM 173/174, but inertia carries him 651 cm past the ball at tick 170, while the ball moves about 70 cm; at tick 189 he is back at 0 cm and plays it long (tick 190, `z = 127`). 37 ticks, 3,7 s.
 
-La causa è architetturale, non il caso: in `SpatialState::follow_carrier`,
-branca `won`, il primo tocco prende `dir` e `speed` solo da `won` (la velocità
-con cui la palla è arrivata) e da `spill_of`. La velocità del ricevitore, che
-`move_agents` ha già aggiornato nello stesso tick, non viene letta. La
-direzione del giocatore entra solo al tocco **successivo**, via `carry_target`
-e `agent.velocity`. Il controllo è dunque un atto della palla, non dell'uomo.
+The cause is architectural, not the individual case: in `SpatialState::follow_carrier`, branch `won`, the first touch takes `dir` and `speed` only from `won` (the velocity with which the ball arrived) and from `spill_of`. The receiver's velocity, which `move_agents` has already updated in the same tick, is not read. The player's direction only enters at the **next** touch, via `carry_target` and `agent.velocity`. The control is therefore an act of the ball, not of the man.
 
-Filtrando con LUNA: il dito è il vettore in arrivo e il residuo di
-`first_touch`; la luna è lo stesso giocatore che arriva, con la propria corsa e
-la propria capacità di controllo, e sceglie dove mettere il pallone appena lo
-prende. Cambia il modo in cui esegue, non chi prende il pallone, né la regola
-del controllo, né la fisica della palla libera.
+Filtering with LUNA: the finger is the incoming vector and the `first_touch` residue; LUNA is the same player arriving, with his own run and his own control ability, who chooses where to put the ball as soon as he takes it. What changes is how he executes, not who takes the ball, nor the control rule, nor the physics of the free ball.
 
-## Decisione
+## Decision
 
-Nella branca `won`, se il ricevitore corre contro il passaggio
-(`run·ball < 0` e `pace >= 1`), il primo tocco usa la **sua** direzione di
-corsa, con `period_of(carrier, pace)`, `touch_speed(pace, period, keep)` e la
-frenata in arrivo: la stessa formula del tocco successivo, gli stessi numeri
-dichiarati. Negli altri casi (palla ferma, ricevitore fermo, corsa nella stessa
-direzione della palla) il tocco resta quello del SIM 93: la palla ha il residuo
-di velocità dichiarato da `reception.json` e chi la prende le va dietro.
-Nessuna soglia nuova, nessun `BallState` nuovo, nessun dado (ADR-035).
+In the `won` branch, if the receiver runs against the pass (`run·ball < 0` and `pace >= 1`), the first touch uses **his** running direction, with `period_of(carrier, pace)`, `touch_speed(pace, period, keep)` and the incoming braking: the same formula as the next touch, the same declared numbers. In the other cases (ball stopped, receiver stopped, run in the same direction as the ball) the touch remains that of SIM 93: the ball has the velocity residue declared by `reception.json` and whoever takes it chases after it. No new threshold, no new `BallState`, no dice (ADR-035).
 
-## Verifica sulla partita vera
+## Verification on the real match
 
-Seed 42, SIM 176 → SIM 177: i tick con portatore oltre 90 cm dal pallone
-scendono da 8296 a 2864 (−65%), quelli con palla ferma e portatore distante da
-7558 a 1766 (−77%); gli episodi da 609 a 513 e il picco da 839 a 675 cm, in
-65.000 tick invece di 63.200. Su seed 53 i passaggi restano 1302 (1196 prima
-del fix) e le due pause idriche restano due.
+Seed 42, SIM 176 → SIM 177: ticks with the carrier more than 90 cm from the ball drop from 8296 to 2864 (−65%), those with the ball stopped and the carrier far away from 7558 to 1766 (−77%); episodes from 609 to 513 and the peak from 839 to 675 cm, in 65.000 ticks instead of 63.200. On seed 53 passes stay at 1302 (1196 before the fix) and the two water breaks stay two.
 
-Guardiani: `a_man_running_into_the_pass_takes_it_with_him` (gemello: stessa
-palla in arrivo, cambia solo la direzione di corsa del ricevitore) e
-`a_ball_won_is_taken_where_it_is`, che resta verde e blocca il caso del
-ricevitore fermo del SIM 93. L'audit degli stati della palla conferma che
-`advance_ball` non legge `BallState`: il confine InFlight → Loose avviene dopo
-la fisica e conserva la velocità residua (ADR-083).
+Guards: `a_man_running_into_the_pass_takes_it_with_him` (twin: same incoming ball, only the receiver's running direction changes) and `a_ball_won_is_taken_where_it_is`, which stays green and blocks the stopped-receiver case of SIM 93. The audit of ball states confirms that `advance_ball` does not read `BallState`: the InFlight → Loose boundary happens after the physics and preserves the residual velocity (ADR-083).
 
-## Scartate
+## Rejected
 
-- **Mettere la palla sotto il piede a ogni ricezione:** provato, dimezzava i
-  passaggi su seed 53 (1196 → 630), i gol (6 → 2) e faceva sparire una pausa
-  idrica. Cambiava l'atto, non solo l'esecuzione.
-- **Cambiare `first_touch_keep_max_milli` o `touch_steps_max`:** sono dati
-  dichiarati; il difetto era chi sceglieva la direzione, non quanto residuo
-  resta.
-- **Aggiungere un gate su `BallState`:** le etichette non comandano la fisica;
-  il tocco del portatore è un atto di gioco, non un cambio di legge della palla.
-- **Togliere la frenata SIM 173/174:** è già la correzione del portatore che
-  supera il proprio pallone; con il tocco nella direzione giusta l'inerzia non
-  lo porta più 651 cm oltre.
+- **Putting the ball under the foot at every reception:** tried, it halved passes on seed 53 (1196 → 630), goals (6 → 2) and made a water break disappear. It changed the act, not only the execution.
+- **Changing `first_touch_keep_max_milli` or `touch_steps_max`:** they are declared data; the defect was who chose the direction, not how much residue remains.
+- **Adding a gate on `BallState`:** labels do not command physics; the carrier's touch is a football act, not a change in the law of the ball.
+- **Removing the SIM 173/174 braking:** it is already the correction for the carrier who overshoots his own ball; with the touch in the right direction inertia no longer carries him 651 cm past.
 
-## Conseguenze
+## Consequences
 
-`SIM_VERSION` 177, golden e semi rigenerati (coppa 58 → 49, pareggio al 90'
-49 → 42, decisivo 42 → 43). Il guardiano
-`nobody_moves_faster_than_his_legs` esclude ora il posizionamento del cartellino
-rosso: è una regola di Legge, non una corsa. Le decisioni delle Leggi del gioco
-restano in `plugins/referee.rs` (DD-31).
+`SIM_VERSION` 177, golden and seeds regenerated (cup 58 → 49, draw at 90' 49 → 42, decisive 42 → 43). The guard `nobody_moves_faster_than_his_legs` now excludes the placement of the red card: it is a Law rule, not a run. The decisions of the Laws of the Game remain in `plugins/referee.rs` (DD-31).

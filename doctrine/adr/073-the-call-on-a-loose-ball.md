@@ -1,29 +1,29 @@
-# ADR-073 — The call on a loose ball (strato 3, first piece)
+# ADR-073 — The call on a loose ball (layer 3, first piece)
 
 - **Status:** Accepted (delegated, 2026-11-19) — to be reviewed by the maintainer
 - **Date:** 2026-11-19
-- **Decision:** DD-14, from strato 3 of `context/plans/BEHAVIOURS.md` (approved by the maintainer)
+- **Decision:** DD-14, from layer 3 of `context/plans/BEHAVIOURS.md` (approved by the maintainer)
 - **Depends on:** ADR-049 (every player chooses his own act), ADR-052 (the measure of the game), ADR-071 (the place without the ball)
 
 *Written in Italian as the project's working language; the decision is binding as written.*
 
-## Contesto
+## Context
 
-Senza intesa, due compagni vanno sulla stessa palla, o la lasciano tutti e due (BEHAVIOURS.md, strato 3). Il motore, finora, decide per ogni uomo separatamente: il piu' vicino a un pallone libero va sempre, il secondo solo se legge bene e arriverebbe prima. Non c'e' coordinazione fra compagni: nessuno chiama, nessuno lascia.
+Without understanding between them, two team-mates go for the same ball, or both leave it (BEHAVIOURS.md, layer 3). Until now the engine decides for each man separately: the nearest to a loose ball always goes, the second only if he reads well and would arrive first. There is no coordination between team-mates: nobody calls, nobody leaves it.
 
 ## LUNA
 
-Una coppia affiatata divide il compito senza parlarsi: chi va, va; chi copre, copre. Il posto di ognuno tiene conto di dove andrà l'altro.
+A pair that knows each other well splits the task without speaking: whoever goes, goes; whoever covers, covers. Each one's place takes account of where the other will go.
 
-## Decisione
+## Decision
 
-1. **L'intesa e' per coppia**, non per ruolo (decisione BB): quanto bene uno prevede l'altro. Chiave `(attore, compagno)`, in `[0, 1]`.
-2. **Il valore iniziale e' un dato della partita** (decisione BB: nasce dai fatti, il vivaio, le stagioni insieme). A L0 non ci sono quei fatti: ogni coppia della stessa squadra parte da un'intesa di base (0.5), dichiarata in `state.rs::new`. Cresce con le giocate riuscite insieme (un passaggio controllato fra i due): da fare, lasciato al passo successivo dello strato.
-3. **La chiamata sul pallone libero**: il piu' vicino (rank 0) va sempre. Un compagno di rank >= 1 che conosce abbastanza il compagno che va (intesa sopra la soglia `offball.json:intesa_yield_milli`, 0.5) gli lascia il pallone e tiene il posto (copre). Sotto la soglia, il secondo lettore puo' ancora andare, come prima: due sullo stesso pallone, o tutti e due fermi, e' quello che fa una coppia che si e' appena conosciuta.
-4. **Nessun numero nuovo**: la soglia e' in `offball.json`; l'intesa e' una latente del motore, non una caratteristica del custode.
+1. **Understanding is per pair**, not per role (decision BB): how well one predicts the other. Key `(actor, team-mate)`, in `[0, 1]`.
+2. **The initial value is match data** (decision BB: it is born from facts, the academy, the seasons together). At L0 those facts do not exist: every pair of the same side starts from a base understanding (0.5), declared in `state.rs::new`. It grows with successful plays together (a controlled pass between the two): to be done, left to the next step of the layer.
+3. **The call on a loose ball:** the nearest (rank 0) always goes. A team-mate of rank >= 1 who knows the one going well enough (understanding above the `offball.json:intesa_yield_milli` threshold, 0.5) leaves him the ball and holds his position (covers). Below the threshold, the second reader can still go, as before: two on the same ball, or both still, is what a pair that has just met does.
+4. **No new numbers:** the threshold is in `offball.json`; understanding is an engine latent, not a custodian characteristic.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 155. Golden rigenerato.
-- Il test gemello e' in `ds-orchestrator/src/offball.rs` (`a_teammate_he_knows_yields_the_loose_ball`).
-- La crescita dell'intesa dalle giocate riuscite resta aperta (strato 3, passo successivo), insieme ai movimenti complementari e alle chiamate vere ("lascia!", "esco io!").
+- `SIM_VERSION` 155. Golden regenerated.
+- The twin test is in `ds-orchestrator/src/offball.rs` (`a_teammate_he_knows_yields_the_loose_ball`).
+- The growth of understanding from successful plays stays open (layer 3, next step), together with complementary movements and real calls ("leave it!", "I go!").

@@ -1,31 +1,31 @@
-# ADR-109 — Il pericolo che lasciano i compagni più vicini (DD-51)
+# ADR-109 — The danger left by nearer mates (DD-51)
 
-- **Status:** Accepted (delegated, 2026-11-23) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-23) — to be reviewed by the maintainer
 - **Date:** 2026-11-23
 - **Decision:** DD-51
-- **Attua:** fase 3 di `PITCH-AUDIT.md` (senza palla); ADR-052 §5 (la difesa pensa)
-- **Depends on:** ADR-049 (l'atto senza palla è del giocatore), ADR-052 §5, ADR-100 (i pericoli letti)
+- **Implements:** phase 3 of `PITCH-AUDIT.md` (off-ball); ADR-052 §5 (the defence thinks)
+- **Depends on:** ADR-049 (the off-ball act belongs to the player), ADR-052 §5, ADR-100 (the dangers read)
 
-## Decisione
+## Decision
 
-In `defend()` il valore di pressare il portatore e di marcare un uomo era moltiplicato per un rango: 1 al più vicino, `lettura × 0,5` al secondo, 0 dal terzo in poi. Il taglio era una regola imposta: dal terzo uomo nessuna di quelle azioni esisteva.
+In `defend()` the value of pressing the carrier and of marking a man was multiplied by a rank: 1 for the nearest, `reading × 0,5` for the second, 0 from the third onwards. The cut-off was an imposed rule: from the third man on, none of those actions existed.
 
-Ora il valore è moltiplicato per la parte di pericolo che i compagni più vicini gli lasciano, come lui la crede: per ognuno, la probabilità che non arrivi in tempo, con la stessa fiducia e lo stesso passo creduto della sua corsa (`ThoughtBalance::confidence`); il prodotto su di loro, perché ciascuno può prenderlo.
+Now the value is multiplied by the share of danger the nearer mates leave him, as he believes it: for each one, the probability that he will not arrive in time, with the same trust and the same believed stride of his run (`ThoughtBalance::confidence`); the product over them, because each one could take him.
 
-    lasciato = Π_k (1 − in_time(d_k))
+    left = Π_k (1 − in_time(d_k))
 
-Nessun numero nuovo, spariscono il taglio e lo 0,5. Con LUNA: il dito è chi è più vicino al portatore o all'uomo; la luna è che ognuno legge quanto pericolo gli altri lasciano davvero. Partita vera: il secondo raddoppia quando il primo rischia di non arrivare, e lascia fare quando il primo è già addosso.
+No new number, the cut-off and the 0,5 disappear. With LUNA: the finger is who is nearest to the carrier or to the man; LUNA is that everyone reads how much danger the others really leave. Real match: the second man doubles up when the first risks not arriving, and lets him do it when the first is already on him.
 
-## Conseguenze
+## Consequences
 
-- SIM_VERSION 190 → 191. Golden rigenerati; semi coppa 83, supplementari 54 (pari) e 42 (deciso), rigori 83.
-- `Target.left`, `offball::left_by_nearer`; `ds-match` lo calcola dagli stessi compagni che conta `rank`.
-- Gemello `the_second_man_doubles_up_only_when_the_first_may_not_get_there`.
-- Test GUI `the_whistles_follow_every_stop_and_the_restart`: l'ultima interruzione della partita può non avere ripresa (Legge 7), emerso con la nuova partita del seme 42.
-- Misura 42..101: 6 su 22, gol 10.98 → 9.78. Sonda: pressing +7%, il secondo e il terzo uomo pressano (prima mai il terzo); il terzo resta al posto nel 97% dei casi, lettura corretta della zona.
-- Il rango resta per il pallone libero (`goes_for_loose_ball`) e il ramo senza portatore: non toccati qui.
+- SIM_VERSION 190 → 191. Golden regenerated; cup seeds 83, extra time 54 (draw) and 42 (decided), penalties 83.
+- `Target.left`, `offball::left_by_nearer`; `ds-match` calculates it from the same mates it counts for `rank`.
+- Twin `the_second_man_doubles_up_only_when_the_first_may_not_get_there`.
+- GUI test `the_whistles_follow_every_stop_and_the_restart`: the last stoppage of a match may have no restart (Law 7), emerged with the new seed 42 match.
+- Measure 42..101: 6 out of 22, goals 10.98 → 9.78. Probe: pressing +7%, the second and third man press (before, never the third); the third stays in place 97% of the time, a correct reading of the zone.
+- The rank remains for the loose ball (`goes_for_loose_ball`) and the no-carrier branch: untouched here.
 
-## Scartate
+## Rejected
 
-- Lasciare il taglio: un uomo che non può scegliere non è un attore (ADR-049).
-- Un rango graduato con un fattore nuovo: un numero senza fonte (A5-bis).
+- Keeping the cut-off: a man who cannot choose is not an actor (ADR-049).
+- A graded rank with a new factor: a number without a source (A5-bis).

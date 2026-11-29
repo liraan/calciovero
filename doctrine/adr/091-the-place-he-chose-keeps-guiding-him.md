@@ -1,98 +1,64 @@
-# ADR-091 — Il posto scelto continua a guidare chi è senza palla (DD-32)
+# ADR-091 — The place he chose keeps guiding the player without the ball (DD-32)
 
-- **Status:** Accepted (delegated, 2026-11-21) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-21) — to be reviewed by the maintainer
 - **Date:** 2026-11-21
 - **Decision:** DD-32
-- **Amends:** ADR-071 (§5, il posto senza palla), ADR-030 (la fatica come dimmer)
-- **Depends on:** ADR-035 (nessun dado), ADR-052 (ogni giocatore pensa),
-  ADR-059 §4 (la disciplina del ruolo), ADR-089/090 (la frenata e il passo della
-  partita vera)
+- **Amends:** ADR-071 (§5, the place without the ball), ADR-030 (fatigue as a dimmer)
+- **Depends on:** ADR-035 (no dice), ADR-052 (every player thinks),
+  ADR-059 §4 (role discipline), ADR-089/090 (braking and the pace of the
+  real match)
 
-## Contesto
+## Context
 
-Il maintainer, guardando la partita vera seed 42 dopo SIM 175: «continuano ogni
-tanto a perdersi la palla e soprattutto la cosa più strana è il movimento senza
-palla, i giocatori senza palla si muovono sembra senza una logica che dovrebbe
-guidarli per il tema per esempio della fatica, invece di coprire spazi sembra
-facciano solo movimenti dondolanti come automi». Poi precisa: «è piuttosto
-comune, lo vedo quasi sempre come comportamento senza palla».
+The maintainer, watching the real match seed 42 after SIM 175: "they keep losing the ball every so often and above all the strangest thing is the movement without the ball, the players without the ball move as if without any logic that should guide them on the theme of fatigue for example, instead of covering spaces they seem to just make swaying movements like automatons". Then he clarifies: "it's quite common, I see it almost always as off-ball behaviour".
 
-Misurato sul tick record della partita vera, 61.800 tick, prima del fix:
+Measured on the tick record of the real match, 61.800 ticks, before the fix:
 
-- **Il pallone piantato non è un guasto.** Tutte le 7 corse di 607 tick
-  consecutivi con `carrier = None` finiscono con un `Goal`: 607 tick = 606 + 1,
-  cioè i 60,6 s dichiarati di `goal_to_kick_off_s` a 10 tick/s. Le altre corse
-  lunghe (49-65 tick) finiscono con `ThrowIn`, `Corner` o `FreeKick`: sono le
-  riprese, non un pallone che nessuno raccoglie. Il rimettitore arriva già a
-  41-45 cm dal punto, dentro i 90 cm di `at_ball`; il testo della sosta è dato
-  dichiarato e non va modificato. Non c'è quindi un secondo bug da correggere:
-  c'è una sosta legale già misurata nella partita vera.
-- **Il dondolio è reale.** Contando le inversioni di marcia dei giocatori senza
-  palla in gioco aperto, il peggiore giocatore di movimento ne fa 92 in 61.800
-  tick, con passi di 2-3 cm: non sta coprendo uno spazio, sta ricalcolando e
-  frenando a ogni decisione. I due portieri ne fanno 135 e 131, ma è il loro
-  mestiere seguire l'angolo della palla a ogni istante.
+- **The ball stuck is not a fault.** All 7 runs of 607 consecutive ticks with `carrier = None` end with a `Goal`: 607 ticks = 606 + 1, i.e. the declared 60,6 s of `goal_to_kick_off_s` at 10 ticks/s. The other long runs (49-65 ticks) end with `ThrowIn`, `Corner` or `FreeKick`: they are restarts, not a ball nobody picks up. The restart taker already arrives 41-45 cm from the spot, within the 90 cm of `at_ball`; the stoppage text is declared data and must not be changed. So there is no second bug to fix: there is a legal stoppage already measured in the real match.
+- **The swaying is real.** Counting the changes of direction of players without the ball in open play, the worst-moving player makes 92 of them in 61.800 ticks, with 2-3 cm steps: he is not covering a space, he is recalculating and braking at every decision. The two goalkeepers make 135 and 131, but it is their job to follow the ball's angle at every instant.
 
-Filtrando con LUNA: il dito è l'argmax senza memoria di `choose_closed_place`,
-il `hold_at` scartato appena `carrier` è `None`, il raggio corpo di 45 cm e la
-frena sul punto esatto; la luna è lo stesso giocatore, che legge la scena con la
-propria fatica e le proprie gambe. Cambia il modo in cui esegue, il posto che
-tiene e lo spazio che può ancora coprire: non cambia l'atto di calcio, né la
-squadra, né il vincitore del pallone. La tattica dà solo la tendenza (pericolo e
-tempestività); la scelta resta sua.
+Filtering with LUNA: the finger is the memoryless argmax of `choose_closed_place`, the `hold_at` discarded as soon as `carrier` is `None`, the 45 cm body radius and the brake on the exact spot; LUNA is the same player, who reads the scene with his own fatigue and his own legs. What changes is how he executes, the place he keeps and the space he can still cover: the football act does not change, nor the team, nor the winner of the ball. Tactics only gives the tendency (danger and timeliness); the choice remains his.
 
-## Decisione
+## Decision
 
-1. **Il posto letto vale anche mentre il pallone vola.** In
-   `SpatialState::move_agents` il `hold_at` non è più filtrato da
-   `self.carrier.is_some()`: prima, durante ogni passaggio in volo, il posto
-   scelto veniva buttato via e sostituito dalla geometria della squadra
-   (`block_target`), così un difensore che aveva scelto uno spazio seguiva il
-   pallone e tornava al posto appena ricompariva un portatore. Il cambio di
-   possesso continua a cancellare i posti (`set_home_in_possession`).
-2. **Una rilettura vicino al posto tenuto è lo stesso spazio.** `set_hold_at`
-   non sostituisce il posto se il nuovo è entro `BODY_RADIUS_CM` (45 cm,
-   dichiarato). Nessuna nuova soglia: un corpo di scarto è già la misura con
-   cui il motore separa due giocatori e con cui ADR-088/089 ferma chi arriva a
-   una ripresa.
-3. **La fatica entra nella scelta dello spazio, non solo nella velocità.**
-   `TeamView::choose_closed_place` riceve la fatica del giocatore (dichiarata
-   in `[0, 1]`) e sconta il valore di uno spazio in proporzione alla distanza
-   dal giocatore, misurata in linee del blocco (`depth_out_of_possession_cm /
-   3`, già dichiarato e già usato per le candidate). A fatica piena un
-   difensore non va a cercare il pericolo oltre la propria linea: copre lo
-   spazio che può ancora raggiungere. Nessun numero nuovo, nessun dado.
-4. **Chi arriva si ferma entro un corpo del posto.** La frenata di chi non è
-   in contesa si esaurisce a `BODY_RADIUS_CM` invece di continuare fino al
-   punto esatto: senza questo scarto, la separazione spingeva il giocatore fuori
-   e la frenata lo riportava dentro, ogni tick. Il portiere è escluso: lui
-   deve seguire l'angolo con la palla a ogni istante. Le contese e i `sent`
-   alle riprese hanno già la loro frenata (ADR-088/089), invariata.
+1. **The place read holds even while the ball is in flight.** In
+   `SpatialState::move_agents` the `hold_at` is no longer filtered by
+   `self.carrier.is_some()`: before, during every pass in flight, the chosen
+   place was thrown away and replaced by the team's geometry (`block_target`),
+   so a defender who had chosen a space followed the ball and went back to his
+   place as soon as a carrier reappeared. A change of possession still clears
+   the places (`set_home_in_possession`).
+2. **A reread near the place held is the same space.** `set_hold_at` does not
+   replace the place if the new one is within `BODY_RADIUS_CM` (45 cm,
+   declared). No new threshold: a body's width is already the measure the
+   engine uses to separate two players and with which ADR-088/089 stop someone
+   arriving at a restart.
+3. **Fatigue enters the choice of space, not only speed.**
+   `TeamView::choose_closed_place` receives the player's fatigue (declared
+   in `[0, 1]`) and discounts the value of a space in proportion to the
+   distance from the player, measured in block lines
+   (`depth_out_of_possession_cm / 3`, already declared and already used for the
+   candidates). At full fatigue a defender does not go looking for danger
+   beyond his own line: he covers the space he can still reach. No new
+   numbers, no dice.
+4. **Whoever arrives stops within a body of the place.** The braking of a
+   player not in a duel now ends at `BODY_RADIUS_CM` instead of continuing to
+   the exact point: without this margin, separation pushed the player out and
+   braking brought him back in, every tick. The goalkeeper is excluded: he
+   must follow the ball's angle at every instant. Duels and `sent` at restarts
+   already have their own braking (ADR-088/089), unchanged.
 
-## Verifica sulla partita vera
+## Verification on the real match
 
-Confronto seed 42, SIM 175 → SIM 176: le inversioni di marcia del peggiore
-giocatore di movimento scendono da 92 (61.800 tick) a 60 (63.200 tick, il 2,3%
-in più), -35%; i due portieri vanno da 135 e 131 a 141 e 137, perché il loro
-compito è seguire il pallone, non tenere un posto. I guardiani sono `fatigue_keeps_the_tired_man_in_the_space_he_can_reach`
-(gemello: stessa scena, solo la fatica cambia) e `a_near_reread_keeps_the_place_he_holds`
-(una rilettura entro un corpo non sposta il posto). I 175 test di libreria
-restano verdi, compreso `move_agents_moves_the_goalkeeper_toward_the_ball_segment`,
-che ha imposto l'eccezione del portiere.
+Comparison of seed 42, SIM 175 → SIM 176: the changes of direction of the worst-moving player drop from 92 (61.800 ticks) to 60 (63.200 ticks, 2,3% more), -35%; the two goalkeepers go from 135 and 131 to 141 and 137, because their task is to follow the ball, not to hold a place. The guards are `fatigue_keeps_the_tired_man_in_the_space_he_can_reach` (twin: same scene, only fatigue changes) and `a_near_reread_keeps_the_place_he_holds` (a reread within a body does not move the place). The 175 library tests remain green, including `move_agents_moves_the_goalkeeper_toward_the_ball_segment`, which imposed the goalkeeper exception.
 
-## Scartate
+## Rejected
 
-- **Cambiare `goal_to_kick_off_s` o i tempi delle riprese:** sono il dato
-  misurato della partita vera; il pallone fermo 60,6 s dopo un gol è il
-  comportamento corretto, non un guasto. Nessun testo andava toccato.
-- **Aggiungere una soglia di isteresi nuova:** il progetto vieta i numeri
-  inventati; il raggio corpo dichiarato basta a dare continuità.
-- **Rimuovere del tutto il `block_target`:** è la geometria di partenza del
-  ruolo quando non c'è ancora un posto letto (ADR-071 §1): resta il fallback.
-- **Far decidere al motore chi prende il pallone:** nessuna scelta è cambiata;
-  il dondolio era esecuzione e memoria del posto, non agency.
+- **Changing `goal_to_kick_off_s` or restart timings:** they are the measured data of the real match; the ball stopped 60,6 s after a goal is correct behaviour, not a fault. No text needed changing.
+- **Adding a new hysteresis threshold:** the project forbids invented numbers; the declared body radius is enough to give continuity.
+- **Removing `block_target` entirely:** it is the starting geometry of the role when no place has been read yet (ADR-071 §1): it remains the fallback.
+- **Letting the engine decide who takes the ball:** no choice was changed; the swaying was execution and memory of the place, not agency.
 
-## Conseguenze
+## Consequences
 
-`SIM_VERSION` 176; golden e semi dei test rigenerati. Le decisioni delle Leggi
-del gioco restano in `plugins/referee.rs` (DD-31), senza modifiche.
+`SIM_VERSION` 176; golden and seeds of tests regenerated. The decisions of the Laws of the Game remain in `plugins/referee.rs` (DD-31), unchanged.

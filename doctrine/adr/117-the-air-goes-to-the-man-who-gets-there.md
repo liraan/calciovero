@@ -6,65 +6,35 @@
 - **Depends on:** ADR-042 §3, ADR-051, ADR-077, ADR-081 (choice C), ADR-040
 - **Amends:** ADR-042 §3 for aerial contacts only
 
-## Il problema
+## The problem
 
-`resolve_aerial` (`L0-match/crates/ds-orchestrator/src/lib.rs:700-719`) sceglie
-il vincitore prendendo il massimo di `aerial_force`: testata, forza esplosiva,
-forza massima, altezza e mani del portiere. Chi arriva prima al pallone e chi
-è effettivamente alla sua portata non contano. Nella misura del 223
-(`context/plans/L0-CALIBRATION.md:315`) i duelli aerei sono 8,10 a partita
-contro 38,14 ± 12,98 della partita vera; ADR-081 (C) ha già dato il secondo
-uomo a ogni palla alta, ma l'esito resta una gara di forze astratta.
+`resolve_aerial` (`L0-match/crates/ds-orchestrator/src/lib.rs:700-719`) chooses the winner by taking the maximum of `aerial_force`: heading, explosive strength, maximum strength, height and the keeper's hands. Who arrives at the ball first and who is actually within its reach do not count. In the SIM 223 measure (`context/plans/L0-CALIBRATION.md:315`) aerial duels are 8,10 per match against 38,14 ± 12,98 in the real match; ADR-081 (C) has already given the second man to every high ball, but the outcome remains an abstract contest of forces.
 
-Questa non è una distanza da colmare scegliendo un peso guardando la banda:
-sarebbe A5-bis. È una domanda di modello: chi incontra il pallone in aria.
+This is not a distance to close by choosing a weight while looking at the band: that would be A5-bis. It is a model question: who meets the ball in the air.
 
-## I filtri
+## The filters
 
-- **partita vera:** il dito è il passo del tick in cui il pallone passa
-  all'altezza del corpo e la distanza dal punto; la luna è lo stesso uomo che
-  arriva lì e sceglie COME contendere. Un referto registra l'esito del duello,
-  non la forza con cui è stato vinto.
-- **LUNA:** la regola non toglie nessuna opzione al giocatore e non fissa un
-  esito voluto: dice soltanto quali corpi sono in contatto con il pallone e in
-  che ordine lo incontrano (ADR-051 §1-3, ADR-081 C). La scelta resta nel COME
-  giocare quell'arrivo.
+- **real match:** the finger is the tick's stride in which the ball passes at body height and the distance from the point; LUNA is the same man who arrives there and chooses HOW to contest. A report records the duel's outcome, not the force with which it was won.
+- **LUNA:** the rule takes no option away from the player and fixes no desired outcome: it only says which bodies are in contact with the ball and in what order they meet it (ADR-051 §1-3, ADR-081 C). The choice remains in HOW to play that arrival.
 
-## Decisione
+## Decision
 
-L'esito di un duello aereo si legge nell'ordine seguente, senza numeri nuovi:
+The outcome of an aerial duel is read in the following order, with no new numbers:
 
-1. **Portata.** Un uomo dentro il raggio di presa vince sempre su chi può
-   soltanto contendere spalla a spalla (la distinzione già presente in
-   `technique.rs::aerial_contenders`).
-2. **Arrivo.** A parità di portata, vince chi raggiunge il pallone nel passo
-   più presto dello stesso tick. Il passo è già calcolato dal percorso del
-   pallone, non è una nuova soglia.
-3. **Forza.** Se due uomini lo raggiungono nello stesso passo, decide
-   `aerial_force` come oggi; in caso di pareggio resta il primo della lista
-   (ADR-019).
+1. **Reach.** A man inside the catching radius always beats one who can only contest shoulder to shoulder (the distinction already present in `technique.rs::aerial_contenders`).
+2. **Arrival.** At equal reach, whoever reaches the ball at the earliest step of the same tick wins. The step is already calculated from the ball's path, it is not a new threshold.
+3. **Force.** If two men reach it at the same step, `aerial_force` decides as today; in a tie the first in the list remains (ADR-019).
 
-Questo emenda ADR-042 §3 soltanto per il contatto aereo: il contatto decide
-ancora l'esito, ma il contatto include l'ordine in cui i corpi raggiungono il
-pallone. Nessun parametro, campo di stato, opzione o gesto nuovo: il calcio
-dietro il pallone non diventa una scelta «manda fuori» (DD-94).
+This amends ADR-042 §3 only for aerial contact: contact still decides the outcome, but contact includes the order in which bodies reach the ball. No new parameter, state field, option or gesture: the football behind the ball does not become a "clear it" choice (DD-94).
 
-## Conseguenze
+## Consequences
 
-- `resolve_aerial` legge l'arrivo e la portata insieme alla forza; l'unico
-  chiamante in `technique.rs` passa i dati già disponibili (passo del percorso
-  e distanza dalla portata).
-- Un gemello a scena identica mostra che chi arriva prima vince anche se è
-  più debole in aria, e che a parità di arrivo la forza decide ancora.
-- `SIM_VERSION` +1, golden e semi rigenerati, voce in `CHANGELOG-SIM.md`,
-  misura `ds-reference 42..101` in `L0-CALIBRATION.md`. Nessun numero scelto
-  guardando il risultato della misura.
+- `resolve_aerial` reads arrival and reach together with force; its only caller in `technique.rs` passes the already available data (path step and distance from reach).
+- A same-scene twin shows that whoever arrives first wins even if he is weaker in the air, and that at equal arrival force still decides.
+- `SIM_VERSION` +1, golden and seeds regenerated, entry in `CHANGELOG-SIM.md`, measure `ds-reference 42..101` in `L0-CALIBRATION.md`. No number chosen by looking at the measure's result.
 
-## Scartate
+## Rejected
 
-- **Tenere solo `aerial_force`.** È lo stato attuale: ignora l'arrivo e la
-  posizione che ADR-051 e ADR-081 C chiedono di leggere.
-- **Aggiungere un peso per arrivo/posizione tarato sulla banda.** A5-bis.
-- **Riscrivere il duello a terra con la stessa regola.** L'ordine di arrivo
-  conta nel volo; il duello a terra ha già la sua geometria (ADR-042). Fuori
-  da questa decisione.
+- **Keeping only `aerial_force`.** It is the current state: it ignores arrival and position, which ADR-051 and ADR-081 C ask to read.
+- **Adding a weight for arrival/position tuned on the band.** A5-bis.
+- **Rewriting the ground duel with the same rule.** Arrival order counts in the air; the ground duel already has its own geometry (ADR-042). Outside this decision.

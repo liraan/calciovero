@@ -1,39 +1,38 @@
-# ADR-072 — Un atto, un evento: il cross è un passaggio
+# ADR-072 — One act, one event: the cross is a pass
 
 - **Status:** Accepted (2026-11-18)
 - **Date:** 2026-11-18
-- **Decision:** A3 del mandato (maintainer, 2026-11-18): "un atto, un evento; la qualifica è un campo, non un secondo evento". Sostituisce il doppio evento `Pass` + `Cross` emesso oggi per lo stesso pallone calciato.
-- **Depends on:** ADR-065 (la registrazione è un contratto), ADR-051 (ogni gesto ha le sue radici), ADR-063 (la partita divisa in plugin).
+- **Decision:** A3 of the mandate (maintainer, 2026-11-18): "one act, one event; the qualifier is a field, not a second event". *[translated]* Replaces the double `Pass` + `Cross` event emitted today for the same kicked ball.
+- **Depends on:** ADR-065 (the record is a contract), ADR-051 (every gesture has its roots), ADR-063 (the match split into plugins).
 
-*Scritto in italiano come lingua di lavoro del progetto; la decisione è vincolante come scritta.*
+*Written in Italian as the project's working language; the decision is binding as written.*
 
-## Contesto
+## Context
 
-Per lo stesso pallone calciato il motore emette oggi due eventi nel chain:
-`EventType::Pass` (da `classify`, `ds-match/src/fact.rs`, per `TrajectoryKind::Pass`)
-e `EventType::Cross` (da `tell_cross`, `ds-match/src/plugins/technique.rs`,
-quando `is_cross` è vero). Il racconto mostra entrambi; `ds-stats` conta `Pass`,
-quindi un cross viene contato due volte. Un cross è un passaggio con un bersaglio
-e un piede: è un atto solo, non due.
+For the same kicked ball the engine today emits two events in the chain:
+`EventType::Pass` (from `classify`, `ds-match/src/fact.rs`, for `TrajectoryKind::Pass`)
+and `EventType::Cross` (from `tell_cross`, `ds-match/src/plugins/technique.rs`,
+when `is_cross` is true). The narrative shows both; `ds-stats` counts `Pass`,
+so a cross is counted twice. A cross is a pass with a target and a foot: it is one act, not two.
 
-## Decisione
+## Decision
 
-1. Un atto, un evento. `tell_cross` non emette più un `EventType::Cross` separato.
-2. Il `Pass` porta la qualifica come campo: `"cross": true|false` e, quando vero, `"foot": "<nome>"`.
-3. `ds-narrative` dice "crosses" se `"cross": true`, "passes" altrimenti.
-4. `ds-stats` conta un passaggio una volta sola; i cross si leggono dal campo, non da un secondo evento.
-5. `EventType::Cross` resta nell'enum, deprecato e non emesso da SIM >= 153. Nessun codice nuovo lo costruisce. Si rimuove solo con un cambio di contratto dichiarato in ADR-065.
+1. One act, one event. `tell_cross` no longer emits a separate `EventType::Cross`.
+2. The `Pass` carries the qualifier as a field: `"cross": true|false` and, when true, `"foot": "<name>"`.
+3. `ds-narrative` says "crosses" if `"cross": true`, "passes" otherwise.
+4. `ds-stats` counts a pass only once; crosses are read from the field, not from a second event.
+5. `EventType::Cross` stays in the enum, deprecated and not emitted from SIM >= 153. No new code constructs it. It is removed only with a contract change declared in ADR-065.
 
-## Conseguenze
+## Consequences
 
-Il golden cambia: bump di `SIM_VERSION`, `EXPECTED` rigenerato in
-`ds-match/tests/golden_l0.rs`, voce in `L0-match/CHANGELOG-SIM.md`.
-Il contratto dell'evento (ADR-065) tiene: il payload del `Pass` cresce,
-la forma del chain no. Un test gemello lo protegge: lo stesso passaggio,
-uno dentro l'area avversaria -> `"cross": true`, uno fuori -> `"cross": false`.
+The golden changes: a `SIM_VERSION` bump, `EXPECTED` regenerated in
+`ds-match/tests/golden_l0.rs`, an entry in `L0-match/CHANGELOG-SIM.md`.
+The event contract (ADR-065) holds: the `Pass` payload grows,
+the shape of the chain does not. A twin test protects it: the same pass,
+one inside the opponents' box -> `"cross": true`, one outside -> `"cross": false`.
 
-## Alternative scartate
+## Rejected alternatives
 
-- `classify` emette `Cross` al posto di `Pass`: un cross è un passaggio, non un tipo a parte; romperebbe il conteggio dei passaggi.
-- Due eventi: viola "un atto, un evento" e gonfia il conteggio dei passaggi (B2).
-- Rimuovere `EventType::Cross` adesso: rompe i log delle SIM precedenti; si tiene deprecato, si rimuove con ADR-065.
+- `classify` emits `Cross` instead of `Pass`: a cross is a pass, not a separate type; it would break the pass count.
+- Two events: it violates "one act, one event" and inflates the pass count (B2).
+- Removing `EventType::Cross` now: it breaks the logs of earlier SIMs; it stays deprecated and is removed with ADR-065.

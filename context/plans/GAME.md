@@ -1,88 +1,88 @@
-# Il piano del gioco intero
+# The whole-game plan
 
-**Cos'è.** La mappa di Calcio Vero dall'inizio alla 1.0 e oltre: i livelli, l'ordine di lavoro con le sue prove, il contenuto della 0.1, le regole di lavoro e dove sta ogni cosa. È la fonte: i doc fuori dalla repo servono solo per discutere (decisione E). Aggiornato al 16 novembre 2026.
+**What it is.** The map of Calcio Vero from the beginning to 1.0 and beyond: the levels, the work order with its proofs, the content of 0.1, the working rules and where everything lives. It is the source: docs outside the repo serve only for discussion (decision E). Updated on 16 November 2026.
 
-## Il principio: prima completo, poi perfetto
+## The principle: complete first, perfect later
 
-**La priorità è completare il gioco** (maintainer, 16 novembre 2026). L'aderenza alla realtà è una tendenza e uno degli scopi del progetto, non l'unico: la perfezione non esiste. Le correzioni arrivano dopo, a gioco intero, con i betatester. Restano ferme le regole che fanno il gioco: niente dadi, ogni scelta del giocatore, le statistiche ricavate e mai ritoccate (RULES A5, A5-bis).
+**The priority is completing the game** (maintainer, 16 November 2026). Fidelity to reality is a tendency and one of the project's goals, not the only one: perfection does not exist. Corrections come later, with the whole game, with the beta testers. The rules that make the game stay fixed: no dice, every choice by the player, statistics derived and never tweaked (RULES A5, A5-bis).
 
-## I livelli
+## The levels
 
-| Livello | Cos'è | Stato | Piano |
+| Level | What it is | State | Plan |
 |---|---|---|---|
-| L0 · La partita | Ventidue giocatori che pensano, il pallone con la fisica, le Leggi, la panchina | quasi chiuso, in taratura; si riprende con il 2.5D (decisione S) | [`L0-CLOSE`](L0-CLOSE.md), [`L0-CALIBRATION`](L0-CALIBRATION.md), [`L0-AUDIT`](L0-AUDIT.md) |
-| L0 · Plugin | La partita divisa in plugin dietro un contratto (ADR-063) | fatto | [`PLUGINS`](PLUGINS.md) |
-| Vista 2.5D | La lavagna inclinata, la vista della GUI su desktop e Android | adesso, prima della chiusura di L0 (decisione S) | [`DESIGN`](GUI-DESIGN.md) |
-| L1 · La stagione | Tre serie e la coppa nel formato reale, ogni partita dal motore | dopo il 2.5D | [`L1`](L1.md) |
-| L2 · La carriera | Procuratori, osservatori, vivaio, crescita, bilancio completo, società, spogliatoio, la vita dell'allenatore (contratti e mercato sono in L1, decisione AR) | dopo la 0.1 | ADR-060; il piano in [`L2.md`](L2.md), un blocco alla volta |
-| L3 · Il gioco che si modifica | Editor (il giocatore nasce dai suoi dati), pacchetti, importatore locale, plugin esterni in WebAssembly, accessibilità, tutorial | dopo L2 | [`L3.md`](L3.md); decisioni 4, F–K, BE |
-| 3D | Solo desktop, con Bevy se maturo | dopo la 1.0 | [`DESIGN`](GUI-DESIGN.md) |
+| L0 · The match | Twenty-two players who think, the ball with physics, the Laws, the bench | almost closed, in calibration; resumes with the 2.5D (decision S) | [`L0-CLOSE`](L0-CLOSE.md), [`L0-CALIBRATION`](L0-CALIBRATION.md), [`L0-AUDIT`](L0-AUDIT.md) |
+| L0 · Plugin | The match split into plugins behind a contract (ADR-063) | done | [`PLUGINS`](PLUGINS.md) |
+| 2.5D view | The tilted board, the GUI view on desktop and Android | now, before the closure of L0 (decision S) | [`DESIGN`](GUI-DESIGN.md) |
+| L1 · The season | Three leagues and the cup in the real format, every match from the engine | after the 2.5D | [`L1`](L1.md) |
+| L2 · The career | Agents, scouts, youth academy, growth, full accounts, club, locker room, the coach's life (contracts and market are in L1, decision AR) | after 0.1 | ADR-060; the plan in [`L2.md`](L2.md), one block at a time |
+| L3 · The modifiable game | Editor (the player is born from their data), packages, local importer, external plugins in WebAssembly, accessibility, tutorial | after L2 | [`L3.md`](L3.md); decisions 4, F–K, BE |
+| 3D | Desktop only, with Bevy if mature | after 1.0 | [`DESIGN`](GUI-DESIGN.md) |
 
-## L'ordine di lavoro
+## The work order
 
-Ogni passo si chiude con la sua prova, e il successivo non parte prima.
+Each step closes with its proof, and the next one does not start before.
 
-1. **La vista 2.5D** (sezione "Il lavoro del 2.5D" di `DESIGN.md`; prima della chiusura di L0, decisione S: le metriche più lontane dal vero sono in altezza, e il 2.5D serve a vederne le cause). Prova: la finestra mostra la partita inclinata, con le figurine, il pallone con l'ombra e l'interpolazione alla frequenza dello schermo; il golden identico; il README con l'animazione del 2.5D (WebP a 60 fotogrammi, o MP4 se GitHub non la anima).
-2. **La panchina in partita** (decisione T, dentro L0, è completezza): i cambi decisi dal vivo dalla GUI; ADR-059 passo 3 (istruzioni rapide, transizioni, cambio di modulo, istruzioni individuali); l'allenatore avversario che legge la partita, con il momento in cui reagisce fissato come grado 2 sui cambi veri del riferimento Wyscout; il colpo che costringe a un cambio (OI-110); con le decisioni del 16 novembre: lo stato di partenza di ogni giocatore come input (AB), i disegni liberi al posto della griglia del 4-4-2 e la lavagna che si cambia in partita (AL, AG), l'intervallo, i richiami e le pause idriche come input (AM, AO), l'ADR dei canali dalla panchina che sostituisce ADR-059 §2 (AP); i passi piccoli, si pensa a 10 tick al secondo e ci si muove a 50, con il loro ADR, prima di finire la taratura (BJ). Prova: un cambio e un'istruzione dati dal vivo si rigiocano identici dal replay; i test gemelli dell'allenatore avversario (sotto di due gol all'85' contro in vantaggio); il golden su glibc e musl.
-3. **Chiudere L0**, con il 2.5D come strumento: prima OI-102 (il gioco aereo), poi i tiri da vicino (OI-100), poi il resto. Prova: almeno **20 metriche confrontabili su 20 coperte dal range** (DD-121: unione degli intervalli delle fonti, `cop` diagnostico; nessun diktat), e ogni metrica scoperta con la sua causa scritta e il suo OI (decisione L); se una è scoperta si indaga il comportamento in campo, non si muovono i numeri. Poi il golden su glibc, musl e Windows, la durata di una partita in `STATE.md` e la partita di prova preparata per il maintainer.
-4. **L1, i dieci passi di [`L1.md`](L1.md).** Prova: dieci stagioni con lo stesso hash, il formato reale, i plugin spenti.
-5. **La versione 0.1 · Stagione.** Prova: la lista congelata qui sotto, completa.
-6. **La 0.2 · Mercato e panchina:** il mercato di [`L1-MARKET.md`](L1-MARKET.md) (contratti, cassa, finestre, trasferimenti, prestiti, il posto di direttore sportivo, decisione AR) e i moduli consigliati dell'allenatore di [`L1-COACH.md`](L1-COACH.md) (canali, discorsi, piani "se, allora", riunione tattica, leader, decisione AQ) e le **conferenze stampa** (anticipate dalla 1.1, maintainer, 2026-11-24: lo stesso meccanismo a pezzi dei discorsi, `L2.md` decisione BC), uno alla volta, ognuno spento senza rompere nulla. Prova: dieci anni di mercato con lo stesso hash; ogni modulo acceso e spento lascia il golden deterministico.
-7. **L2, prima metà** ([`L2.md`](L2.md)): la crescita, lo staff, il mercato che cresce (procuratori, contratti moderni, il resto del mondo, i campionati stranieri come moduli), la società e il bilancio; il posto giocabile di presidente (decisioni AK, BD). Prova: dieci anni di crescita, mercato e bilanci deterministici. Poi la **0.3 · Società**.
-8. **L2, seconda metà** ([`L2.md`](L2.md)): il vivaio e le accademie, le licenze, la carriera, lo spogliatoio, le strutture, i posti giocabili dello staff. Prova: una carriera di dieci anni con lo stesso hash. Poi la **0.4 · Carriera**.
-9. **La vita dell'allenatore**, modulo opzionale dopo la 0.4 ([`L2.md`](L2.md), decisione BA): la casa, i soldi personali, le persone.
-10. **L3.** Prova: un dato modificato dall'editor e un pacchetto esterno lasciano la partita deterministica. Poi la **1.0** sul desktop.
-11. **Android**, poi la **1.1** (tifosi e il resto della stampa: voci, pagelle; le conferenze sono nella 0.2), poi il **3D** sul desktop, se Bevy è maturo.
+1. **The 2.5D view** (section "The 2.5D work" of `DESIGN.md`; before the closure of L0, decision S: the metrics furthest from reality are in height, and the 2.5D serves to see their causes). Proof: the window shows the match tilted, with the figures, the ball with its shadow and interpolation at the screen refresh rate; the identical golden; the README with the 2.5D animation (WebP at 60 frames, or MP4 if GitHub does not animate it).
+2. **The bench in matches** (decision T, inside L0, it is completeness): substitutions decided live from the GUI; ADR-059 step 3 (quick instructions, transitions, formation change, individual instructions); the opposition coach who reads the match, with the moment of reaction set as grade 2 on the real substitutions of the Wyscout reference; the knock that forces a substitution (OI-110); with the decisions of 16 November: each player's starting state as input (AB), free drawings instead of the 4-4-2 grid and the board that changes during the match (AL, AG), half-time, call-backs and water breaks as inputs (AM, AO), the ADR of the channels from the bench that replaces ADR-059 §2 (AP); small steps, one thinks at 10 ticks per second and moves at 50, with their ADR, before finishing the calibration (BJ). Proof: a substitution and an instruction given live replay identically from the recording; the opposition coach's twin tests (down by two goals at 85' vs ahead); the golden on glibc and musl.
+3. **Close L0**, with the 2.5D as a tool: first OI-102 (the aerial game), then close-range shots (OI-100), then the rest. Proof: at least **20 comparable metrics out of 20 covered by the range** (DD-121: union of the sources' intervals, `cop` diagnostic; no diktat), and every uncovered metric with its written cause and its OI (decision L); if one is uncovered, the behavior in the field is investigated, numbers are not moved. Then the golden on glibc, musl and Windows, the match duration in `STATE.md` and the trial match prepared for the maintainer.
+4. **L1, the ten steps of [`L1.md`](L1.md).** Proof: ten seasons with the same hash, the real format, plugins off.
+5. **Version 0.1 · Season.** Proof: the list frozen below, complete.
+6. **0.2 · Market and bench:** the market of [`L1-MARKET.md`](L1-MARKET.md) (contracts, treasury, windows, transfers, loans, the sporting director place, decision AR) and the coach's recommended modules of [`L1-COACH.md`](L1-COACH.md) (channels, talks, "if, then" plans, tactical meeting, leaders, decision AQ) and the **press conferences** (brought forward from 1.1, maintainer, 2026-11-24: the same piece-by-piece mechanism as talks, `L2.md` decision BC), one at a time, each off without breaking anything. Proof: ten years of market with the same hash; each module on and off leaves the golden deterministic.
+7. **L2, first half** ([`L2.md`](L2.md)): growth, staff, the growing market (agents, modern contracts, the rest of the world, foreign leagues as modules), the club and the accounts; the playable president place (decisions AK, BD). Proof: ten years of growth, market and accounts deterministic. Then **0.3 · Club**.
+8. **L2, second half** ([`L2.md`](L2.md)): the youth system and academies, licenses, career, locker room, facilities, the playable staff places. Proof: a ten-year career with the same hash. Then **0.4 · Career**.
+9. **The coach's life**, optional module after 0.4 ([`L2.md`](L2.md), decision BA): the house, personal money, people.
+10. **L3.** Proof: a value changed by the editor and an external package leave the match deterministic. Then **1.0** on desktop.
+11. **Android**, then **1.1** (fans and the rest of the media: rumors, ratings; conferences are in 0.2), then **3D** on desktop, if Bevy is mature.
 
-## La 0.1 · Stagione, contenuto congelato
+## 0.1 · Season, frozen content
 
-Decisione N: quello che non è in questa lista va dopo la 0.1, salvo decisione esplicita del maintainer.
+Decision N: whatever is not in this list goes after 0.1, unless the maintainer decides explicitly.
 
-- [ ] La vista 2.5D nella GUI (passo 1)
-- [ ] La panchina in partita: cambi dal vivo, istruzioni rapide, l'allenatore avversario che legge la partita (passo 2)
-- [ ] L0 chiuso (passo 2)
-- [ ] L1 completo: tre serie, la coppa, il calendario, le classifiche, l'allenatore, il corpo, la disciplina, la settimana
-- [ ] Le fondamenta del 16 novembre (decisione AQ): il modello di attore per ogni ruolo (AH), i ruoli in dati con il posto di allenatore (AI, AK), il database (AD, AE), la lavagna libera che si cambia in partita (AL, AG)
-- [ ] La GUI della stagione: la lavagna, i post-it a linguette, il calendario con l'agenda, la rosa, la classifica, la scheda giocatore, la partita
-- [ ] Il file di segnalazione (seme, scelte datate, versione del motore) con il pulsante "segnala un problema"; il registro locale degli errori, senza invii
-- [ ] I binari per Windows, Linux e macOS
-- [ ] Il golden verificato anche su ARM64 nella CI (decisione P)
-- [ ] **Compito del maintainer:** un legale rivede le decisioni F–K su dati reali e asset (decisione Q). Promemoria quando L1 arriva al passo 9.
+- [ ] The 2.5D view in the GUI (step 1)
+- [ ] The bench in matches: live substitutions, quick instructions, the opposition coach who reads the match (step 2)
+- [ ] L0 closed (step 2)
+- [ ] L1 complete: three leagues, the cup, the calendar, the standings, the coach, the body, discipline, the week
+- [ ] The foundations of 16 November (decision AQ): the actor model for every role (AH), roles as data with the coach place (AI, AK), the database (AD, AE), the free board that changes during the match (AL, AG)
+- [ ] The season GUI: the board, tabbed sticky notes, the calendar with the agenda, the squad, the standings, the player card, the match
+- [ ] The reporting file (seed, dated choices, engine version) with the "report a problem" button; the local error log, without uploads
+- [ ] Binaries for Windows, Linux and macOS
+- [ ] The golden verified also on ARM64 in CI (decision P)
+- [ ] **Maintainer's task:** a lawyer reviews decisions F–K on real data and assets (decision Q). Reminder when L1 reaches step 9.
 
-## Le versioni (decisione BF)
+## The versions (decision BF)
 
-Ogni versione: cosa porta, la prova che la chiude, a chi va, cosa serve prima di uscire. Il contenuto di dettaglio è nei piani dei livelli; questa tabella è la fonte delle versioni (decisione E: niente `RELEASES.md` a parte).
+Each version: what it brings, the proof that closes it, who it goes to, what is needed before release. The detailed content is in the level plans; this table is the source for versions (decision E: no separate `RELEASES.md`).
 
-| Versione | Cosa porta | La prova | A chi | Prima di uscire |
+| Version | What it brings | The proof | To whom | Before release |
 |---|---|---|---|---|
-| **0.1 · Stagione** | la stagione intera, la lavagna libera, le fondamenta (attore, ruoli, database), la 2.5D; la lista congelata qui sopra | dieci stagioni con lo stesso hash; L0 chiuso (decisione L); la stagione si gioca dalla GUI | pochi tester | la revisione legale delle decisioni F–K (decisione Q); il golden su glibc, musl e ARM64 (decisione P); il file di segnalazione |
-| **0.2 · Mercato e panchina** | il mercato di [`L1-MARKET.md`](L1-MARKET.md), il direttore sportivo giocabile, i moduli consigliati dell'allenatore di [`L1-COACH.md`](L1-COACH.md), le conferenze stampa | dieci anni di mercato con lo stesso hash; ogni modulo acceso e spento lascia il golden deterministico | i tester | l'ADR che modifica l'ADR-060 (decisione AR) |
-| **0.3 · Società** | la crescita, lo staff, il mercato che cresce, i campionati stranieri come moduli, la società e il bilancio, il presidente giocabile ([`L2.md`](L2.md)) | dieci anni di crescita, mercato e bilanci con lo stesso hash; le curve dell'età tarate (decisione AS) | i tester | le regole economiche vere come dati, con le fonti in `SOURCES.md` (decisione AY) |
-| **0.4 · Carriera** | il vivaio e le accademie, le licenze, la carriera, lo spogliatoio, le strutture, i posti giocabili dello staff ([`L2.md`](L2.md)) | una carriera di dieci anni con lo stesso hash | tutti | il costo dei moduli misurato su un computer modesto (decisione AX) |
-| **La vita dell'allenatore** | moduli opzionali: la vita dell'allenatore, le vite private dei giocatori (decisione BA) | lo stesso hash con i moduli accesi e spenti | tutti | — |
-| **1.0** | L3: l'editor (il giocatore nasce dalle sue statistiche), i pacchetti, l'importatore, i plugin esterni, l'accessibilità, il tutorial, la cura ([`L3.md`](L3.md)) | un dato modificato dall'editor e un pacchetto esterno lasciano la partita deterministica; il ritorno dei dati; ogni schermata da tastiera e dal lettore di schermo | tutti, sul desktop | la revisione legale di pacchetti e importatore (decisioni G–K); la documentazione dei formati |
-| **1.1** | Android (ADR-061), poi tifosi e stampa (decisione BC; le conferenze già nella 0.2) | lo stesso golden su Android; dieci anni di tifosi e stampa con lo stesso hash | tutti, anche sul telefono | i profili leggeri dei moduli misurati sul telefono |
-| **Dopo** | il 3D sul desktop, se Bevy è maturo | — | — | — |
-| **Dopo il 3D** | la carriera da calciatore, con il pad o la tastiera, solo desktop (decisione BI, [`L2.md`](L2.md)), con molta calma | lo stesso hash con e senza un umano in campo (i passi piccoli sono già in L0, decisione BJ) | tutti, sul desktop | — |
+| **0.1 · Season** | the whole season, the free board, the foundations (actor, roles, database), the 2.5D; the list frozen above | ten seasons with the same hash; L0 closed (decision L); the season is played from the GUI | a few testers | legal review of decisions F–K (decision Q); the golden on glibc, musl and ARM64 (decision P); the reporting file |
+| **0.2 · Market and bench** | the market of [`L1-MARKET.md`](L1-MARKET.md), the playable sporting director, the coach's recommended modules of [`L1-COACH.md`](L1-COACH.md), press conferences | ten years of market with the same hash; each module on and off leaves the golden deterministic | the testers | the ADR amending ADR-060 (decision AR) |
+| **0.3 · Club** | growth, staff, the growing market, foreign leagues as modules, the club and the accounts, the playable president ([`L2.md`](L2.md)) | ten years of growth, market and accounts with the same hash; age curves calibrated (decision AS) | the testers | the real economic rules as data, with sources in `SOURCES.md` (decision AY) |
+| **0.4 · Career** | the youth system and academies, licenses, career, locker room, facilities, playable staff places ([`L2.md`](L2.md)) | a ten-year career with the same hash | everyone | module cost measured on a modest computer (decision AX) |
+| **The coach's life** | optional modules: the coach's life, players' private lives (decision BA) | the same hash with modules on and off | everyone | — |
+| **1.0** | L3: the editor (the player is born from their statistics), packages, the importer, external plugins, accessibility, the tutorial, polish ([`L3.md`](L3.md)) | a value changed by the editor and an external package leave the match deterministic; data round-trip; every screen from the keyboard and the screen reader | everyone, on desktop | legal review of packages and importer (decisions G–K); documentation of the formats |
+| **1.1** | Android (ADR-061), then fans and media (decision BC; conferences already in 0.2) | the same golden on Android; ten years of fans and media with the same hash | everyone, also on the phone | lightweight module profiles measured on the phone |
+| **After** | 3D on desktop, if Bevy is mature | — | — | — |
+| **After 3D** | the player career, with gamepad or keyboard, desktop only (decision BI, [`L2.md`](L2.md)), very calmly | the same hash with and without a human on the field (small steps are already in L0, decision BJ) | everyone, on desktop | — |
 
-**Come esce una versione:** il tag `v*` lo mette il maintainer (un agente non può pushare tag su GitHub); il workflow costruisce i binari per Linux, Windows e macOS; su Codeberg la release si crea con la sua API; il registro delle modifiche e la tabella del README si aggiornano nello stesso giro.
+**How a version is released:** the `v*` tag is set by the maintainer (an agent cannot push tags on GitHub); the workflow builds the binaries for Linux, Windows and macOS; on Codeberg the release is created with its API; the changelog and the README table are updated in the same pass.
 
-## Le regole di lavoro
+## The working rules
 
-- **Un solo scrittore su main** (decisione O, RULES C1): main lo scrive solo Claude Code; chi lavora in parallelo usa un ramo e gli lascia la riga di merge.
-- **Le decisioni delegate** (DD) restano da rivedere senza un tetto (decisione M): il maintainer le rivede quando vuole; ognuna si annulla con un revert.
-- **Il mandato di autonomia** del 16 novembre: Code continua da solo dentro RULES e VISION, con la LUNA e la partita vera per ogni decisione (`STATE.md`, "Mandato attivo").
+- **A single writer on main** (decision O, RULES C1): main is written only by Claude Code; whoever works in parallel uses a branch and leaves them the merge line.
+- **Delegated decisions** (DD) remain to be reviewed without a cap (decision M): the maintainer reviews them whenever they want; each one is cancelled with a revert.
+- **The autonomy mandate** of 16 November: Code continues on its own within RULES and VISION, with LUNA and the real match for every decision (`STATE.md`, "Active mandate").
 
-## Dove sta cosa
+## Where things live
 
-| Cosa | Dove |
+| Thing | Where |
 |---|---|
-| Il segnalibro: dove siamo, il prossimo passo, gli OI | [`context/STATE.md`](../STATE.md) |
-| Le regole di lavoro | [`context/RULES.md`](../RULES.md) |
-| La visione e i fondamenti | [`doctrine/VISION.md`](../../doctrine/VISION.md), [`doctrine/00-foundations.md`](../../doctrine/00-foundations.md) |
-| Le decisioni prese con il maintainer, 15 e 16 novembre | [`DECISIONS-2026-11-15.md`](DECISIONS-2026-11-15.md) |
-| Le decisioni di forma del modello | [`doctrine/adr/`](../../doctrine/adr/) |
-| L0: chiusura, taratura, ricontrollo, confronto con il piano ideale, plugin | [`L0-CLOSE`](L0-CLOSE.md), [`L0-CALIBRATION`](L0-CALIBRATION.md), [`L0-AUDIT`](L0-AUDIT.md), [`L0-IDEAL-COMPARISON`](L0-IDEAL-COMPARISON.md), [`PLUGINS`](PLUGINS.md) |
+| The bookmark: where we are, the next step, the OIs | [`context/STATE.md`](../STATE.md) |
+| The working rules | [`context/RULES.md`](../RULES.md) |
+| The vision and the foundations | [`doctrine/VISION.md`](../../doctrine/VISION.md), [`doctrine/00-foundations.md`](../../doctrine/00-foundations.md) |
+| Decisions taken with the maintainer, 15 and 16 November | [`DECISIONS-2026-11-15.md`](DECISIONS-2026-11-15.md) |
+| Decisions on the model's shape | [`doctrine/adr/`](../../doctrine/adr/) |
+| L0: closure, calibration, re-check, comparison with the ideal plan, plugins | [`L0-CLOSE`](L0-CLOSE.md), [`L0-CALIBRATION`](L0-CALIBRATION.md), [`L0-AUDIT`](L0-AUDIT.md), [`L0-IDEAL-COMPARISON`](L0-IDEAL-COMPARISON.md), [`PLUGINS`](PLUGINS.md) |
 | L1 | [`L1.md`](L1.md) |
-| La GUI, le viste, la scheda giocatore, Android | [`context/plans/GUI-DESIGN.md`](GUI-DESIGN.md) |
-| Le fonti di ogni numero | [`L0-match/balance/SOURCES.md`](../../L0-match/balance/SOURCES.md) |
+| The GUI, the views, the player card, Android | [`context/plans/GUI-DESIGN.md`](GUI-DESIGN.md) |
+| The sources of every number | [`L0-match/balance/SOURCES.md`](../../L0-match/balance/SOURCES.md) |

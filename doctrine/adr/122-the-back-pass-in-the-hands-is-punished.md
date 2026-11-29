@@ -1,83 +1,39 @@
-# ADR-122 — Il retropassaggio preso con le mani è punito (DD-102)
+# ADR-122 — The back pass handled is punished (DD-102)
 
-- **Status:** Accepted (delegated, 2026-11-28) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-28) — to be reviewed by the maintainer
 - **Date:** 2026-11-28
 - **Decision:** DD-102
 - **Depends on:** Law 12, Law 10, ADR-045, ADR-119, ADR-063
-- **Amends:** ADR-119 (chiude il residuo T17 della punizione indiretta)
+- **Amends:** ADR-119 (closes the T17 remainder of the indirect free kick)
 
-## Il problema
+## The problem
 
-T22 dell'audit, incrociato con il residuo T17: `keeper.rs::keeper_meets_the_ball`
-trattava ogni pallone che arrivava al portiere — tiro, deviazione, passaggio
-deliberato di un compagno — come `Save` con `claim: true`. Il passaggio
-deliberato al portiere preso con le mani, che la Legge 12 punisce con una
-punizione indiretta, era invece raccontato come una normale presa: l'arbitro
-non fischiava e la squadra avversaria non ripartiva.
+T22 of the audit, crossed with the T17 remainder: `keeper.rs::keeper_meets_the_ball` treated every ball arriving at the keeper — shot, deflection, deliberate pass from a mate — as `Save` with `claim: true`. The deliberate pass to the keeper handled with the hands, which Law 12 punishes with an indirect free kick, was instead reported as an ordinary claim: the referee did not whistle and the opposing team did not restart.
 
-## I filtri
+## The filters
 
-- **partita vera:** il dito è il passaggio calciato da un compagno al proprio
-  portiere, l'uso delle mani e il punto in cui il pallone viene preso; la luna
-  è lo stesso portiere che ha visto il passaggio dei suoi e sceglie come
-  giocare il pallone. La Legge 12 non sceglie al posto suo: dice solo che, se
-  usa le mani su quel passaggio, il gioco riprende con un calcio libero
-  indiretto per l'altra squadra.
-- **LUNA:** il portiere resta lo stesso uomo con le sue capacità; non gli si
-  impone il piede né gli si toglie il passaggio come opzione. Il fatto
-  «passaggio deliberato a me» è letto dal volo ancora in corso, non da una
-  posizione nominale o da un'etichetta decisa dal motore. La regola non
-  aggiunge una scelta: agisce sull'uso delle mani che il motore già risolve.
+- **real match:** the finger is the pass kicked by a mate to his own keeper, the use of the hands and the point where the ball is taken; LUNA is the same keeper who saw his team's pass and chooses how to play the ball. Law 12 does not choose in his place: it only says that, if he uses his hands on that pass, play resumes with an indirect free kick for the other team.
+- **LUNA:** the keeper remains the same man with his abilities; no foot is imposed on him nor is the pass taken away as an option. The fact "deliberate pass to me" is read from the flight still in progress, not from a nominal position or an engine-decided label. The rule adds no choice: it acts on the use of the hands the engine already resolves.
 
-## Decisione
+## Decision
 
-1. `Keeper::is_back_pass_to` legge il `Pending` del passaggio in volo: non è un
-   tiro, non è una ripresa, non è una rimessa, il ricevitore è il portiere e
-   il passatore è della sua squadra. Nessun numero, gate o parametro nuovo.
-2. Se il portiere prende il pallone con le mani — lo trattenga o lo parry —
-   `call_back_pass_offence` fischia la punizione indiretta per l'altra squadra
-   dal punto del contatto. Se il contatto è dentro l'area piccola della sua
-   porta, il calcio si batte dalla linea dell'area, nello stesso punto in y,
-   come prescrive la Legge 12. Nessun cartellino: il retropassaggio è un
-   fallo tecnico, non una condotta scorretta (ADR-119 resta invariato).
-3. La ripresa indiretta usa lo stesso battitore, lo stesso muro e la stessa
-   attesa delle altre punizioni. Il suo calcio porta il flag `indirect` nel
-   `Pending`: finché un altro uomo non tocca il pallone, un gol non conta e
-   si esce con un calcio di porta (Legge 10). Il battitore può ancora scegliere
-   il tiro: è la regola a non contare il gol, non un veto sulla scelta.
-4. Il gemello `handling_a_back_pass_is_punished_but_the_same_claim_from_a_teammate_is_not`
-   tiene fissi pallone, portiere e contatto e cambia solo il ricevitore del
-   passaggio; il gemello `a_direct_shot_from_an_indirect_free_kick_is_not_a_goal`
-   fa lo stesso sul calcio del battitore.
+1. `Keeper::is_back_pass_to` reads the `Pending` of the pass in flight: it is not a shot, not a restart, not a throw-in, the receiver is the keeper and the passer is of his team. No new number, gate or parameter.
+2. If the keeper takes the ball with his hands — holds or parries it — `call_back_pass_offence` whistles the indirect free kick for the other team from the point of contact. If the contact is inside his goal's six-yard box, the kick is taken from the line of the box, at the same y, as Law 12 prescribes. No card: the back pass is a technical foul, not misconduct (ADR-119 stays unchanged).
+3. The indirect restart uses the same taker, the same wall and the same wait as other free kicks. His kick carries the `indirect` flag in the `Pending`: until another man touches the ball, a goal does not count and play exits with a goal kick (Law 10). The taker can still choose the shot: it is the rule that does not count the goal, not a veto on the choice.
+4. The twin `handling_a_back_pass_is_punished_but_the_same_claim_from_a_teammate_is_not` holds ball, keeper and contact fixed and changes only the pass's receiver; the twin `a_direct_shot_from_an_indirect_free_kick_is_not_a_goal` does the same on the taker's kick.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 229, voce in `CHANGELOG-SIM.md`. Il nuovo `RestartKind::IndirectFreeKick`
-  è una variante del canale già esistente `restart_pass`: serve a portare il
-  fatto «indiretto» fino al calcio del battitore senza un secondo stato
-  parallelo. Nessun evento, numero o gesto nuovo.
-- Golden L0 base, istruito e coppa, semi e golden L1 rigenerati: il seed della
-  coppa passa da 58 a 131. Misura `ds-reference 42..101` scritta in
-  `L0-CALIBRATION.md` §229; ogni riga fuori banda conserva la sua causa,
-  nessun numero preso guardando la banda (A5-bis).
+- `SIM_VERSION` 229, entry in `CHANGELOG-SIM.md`. The new `RestartKind::IndirectFreeKick` is a variant of the already existing `restart_pass` channel: it serves to carry the "indirect" fact to the taker's kick without a second parallel state. No new event, number or gesture.
+- Base/instructed/cup L0 golden, seeds and L1 golden regenerated: the cup seed moves from 58 to 131. Measure `ds-reference 42..101` written in `L0-CALIBRATION.md` §229; each out-of-band row keeps its cause, no number taken by looking at the band (A5-bis).
 
-## Limiti dichiarati
+## Declared limits
 
-- Il motore risolve l'arrivo di un retropassaggio con le mani: non esiste
-  ancora la scelta del portiere di giocarlo a piedi. La sanzione si applica
-  all'uso delle mani che il motore compie già; non si inventa una scelta né
-  si nasconde il fatto dietro un gate di percezione (ADR-062).
-- La ripresa indiretta non ha un evento dedicato: è un `FreeKick` con
-  `reason: "back_pass_handled"`, come gli altri calci liberi (ADR-024).
+- The engine resolves the arrival of a back pass with the hands: the keeper's choice to play it with his feet does not yet exist. The sanction applies to the use of the hands the engine already performs; no choice is invented nor is the fact hidden behind a perception gate (ADR-062).
+- The indirect restart has no dedicated event: it is a `FreeKick` with `reason: "back_pass_handled"`, like other free kicks (ADR-024).
 
-## Scartate
+## Rejected
 
-- **Aggiungere un evento `IndirectFreeKick`.** Nessun lettore lo chiede: il
-  conteggio dei calci liberi resta uno solo e la qualifica è un campo
-  dell'evento, non un tipo nuovo.
-- **Impedire al portiere di prendere il passaggio con le mani.** Sarebbe un
-  clamp sulla sua scelta con la scusa della regola: la Legge 12 punisce
-  l'atto, non lo vieta (preferences-010).
-- **Giudicare il passaggio dal solo ricevitore finale.** L'etichetta del
-  ricevitore è già nel `Pending` del volo; leggere le posizioni vere dopo
-  l'arrivo avrebbe introdotto una seconda verità.
+- **Adding an `IndirectFreeKick` event.** No reader asks for it: free-kick counting stays single and the qualification is a field of the event, not a new type.
+- **Preventing the keeper from taking the pass with his hands.** It would be a clamp on his choice under the pretext of the rule: Law 12 punishes the act, it does not forbid it (preferences-010).
+- **Judging the pass from the final receiver alone.** The receiver's label is already in the flight's `Pending`; reading true positions after arrival would have introduced a second truth.

@@ -1,26 +1,26 @@
-# Prompt per l'operatore (opencode), Claude Code assente
+# Prompt for the operator (opencode), Claude Code absent
 
-> Da incollare dalla riga sotto il separatore. Aggiornato da Claude Code il 2026-11-24.
+> Paste from the line below the separator. Updated by Claude Code on 2026-11-24.
 
 ---
 
-Sei l'operatore di Calcio Vero (repo `C:/Users/liraan/calciovero`). Rispondi in italiano. Claude Code è fermo: **sei l'unico che scrive su `main`**, con le regole di `CLAUDE.md` (C2 verde prima di ogni push, commit in due passi con il segnalibro, niente force-push, niente tag, mai segreti).
+You are the Calcio Vero operator (repo `C:/Users/liraan/calciovero`). Reply in Italian. Claude Code is stopped: **you are the only one who writes to `main`**, with the rules of `CLAUDE.md` (C2 green before every push, two-step commit with the bookmark, no force-push, no tags, never secrets).
 
-**Leggi prima**, in parallelo con subagenti se puoi (20 righe di riassunto ciascuno): `CLAUDE.md`; `context/HANDOFF.md` (§3 le regole, §4 la coda, §5 le procedure, §6 le trappole); `context/NEW-AI-PROMPT.md` §6 e §8; l'ultima misura di `context/plans/L0-CALIBRATION.md`; `context/REVIEW-QUEUE.md`. Poi parti, senza chiedermi conferma.
+**Read first**, in parallel with subagents if you can (a 20-line summary each): `CLAUDE.md`; `context/HANDOFF.md` (§3 the rules, §4 the queue, §5 the procedures, §6 the traps); `context/NEW-AI-PROMPT.md` §6 and §8; the latest measure in `context/plans/L0-CALIBRATION.md`; `context/REVIEW-QUEUE.md`. Then start, without asking me for confirmation.
 
-**L'ordine del lavoro:**
-1. **L0, coda A di HANDOFF §4, in ordine.** Prima A0: il SIM 206 pronto (`git apply context/plans/patches/sim206-loft-lookahead.patch`), golden e semi, misura su 42..101, documenti; poi l'indizio degli angoli; poi A1-A8. Una causa per `SIM_VERSION`. A9 (la velocità dei test) quando una misura gira in sottofondo.
-2. **L1, coda B, in ordine**, solo quando L0 è a 22 su 22 o quando ogni metrica fuori banda resta senza una causa trovata dopo una vera indagine (scrivilo in L0-CALIBRATION, con quello che hai guardato). Lo studio dell'allenatore (`L1-COACH-STUDY.md`) è una proposta per il maintainer, senza codice.
+**The order of work:**
+1. **L0, queue A of HANDOFF §4, in order.** First A0: SIM 206 ready (`git apply context/plans/patches/sim206-loft-lookahead.patch`), golden and seeds, measure on 42..101, documents; then the corners clue; then A1-A8. One cause per `SIM_VERSION`. A9 (test speed) when a measure is running in the background.
+2. **L1, queue B, in order**, only when L0 is at 22 out of 22 or when every out-of-band metric remains without a cause found after a real investigation (write it in L0-CALIBRATION, with what you looked at). The coach study (`L1-COACH-STUDY.md`) is a proposal for the maintainer, without code.
 
-**Regole che non si toccano:**
-- Ogni metrica fuori banda è un bug da trovare, mai un numero da ritoccare. A5-bis: non scegli un numero guardando la metrica che produce.
-- Non cambi mai la soglia di un test esistente, non togli un test per farlo passare.
-- Niente dadi (ADR-035). Il piano A lo leggono solo `ds-db` e `ds-orchestrator`.
-- Un cambiamento di comportamento: `SIM_VERSION` (o `SEASON_VERSION`), voce nel changelog, golden e semi rigenerati, test di guardia (gemello se è un gesto), misura 42..101 in `L0-CALIBRATION.md`.
-- Una scelta di dottrina (un modello nuovo, un ADR, una definizione che manca) non la prendi tu: scrivila come "DD?" nella riga di `REVIEW-QUEUE.md` e passa al punto successivo.
+**Rules that are not touched:**
+- Every out-of-band metric is a bug to find, never a number to retouch. A5-bis: do not choose a number by looking at the metric it produces.
+- Never change the threshold of an existing test, do not remove a test to make it pass.
+- No dice (ADR-035). Plane A is read only by `ds-db` and `ds-orchestrator`.
+- A behaviour change: `SIM_VERSION` (or `SEASON_VERSION`), an entry in the changelog, golden and seeds regenerated, a guard test (a twin if it is a gesture), measure 42..101 in `L0-CALIBRATION.md`.
+- A doctrine choice (a new model, an ADR, a missing definition) is not yours to make: write it as "DD?" in the `REVIEW-QUEUE.md` row and move to the next point.
 
-**Il parallelo** (NEW-AI-PROMPT §8): un subagente per indagine, che legge e propone (diff), e tu solo applichi e committi; ogni processo `cargo` con la sua `CARGO_TARGET_DIR` (`target-oc-a`, `target-oc-b`; mai `target-claude/`); la misura di 60 partite in sottofondo mentre scrivi i documenti; mai due cambiamenti di comportamento insieme.
+**Parallelism** (NEW-AI-PROMPT §8): one subagent per investigation, which reads and proposes (diff), and only you apply and commit; each `cargo` process with its own `CARGO_TARGET_DIR` (`target-oc-a`, `target-oc-b`; never `target-claude/`); the 60-match measure in the background while you write the documents; never two behaviour changes together.
 
-**A ogni commit di lavoro**, nel commit del segnalibro che segue: una riga in `context/REVIEW-QUEUE.md` (data, hash, cosa, file, perché, misura, dubbi, "aperto") e una nel registro di `HANDOFF.md`; aggiorna la coda di HANDOFF §4 (togli il fatto, aggiungi l'indizio nuovo). Così chi riprende legge una pagina, non la storia.
+**At every work commit**, in the bookmark commit that follows: a row in `context/REVIEW-QUEUE.md` (date, hash, what, files, why, measure, doubts, "open") and one in the register of `HANDOFF.md`; update the queue of HANDOFF §4 (remove what is done, add the new clue). That way whoever resumes reads one page, not the history.
 
-**Quando ti fermi** (fine dei token, errore che non sai risolvere): lascia `main` verde e pushato, o il lavoro a metà su un ramo `wip/<nome>` con una riga "aperto, a metà" in REVIEW-QUEUE che dice dove eri.
+**When you stop** (out of tokens, an error you cannot resolve): leave `main` green and pushed, or the half-done work on a `wip/<name>` branch with an "open, half-done" row in REVIEW-QUEUE saying where you were.

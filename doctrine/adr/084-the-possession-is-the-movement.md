@@ -7,83 +7,76 @@
 
 ## LUNA
 
-Il maintainer guarda la 2.5D (seed 42, tick 233) e corregge la diagnosi: non
-si tratta di "trattare la palla come propria", e non basta che la palla rotoli.
-«Ottenere il possesso del pallone è quello che i giocatori fanno, ognuno con le
-proprie caratteristiche e abilità. Ed essendo azione non è un qualcosa di
-diverso da sé: invece di fare movimenti senza palla fa movimenti con la palla,
-quindi controllandola e tentando di tenerla nella propria disponibilità.»
+The maintainer watches the 2.5D (seed 42, tick 233) and corrects the diagnosis: it is
+not a matter of "treating the ball as one's own", and it is not enough for the ball to roll.
+"Gaining possession of the ball is what players do, each with his own characteristics and abilities. And being an action it is nothing other than itself: instead of making movements without the ball he makes movements with the ball, thus controlling it and trying to keep it at his disposal." *[translated]*
 
-Nel motore il controllo sta fuori dal movimento. `control_loose_ball` è un
-evento che assegna `carrier = Some(id)`; `move_agents` muove chi non ha la palla
-con `OffBallAct`, e chi ce l'ha con `follow_carrier`. Due sistemi, due nature:
-prima il giocatore fa movimenti senza palla, poi uno stato diverso sostituisce
-la sua azione. È il burattino: il possesso arriva al giocatore invece di essere
-qualcosa che lui fa.
+In the engine control sits outside movement. `control_loose_ball` is an
+event that assigns `carrier = Some(id)`; `move_agents` moves whoever has no ball
+with `OffBallAct`, and whoever has it with `follow_carrier`. Two systems, two natures:
+first the player makes movements without the ball, then a different state replaces
+his action. That is the puppet: possession arrives at the player instead of being
+something he does.
 
-## Partita vera
+## Real match
 
-Un calciatore non smette di muoversi quando prende la palla. Continua a
-muoversi, e i movimenti che faceva nello spazio ora li fa con la palla: la
-controlla e cerca di tenerla nella propria disponibilità. Non esiste un
-"prima senza palla" e un "dopo con palla" come due nature del giocatore: c'è un
-movimento solo, che ora include la palla. Chi ottiene il possesso lo ottiene
-con le proprie caratteristiche — lettura, reattività, tecnica, velocità — non
-perché una soglia geometrica si è verificata.
+A footballer does not stop moving when he takes the ball. He keeps
+moving, and the movements he was making in space he now makes with the ball: he
+controls it and tries to keep it at his disposal. There is no
+"before without the ball" and "after with the ball" as two natures of the player: there is one
+movement, which now includes the ball. Whoever gains possession gains it
+with his own characteristics — reading, reactivity, technique, speed — not
+because a geometric threshold happened to be met.
 
-Dal primo all'ultimo minuto i giocatori restano **solo giocatori**: cambia la
-stanchezza e cambia il fatto di avere palla o meno, non cambia chi sono come
-atleti e come calciatori. Le loro caratteristiche non si sostituiscono con uno
-stato quando la palla arriva: sono sempre le stesse che leggono, corrono e
-controllano.
+From the first to the last minute players remain **only players**: what changes is
+fatigue and whether they have the ball or not, not who they are as
+athletes and as footballers. Their characteristics are not replaced by a
+state when the ball arrives: they are always the same ones reading, running and
+controlling.
 
-Con il filtro LUNA: il **dito** è la stanchezza che cresce e il pallone che va
-e viene; la **luna** è l'identità stabile dell'atleta, che in ogni minuto fa le
-stesse cose con le sue stesse qualità, con o senza palla. Il possesso non è un
-cambio di natura: è il suo stesso movimento, ora con la palla.
+With the LUNA filter: the **finger** is the growing fatigue and the ball coming and
+going; LUNA is the stable identity of the athlete, who every minute does the
+same things with the same qualities, with or without the ball. Possession is not a
+change of nature: it is his own movement, now with the ball.
 
-Il maintainer lo dice ancora: «non vogliamo burattini ma vogliamo giocatori
-evoluti cognitivamente che scelgono di fare la cosa giusta in base alla loro
-posizione in campo, la disposizione degli avversari e dei compagni (o no)».
-Con LUNA: il **dito** è la porzione di campo, gli avversari, i compagni — la
-scena che cambia a ogni istante; la **luna** è che la scelta resta del
-giocatore, che la legge con le sue qualità. Ogni atto — correre, controllare,
-passare, filtrare, tirare — dipende sempre e solo dalle sue capacità cognitive,
-psicologiche, fisiche e tecniche, lette nella scena: mai da una regola che lo
-sostituisce. La zona non è una tabella di
-comportamenti: è un fattore della scena. Se a centrocampo copre lo spazio e in
-area difende la porta, non è perché un confine gli impone l'atto, ma perché in
-quel punto vede un pericolo, uno spazio, un compagno diversi. Nel motore c'è già
-in nuce: `Place::Keeper { ball_in_area }`, `Threats`, `SpaceValues`, l'`asked`
-di fase. La tendenza per zona, se mai servirà, andrà cercata in ciò che il
-giocatore percepisce in quella zona, non assegnata come regola al posto della
-lettura — e sarà causa separata, con ADR e misura sua.
+The maintainer says it again: "we do not want puppets but cognitively evolved players who choose to do the right thing based on their position on the pitch, the arrangement of opponents and team-mates (or not)". *[translated]*
+With LUNA: the **finger** is the portion of the pitch, the opponents, the team-mates — the
+scene that changes every instant; LUNA is that the choice remains the
+player's, who reads it with his qualities. Every act — running, controlling,
+passing, threading, shooting — depends always and only on his cognitive,
+psychological, physical and technical abilities, read in the scene: never on a rule that
+replaces him. The zone is not a table of
+behaviours: it is a factor of the scene. If in midfield he covers the space and in
+the box he defends the goal, it is not because a boundary imposes the act on him, but because at
+that point he sees a different danger, space, team-mate. In the engine there is already
+the seed of this: `Place::Keeper { ball_in_area }`, `Threats`, `SpaceValues`, the phase's `asked`.
+A tendency per zone, if it is ever needed, must be sought in what the
+player perceives in that zone, not assigned as a rule in place of the
+reading — and it will be a separate cause, with its own ADR and measure.
 
-## Decisione
+## Decision
 
-1. Per una palla libera (nessun passaggio in arrivo), il controllo nasce
-   dall'atto con cui il giocatore si muove verso di essa: se ha scelto
-   `GoToBall` — atto che `choose_off_ball` ricava dalla sua lettura, dalla sua
-   intesa e dalle sue gambe — la palla è sua entro il `loose_control_radius_cm`
-   già dichiarato. Il movimento include il controllo; non serve un sistema di
-   controllo separato.
-2. Chi non si muove verso la palla fa movimenti senza palla e non la prende per
-   caso: la sua portata resta `ball_reach_cm`, dalla sua reattività. Nessun
-   numero nuovo, nessun dado, nessun bonus, nessun copione.
-3. Il gemello del burattino regge sulla catena intera: cambiando la lettura
-   (`game_reading`) cambia l'atto e cambia chi controlla la palla; se cambiasse
-   solo l'atto senza cambiare lettura o abilità, la causa sarebbe rigettata.
-4. ADR-082 resta valido nella scelta A (la palla libera è di chi legge di
-   poterci arrivare) e ADR-083 nel suo fatto (la palla libera rotola); la loro
-   diagnosi — "nessuno agisce per averla", "la palla è congelata" — è superata
-   da questa: il difetto è la separazione fra muoversi e giocare la palla.
-5. La zona di campo, gli avversari e i compagni restano fattori della scena
-   letta dal giocatore (`OffBallScene`), non regole che scelgono al posto suo:
-   nessuna tendenza per zona va codificata come copione.
+1. For a loose ball (no incoming pass), control is born
+   from the act with which the player moves towards it: if he chose
+   `GoToBall` — an act `choose_off_ball` derives from his reading, his
+   understanding and his legs — the ball is his within the already declared `loose_control_radius_cm`.
+   The movement includes the control; no separate control system is needed.
+2. Whoever does not move towards the ball makes off-ball movements and does not take it by
+   chance: his reach stays `ball_reach_cm`, from his reactivity. No
+   new numbers, no die, no bonus, no script.
+3. The puppet twin holds across the whole chain: changing the reading
+   (`game_reading`) changes the act and changes who controls the ball; if only
+   the act changed without the reading or ability changing, the cause would be rejected.
+4. ADR-082 stays valid in choice A (the loose ball is whoever reads he can reach it) and ADR-083 in its fact (the loose ball rolls); their
+   diagnosis — "nobody acts to have it", "the ball is frozen" — is superseded
+   by this one: the defect is the separation between moving and playing the ball.
+5. The zone of the pitch, the opponents and the team-mates stay factors of the scene
+   read by the player (`OffBallScene`), not rules that choose in his place:
+   no tendency per zone is to be coded as a script.
 
-## Conseguenze
+## Consequences
 
-Una causa alla volta: `SIM_VERSION` +1, voce in `CHANGELOG-SIM`, golden, P1 e
-gemello, `fmt`, `clippy`, `cargo test --workspace`, gate `closing`, misura
-42..101 e tabella autorevole aggiornata. Nessun merge in `main` senza
-autorizzazione.
+One cause at a time: `SIM_VERSION` +1, entry in `CHANGELOG-SIM`, golden, P1 and
+twin, `fmt`, `clippy`, `cargo test --workspace`, gate `closing`, measure
+42..101 and the authoritative table updated. No merge into `main` without
+authorisation.

@@ -1,91 +1,88 @@
-# ADR-088 — Chi corre a una ripresa si ferma sulla palla (DD-28)
+# ADR-088 — Whoever runs to a restart stops on the ball (DD-28)
 
-- **Status:** Accepted (delegated, 2026-11-20) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-20) — to be reviewed by the maintainer
 - **Date:** 2026-11-20
 - **Decision:** DD-28
-- **Amends:** SIM 150 (`send(id, spot, true)`, SIM 150: non teletrasportare 22 uomini in un tick)
-- **Depends on:** ADR-035 (nessun dado), ADR-052 (la scena letta), ADR-069 (passi piccoli, corpo continuo)
+- **Amends:** SIM 150 (`send(id, spot, true)`, SIM 150: do not teleport 22 men in one tick)
+- **Depends on:** ADR-035 (no dice), ADR-052 (the scene read), ADR-069 (small steps, continuous body)
 
-## Contesto
+## Context
 
-Il maintainer in 2.5D (seed 42): «prima di controllare la palla si avvicina e
-passa oltre poi torna sui suoi passi e la controlla» — non un caso, ma una cosa
-che si vede «in continuazione in partita». Filtrando con LUNA, il gesto non è
-quello di DD-22/ADR-082: la palla è in attesa di ripresa, fuori gioco, e chi la
-supera è il **battitore designato** a ogni punizione, angolo e calcio d'inizio.
+The maintainer in 2.5D (seed 42): "before controlling the ball he approaches and goes past it, then retraces his steps and controls it" — not a one-off, but something seen "continually in the match". *[translated]*
+Filtering with LUNA, the gesture is not the one of DD-22/ADR-082: the ball is awaiting a restart, out of play, and whoever goes past it is the
+**designated kicker** at every free kick, corner and kick-off.
 
-`call_restart` manda il battitore al punto con `send(taker, spot, true)`. Il
-`run` fu introdotto in SIM 150 per dire «vacci di corsa, ma al tuo passo, senza
-saltare 10-27 m in un tick come prima». In `move_agents`, però, `run` diventava
-`contests`, e a chi contesta il motore dà `top_s` senza frenata: il battitore
-arrivava a tutta velocità (75-100 cm/tick, `movement.json`), superava il punto
-anche di 6 m, girava e ci riprovava finché l'arbitro (`within`) non lo trovava
-abbastanza vicino per riprendere. La sosta si allungava e il gesto si vedeva a
-ogni ripresa.
+`call_restart` sends the kicker to the spot with `send(taker, spot, true)`. The
+`run` was introduced in SIM 150 to say "go at a run, but at your own pace, without
+jumping 10-27 m in one tick as before". In `move_agents`, however, `run` became
+`contests`, and whoever contests is given `top_s` by the engine without braking: the kicker
+arrived at full speed (75-100 cm/tick, `movement.json`), overshot the spot
+by as much as 6 m, turned and tried again until the referee (`within`) found him
+close enough to restart. The stoppage lengthened and the gesture was visible at
+every restart.
 
 ## LUNA
 
-Il dito: la posizione del battitore, il punto della ripresa, la distanza in
-centimetri, il contatore di tick, il `send(id, spot, true)`.
+The finger: the kicker's position, the restart spot, the distance in
+centimetres, the tick counter, the `send(id, spot, true)`.
 
-La luna: lo stesso giocatore, mandato a battere la ripresa, con la stessa
-velocità, la stessa accelerazione e lo stesso freno che ha in ogni altro istante
-della partita. Non cambia identità davanti alla barriera: cambia solo che il
-suo corpo riceve «corri» senza ricevere «frena quando arrivi». L'agency è
-nell'esecuzione del gesto — come arriva — non in quale gesto sceglie. La tattica
-non entra: nessun ordine dalla panchina dice dove fermarsi.
+LUNA: the same player, sent to take the restart, with the same
+speed, the same acceleration and the same brake he has at every other instant
+of the match. His identity does not change in front of the wall: only that his
+body receives "run" without receiving "brake when you arrive". *[translated]* The agency is
+in the execution of the gesture — how he arrives — not in which gesture he chooses. Tactics do not enter: no order from the bench says where to stop.
 
-## Decisione
+## Decision
 
-1. **Chi è mandato a un punto frena per arrivarci.** In `move_agents`, quando
-   `sent` contiene il giocatore, la velocità desiderata è
-   `top_s.min((2.0 * decel_s * (dist - arrive).max(0.0)).sqrt())`, con
-   `arrive = BODY_RADIUS_CM` (45 cm, SIM 173): la stessa frenata già usata per
-   chi arriva in un punto qualsiasi, ma che si esaurisce appena **prima**
-   dell'arrivo, non sul punto. «Run» resta il modo in cui va (non un
-   teletrasporto), non il permesso di portare momentum nel calcio.
-2. **Chi contesta un pallone vivo resta a tutta velocità.** La frenata vale
-   solo per `sent.is_some()`: pressing, contrasti e corse dietro al pallone non
-   cambiano. Nessun numero nuovo: la decelerazione è quella già dichiarata in
+1. **Whoever is sent to a spot brakes in order to arrive there.** In `move_agents`, when
+   `sent` contains the player, the desired velocity is
+   `top_s.min((2.0 * decel_s * (dist - arrive).max(0.0)).sqrt())`, with
+   `arrive = BODY_RADIUS_CM` (45 cm, SIM 173): the same braking already used for
+   whoever arrives at any point, but exhausted just **before**
+   arrival, not on the point. "Run" remains the manner of going (not a
+   teleport), not the permission to carry momentum into the kick.
+2. **Whoever contests a live ball stays at full speed.** Braking applies
+   only to `sent.is_some()`: pressing, challenges and runs after the ball do
+   not change. No new numbers: the deceleration is the one already declared in
    `movement.json`.
-3. **Il gemello del burattino regge.** Cambia l'esecuzione, non la scelta: a
-   scena uguale il giocatore sceglie lo stesso atto. Il guardiano
-   `a_man_sent_running_stops_at_his_place` in `spatial.rs` falliva prima (superava
-   il punto al tick 14, dopo esserci arrivato all'11) e passa ora.
+3. **The puppet twin holds.** What changes is the execution, not the choice: at
+   the same scene the player chooses the same act. The guard
+   `a_man_sent_running_stops_at_his_place` in `spatial.rs` failed before (overshot
+   the point at tick 14, having arrived at 11) and passes now.
 
-## La rifinitura del 173
+## The 173 finishing
 
-Vista la 2.5D del 172, il maintainer dice «mooooolto meglio», ma «succede ancora
-in misura minore»: «è come se avessero troppo momentum». La traccia del
-calcio d'inizio del seme 42 lo mostra: il battitore entra nell'attesa a 106 cm
-con 34 cm/tick, scorre fino a 15 cm oltre il punto, torna indietro. Il 172
-frenava verso d=0, ma l'arbitro rilascia a 90 cm (`reach = 2*BODY_RADIUS_CM`):
-il freno non era finito quando il piede era ancora in moto. Anticipando la fine
-della frenata a un raggio corpo (45 cm), al rilascio il battitore è a 41 cm dal
-pallone e non lo supera. Stesso filtro LUNA: il dito è la distanza dal pallone
-al rilascio, la luna è lo stesso giocatore che arriva con il piede fermo.
-Nessun numero nuovo — 45 e 90 cm sono il raggio del corpo e la portata
-dell'arbitro già usati da `resume_restart` e `all_arrived`.
-Provando a frenare esattamente a 90 cm il corpo si fermava a 96 cm, appena
-fuori portata: l'arbitro non lo rilasciava più e la partita si bloccava
-(25.000 tick). Per questo il freno finisce prima dell'attesa, non sull'attesa.
+Seeing the 172 2.5D, the maintainer says "mooooolto better", but "it still happens
+to a lesser extent": "it is as if they had too much momentum". *[translated]* The trace of
+the kick-off of seed 42 shows it: the kicker enters the wait at 106 cm
+with 34 cm/tick, slides to 15 cm past the point, comes back. The 172
+braked towards d=0, but the referee releases at 90 cm (`reach = 2*BODY_RADIUS_CM`):
+the brake was not finished when the foot was still moving. By anticipating the end
+of the braking at one body radius (45 cm), at release the kicker is 41 cm from the
+ball and does not pass it. Same LUNA filter: the finger is the distance from the ball
+at release, LUNA is the same player arriving with his foot still.
+No new numbers — 45 and 90 cm are the body radius and the referee's
+reach already used by `resume_restart` and `all_arrived`.
+Trying to brake exactly at 90 cm stopped the body at 96 cm, just
+out of reach: the referee no longer released it and the match froze
+(25.000 ticks). That is why the brake ends before the wait, not on the wait.
 
-## Scartate
+## Rejected
 
-- **Rimetterlo sul punto con un salto:** è il teletrasporto che SIM 150 ha
-  tolto (74 salti di 10-27 m a partita).
-- **Abbassare `top_s` per tutti:** rallenterebbe ogni contrasto, non solo
-  l'arrivo a una ripresa.
-- **Aumentare la tolleranza dell'arbitro:** allungherebbe ancora la sosta e
-  lascerebbe il gesto visibile.
+- **Putting him back on the spot with a jump:** that is the teleport SIM 150 removed
+  (74 jumps of 10-27 m per match).
+- **Lowering `top_s` for everyone:** it would slow every challenge, not only
+  arrival at a restart.
+- **Increasing the referee's tolerance:** it would lengthen the stoppage again and
+  leave the gesture visible.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 173 (172: prima frenata; 173: freno esaurito entro il raggio
-  corpo), golden rigenerati (primo seme di coppa con rigori 44, shootout pulito
-  e riusato dal test degli eventi), voce in `CHANGELOG-SIM.md`, P1 in
-  `spatial.rs` aggiornato; corretto anche l'off-by-one del guardiano del
-  kick-off in `golden_scenes.rs` (il ritardo si misura dal tick del gol, non
-  dal successivo): il 172 lo mascherava con l'overshoot.
-- La ripresa non si allunga più e il battitore arriva con il piede fermo mentre
-  si dispone la barriera. Nessun merge in `main` senza autorizzazione.
+- `SIM_VERSION` 173 (172: first braking; 173: braking exhausted within the body
+  radius), goldens regenerated (first cup seed with penalties, seed 44, clean shootout
+  and reused by the events test), entry in `CHANGELOG-SIM.md`, P1 in
+  `spatial.rs` updated; the off-by-one of the kick-off guard in
+  `golden_scenes.rs` is also corrected (the delay is measured from the goal tick, not
+  from the next one): the 172 masked it with the overshoot.
+- The restart no longer lengthens and the kicker arrives with his foot still while
+  the wall is being set. No merge into `main` without authorisation.

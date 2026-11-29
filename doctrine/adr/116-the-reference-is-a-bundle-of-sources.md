@@ -1,87 +1,39 @@
-# ADR-116 — La verità è un fascicolo di fonti, non un fornitore (DD-96)
+# ADR-116 — The truth is a bundle of sources, not one provider (DD-96)
 
-- **Status:** Accepted (delegated, 2026-11-27) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-27) — to be reviewed by the maintainer
 - **Date:** 2026-11-27
 - **Decision:** DD-96
-- **Attua:** la scelta del maintainer di tenere aperta la fonte delle statistiche L0
-- **Emendamento (2026-11-29, DD-121):** nessuna fonte è verità assoluta o
-  imprescindibile. Ogni fonte dichiarata contribuisce solo con il proprio
-  intervallo; il range è l'unione degli intervalli e `cop` dice quante fonti
-  contengono il valore del motore. È uno strumento di diagnosi, non un diktat:
-  non impone scelte al giocatore né valori alle rose, e `uncovered` invita a
-  indagare il comportamento con partita vera e LUNA, non a muovere numeri.
-- **Depends on:** ADR-008, ADR-052, `context/RULES.md` A4 e A5-bis, DD-121
+- **Implements:** the maintainer's choice to keep the source of the L0 statistics open
+- **Amendment (2026-11-29, DD-121):** no source is absolute truth or indispensable. Every declared source contributes only its own interval; the range is the union of the intervals and `cop` says how many sources contain the engine's value. It is a diagnostic tool, not a diktat: it imposes no choices on the player and no values on the squads, and `uncovered` invites investigating the behaviour with a real match and LUNA, not moving numbers.
+- **Depends on:** ADR-008, ADR-052, `context/RULES.md` A4 and A5-bis, DD-121
 
-## Il problema
+## The problem
 
-L0 confronta il motore con `L0-match/reference/serie-a-2017-18.json`, un solo
-referto Wyscout. La ricerca del 27 novembre 2026 mostra che fonti diverse
-contano la stessa voce in modo diverso (per i passaggi 995 contro 887 in una
-stessa partita; per i duelli aerei 15 contese contro 38 righe), e che nessun
-fornitore aperto copre da solo tutte le metriche con la definizione che il
-motore misura: Wyscout lascia quattro voci non confrontabili, Sofascore ha 22
-conteggi ma 14 senza riga evento attribuibile. Fissare un fornitore nel codice
-costringerebbe a rifare un ADR a ogni cambio e
-inviterebbe a scegliere la fonte guardando quale avvicina il motore alla banda:
-è A5-bis.
+L0 compares the engine with `L0-match/reference/serie-a-2017-18.json`, a single Wyscout report. The research of 27 November 2026 shows that different sources count the same item differently (995 against 887 passes in one match; 15 contested aerial duels against 38 rows), and that no open provider alone covers all metrics with the definition the engine measures: Wyscout leaves four items non-comparable, Sofascore has 22 counts but 14 without an attributable event row. Fixing one provider in the code would force an ADR rewrite at every change and invite choosing the source by which one brings the engine closer to the band: that is A5-bis.
 
-## Decisione
+## Decision
 
-Il riferimento L0 non è un singolo file, ma un **fascicolo** (`bundle.json`):
-un manifesto dati che dichiara, per ogni metrica misurata, le fonti reali che la
-descrivono. (DD-121 emenda il testo originario: non c'è una fonte "che la
-fornisce" in senso assoluto; tutte le fonti dichiarate pesano ugualmente come
-estremi di un intervallo.) Più fonti possono convivere; una voce può restare
-dichiarata non confrontabile con il suo motivo, senza essere riempita da un
-aggregato per fare il conteggio.
+The L0 reference is not a single file but a **bundle** (`bundle.json`): a data manifest declaring, for every measured metric, the real sources that describe it. (DD-121 amends the original text: there is no source "that provides it" in an absolute sense; all declared sources weigh equally as endpoints of an interval.) Several sources can coexist; an item may remain declared non-comparable with its reason, without being filled by an aggregate just to make the count.
 
-Ogni fonte dichiara provenienza, licenza, granularità e se le sue righe sono
-attribuibili a un giocatore. Il filtro è sempre **partita vera e LUNA**:
+Every source declares provenance, licence, granularity and whether its rows are attributable to a player. The filter is always **real match and LUNA**:
 
-- **partita vera:** valori di partite reali osservate, per partita, con fonte e
-  licenza note. Non bastano totali di squadra, numeri di un modello o numeri
-  scelti per avvicinare il motore.
-- **LUNA:** la riga riconduce l'esito a un attore che legge la scena e sceglie
-  COME agire. Un'etichetta di osservatore o un totale di squadra è il dito; può
-  essere un cross-check, non la verità su quella scelta.
+- **real match:** values from observed real matches, per match, with known source and licence. Team totals, model numbers or numbers chosen to bring the engine closer are not enough.
+- **LUNA:** the row traces the outcome to an actor who reads the scene and chooses HOW to act. An observer's label or a team total is the finger; it can be a cross-check, not the truth about that choice.
 
-Il comando `ds-reference bundle` appiattisce il fascicolo nel formato che
-`compare` legge già, validando che ogni metrica abbia una fonte, che la fonte sia
-di partite reali, con granularità `event` o `frame`, attribuibile a un attore e
-con licenza dichiarata. Una fonte `aggregate` può stare nel fascicolo come
-cross-check, ma il costruttore la rifiuta come verità. Nessun numero della
-banda viene scelto dalla distanza dal motore.
+The command `ds-reference bundle` flattens the bundle into the format `compare` already reads, validating that every metric has a source, that the source is from real matches, with `event` or `frame` granularity, attributable to an actor and with a declared licence. An `aggregate` source may be in the bundle as a cross-check, but the builder rejects it as truth. No band number is chosen from the distance to the engine.
 
-Il nucleo del gioco non legge il fascicolo (ADR-008): solo `ds-reference`, che
-è uno strumento. Non cambia `SIM_VERSION`, nessun golden, nessun parametro.
+The game's core does not read the bundle (ADR-008): only `ds-reference`, which is a tool. `SIM_VERSION` does not change, nor golden nor parameters.
 
-## Conseguenze
+## Consequences
 
-- Il fascicolo originario conteneva solo Wyscout 2017-18; dal 2026-11-29
-  (DD-121) può dichiarare più fonti per metrica e il confronto usa l'unione
-  degli intervalli con `cop`. Anche con una fonte sola il range coincide con la
-  banda storica: la decisione apre la forma, non impone numeri.
-- Il range e `cop` sono diagnostica: non cambiano il motore, non impongono
-  scelte al giocatore e non fissano valori alle rose (che in L2 usano stime
-  dichiarate come `characteristics`, non tarature L0).
-- Un nuovo fornitore con lo stesso schema entra come file JSON e righe del
-  manifesto: **nessuna ricompilazione e nessun nuovo ADR**. Un formato nuovo
-  aggiunge un lettore e un ramo alla CLI di `ds-reference`: nessun crate L0/L1.
-- Un nuovo ADR serve solo se il provider cambia il significato di una metrica
-  esistente, se cambia la regola di scelta della verità, o se cambiano bande o
-  modello.
-- `compare` legge `comparable` e `note` dal reference quando presenti, con
-  fallback all'enum: i file storici restano validi e le note per fonte non
-  vengono più perse.
+- The original bundle contained only Wyscout 2017-18; since 2026-11-29 (DD-121) it can declare several sources per metric and the comparison uses the union of intervals with `cop`. Even with a single source the range coincides with the historical band: the decision opens the form, it does not impose numbers.
+- The range and `cop` are diagnostics: they do not change the engine, impose choices on the player or fix values for the squads (which in L2 use estimates declared as `characteristics`, not L0 tuning).
+- A new provider with the same schema enters as a JSON file and manifest rows: **no recompilation and no new ADR**. A new format adds a reader and a CLI branch to `ds-reference`: no L0/L1 crate.
+- A new ADR is needed only if the provider changes the meaning of an existing metric, if the truth-selection rule changes, or if bands or model change.
+- `compare` reads `comparable` and `note` from the reference when present, with fallback to the enum: historical files remain valid and per-source notes are no longer lost.
 
-## Scartate
+## Rejected
 
-- **Sostituire Wyscout con Sofascore come unica verità.** Copre 22 conteggi ma
-  14 sono totali di squadra senza riga evento; per il filtro LUNA non può essere
-  verità per quelle metriche. Sceglierlo perché certi numeri si avvicinano è
-  A5-bis.
-- **Un trait o un registry di provider nel codice.** Oggi la scelta è una riga
-  di dati; un'astrazione servirebbe solo a preparare un futuro che il manifesto
-  già gestisce.
-- **Lasciare che `compare` scelga la fonte guardando il risultato.** La scelta
-  è nel manifesto, fissata prima della misura.
+- **Replacing Wyscout with Sofascore as sole truth.** It covers 22 counts but 14 are team totals without an event row; by the LUNA filter it cannot be truth for those metrics. Choosing it because some numbers come closer is A5-bis.
+- **A trait or a provider registry in code.** Today the choice is a line of data; an abstraction would only prepare a future the manifest already handles.
+- **Letting `compare` choose the source by looking at the result.** The choice is in the manifest, fixed before the measure.

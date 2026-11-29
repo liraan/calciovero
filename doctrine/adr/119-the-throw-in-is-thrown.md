@@ -1,79 +1,39 @@
 # ADR-119 — The throw-in is thrown (DD-99)
 
-- **Status:** Accepted (delegated, 2026-11-27) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-27) — to be reviewed by the maintainer
 - **Date:** 2026-11-27
 - **Decision:** DD-99
 - **Depends on:** ADR-039, ADR-040, ADR-051, ADR-062, ADR-080, Law 15, Law 10
-- **Amends:** ADR-080 §Decisione (il primo atto del battitore di una rimessa è il lancio, non un calcio qualsiasi)
+- **Amends:** ADR-080 §Decision (the restart taker's first act of a throw-in is the throw, not any kick)
 
-## Il problema
+## The problem
 
-T17 dell'audit (`context/plans/CODE-AUDIT.md:179`) elenca fra i difetti che
-cambiano la partita: «la rimessa è calciata; gol diretto da rimessa».
-`resume_restart` consegna la palla al battitore (`set_pieces.rs:208-226`) ed
-egli entra nel normale ciclo decisionale: `build_choice` gli offre anche
-`Shoot`, `Clear`, `Carry` e `Hold`; il passaggio usa il piede, perché `throw`
-nasceva solo da `from_hands`, cioè solo dal portiere (`thought.rs:474`). La
-rimessa veniva quindi calciata e poteva entrare direttamente: la Regola 15
-vieta entrambe le cose.
+T17 of the audit (`context/plans/CODE-AUDIT.md:179`) lists among the defects that change the match: "the throw-in is kicked; direct goal from a throw-in". `resume_restart` hands the ball to the taker (`set_pieces.rs:208-226`) and he enters the normal decision cycle: `build_choice` also offers him `Shoot`, `Clear`, `Carry` and `Hold`; the pass uses the foot, because `throw` was born only from `from_hands`, i.e. only from the goalkeeper (`thought.rs:474`). The throw-in was therefore kicked and could go straight in: Rule 15 forbids both.
 
-## I filtri
+## The filters
 
-- **partita vera:** il dito è il gesto del lancio, con le due mani, desde la
-  linea laterale; la luna è lo stesso battitore che legge i compagni e sceglie
-  **a chi** lanciare. Nessun giocatore vero tira in porta da una rimessa, né
-  la calcia.
-- **LUNA:** la Regola 15 fissa *quale gesto* è lecito al primo tocco, non
-  *quale compagno* scegliere: l'agency resta tutta nella lettura del ricevitore
-  e del suo movimento (ADR-040, ADR-052). Non è un clamp sul COME: è una
-  regola del gioco, come il calcio di rigore di ADR-070 e la punizione
-  indiretta quando ci sarà. preferences-010 vieta le scelte imposte, non le
-  Leggi.
+- **real match:** the finger is the throwing gesture, with both hands, from the touchline; LUNA is the same taker who reads his mates and chooses **whom** to throw to. No real player shoots at goal from a throw-in, nor kicks it.
+- **LUNA:** Rule 15 fixes *which gesture* is lawful at the first touch, not *which mate* to choose: all agency remains in reading the receiver and his movement (ADR-040, ADR-052). It is not a clamp on the HOW: it is a rule of the game, like ADR-070's penalty kick and the indirect free kick when it exists. preferences-010 forbids imposed choices, not the Laws.
 
-## Decisione
+## Decision
 
-1. `PerceivedScene` porta `throw_in`, letta da `restart_pass` come già fa
-   `penalty_kick` per la Regola 14. In `build_choice`, con `throw_in` il
-   battitore vede solo le opzioni di passaggio (`Pass`, `Loft`, `Through`):
-   può scegliere chi riceve, non può tirare, spazzare, condurre né fermare
-   la palla.
-2. Il passaggio della rimessa usa `throw = true` in `resolve_pass`: la
-   velocità e l'abilità delle mani sono già dichiarate in `kick.json`
-   (`throw_speed_cm_per_tick`, `throw_max_cm`, il gesto del portiere), senza
-   numero nuovo e senza taratura (A5-bis). La distanza di 2 m resta fuori,
-   come da T18/ADR già chiuso.
-3. `Pending` porta `throw_in`: un pallone lanciato dentro la porta senza che
-   un altro giocatore lo tocchi non è gol (Regola 15) ma uscita di fondo —
-   rinvio o angolo secondo l'ultimo tocco, già calcolato da
-   `rules::out_of_play` (Regola 10). Nessun evento o banda nuova.
+1. `PerceivedScene` carries `throw_in`, read by `restart_pass` as `penalty_kick` already does for Rule 14. In `build_choice`, with `throw_in` the taker sees only the passing options (`Pass`, `Loft`, `Through`): he can choose who receives, he cannot shoot, clear, carry or stop the ball.
 
-Le altre riprese restano come sono: ADR-080 governa la palla morta e la
-scelta del battitore, SIM 218 racconta una sola volta il calcio di ripresa,
-la distanza del muro e il fuorigioco non cambiano.
+2. The throw-in pass uses `throw = true` in `resolve_pass`: velocity and hand skill are already declared in `kick.json` (`throw_speed_cm_per_tick`, `throw_max_cm`, the keeper's gesture), with no new number and no tuning (A5-bis). The 2 m distance stays out, as per the already closed T18/ADR.
 
-## Conseguenze
+3. `Pending` carries `throw_in`: a ball thrown into the goal without another player touching it is not a goal (Rule 15) but a goal kick — or a corner according to the last touch, already calculated by `rules::out_of_play` (Rule 10). No new event or band.
 
-- Gemello in `read.rs` (`a_throw_in_is_only_a_throw_to_a_mate`): stessa scena,
-  stesso attore; a palla viva ha anche il tiro, a rimessa solo il lancio a un
-  compagno.
-- Gemello in `ball.rs` (`a_direct_throw_into_the_goal_is_not_a_goal`): lo
-  stesso attraversamento del piano conta gol per un passaggio, rinvio per un
-  lancio.
-- `SIM_VERSION` +1, golden L0/L1 e semi rigenerati, voce in
-  `CHANGELOG-SIM.md`, misura `ds-reference 42..101` in `L0-CALIBRATION.md`.
-  Le righe fuori banda si indagano, non si tarano (A5-bis).
+The other restarts stay as they are: ADR-080 governs the dead ball and the taker's choice, SIM 218 reports the restart kick once, the wall distance and offside do not change.
 
-## Scartate
+## Consequences
 
-- **Interpretare T17 come "rendi le riprese palla in movimento".** Il testo
-  dell'audit è nell'elenco dei difetti: sono da correggere, non da
-  introdurre. Il comportamento opposto contraddice le Leggi 13-15.
-- **Vietare il gol con un secondo controllo post-hoc in `ball.rs` senza
-  distinguere il lancio.** Sarebbe un filtro sull'etichetta, non una regola
-  letta dall'atto: il flag vive nel `Pending` del lancio.
-- **Aggiungere una soglia o una finestra "lancio corto/lungo".** Nessuna
-  fonte la dà e non serve: `kick.json` ha già la velocità del lancio.
-- **Introdurre la punizione indiretta in questo cantiere.** L'ABI degli
-  eventi è chiusa (`event.rs`):serve una decisione dottrinale separata, non
-  un effetto collaterale della rimessa. T17 resta parzialmente aperto su
-  quel punto e sul primo calcio delle altre riprese.
+- Twin in `read.rs` (`a_throw_in_is_only_a_throw_to_a_mate`): same scene, same actor; with live ball he also has the shot, at a throw-in only the throw to a mate.
+- Twin in `ball.rs` (`a_direct_throw_into_the_goal_is_not_a_goal`): the same crossing of the plane counts as a goal for a pass, a goal kick for a throw.
+- `SIM_VERSION` +1, L0/L1 golden and seeds regenerated, entry in `CHANGELOG-SIM.md`, measure `ds-reference 42..101` in `L0-CALIBRATION.md`. Out-of-band rows are investigated, not tuned (A5-bis).
+
+## Rejected
+
+- **Interpreting T17 as "make restarts live balls".** The audit's text is in the list of defects: they are to be fixed, not introduced. The opposite behaviour contradicts Laws 13-15.
+- **Forbidding the goal with a second post-hoc check in `ball.rs` without distinguishing the throw.** It would be a filter on the label, not a rule read from the act: the flag lives in the throw's `Pending`.
+- **Adding a threshold or a "short/long throw" window.** No source gives one and it is not needed: `kick.json` already has the throw's velocity.
+- **Introducing the indirect free kick in this work site.** The event ABI is closed (`event.rs`): it needs a separate doctrinal decision, not a side effect of the throw-in. T17 remains partially open on that point and on the first kick of the other restarts.

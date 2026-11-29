@@ -8,36 +8,36 @@
 
 *Written in Italian as the project's working language; the decision is binding as written.*
 
-## Contesto
+## Context
 
-L'ADR-059 §2 fa arrivare ogni istruzione a tutti dal tick successivo. In campo non è così: dalla panchina si urla una parola, si fa un gesto a chi guarda, si passa un foglietto quando il gioco si ferma. La decisione AP vuole i canali in L0, come modulo consigliato: acceso di base, e spento torna l'arrivo immediato di oggi. Le decisioni AM e AO mettono in L0 l'intervallo e le pause idriche, che sono le pause in cui passa tutto.
+ADR-059 §2 makes every instruction reach everyone from the next tick. On the pitch it is not like that: from the bench one shouts a word, makes a gesture to someone who is looking, passes a note when play stops. Decision AP wants the channels in L0, as a recommended module: on by default, and switched off it returns to today's immediate arrival. Decisions AM and AO put half-time and water breaks in L0; these are the pauses through which everything passes.
 
 ## LUNA
 
-Un'istruzione non è un ordine al computer: deve arrivare a chi gioca, per una strada che ha il suo tempo e i suoi limiti.
+An instruction is not an order to a computer: it has to reach the player, along a road with its own time and its own limits.
 
-## Partita vera
+## Real match
 
-- **Come lo riconoscono gli attori:** l'allenatore che urla "più alti!", il terzino che si gira verso la panchina e vede il gesto, il capitano che riceve il foglietto durante un infortunio, la squadra intorno all'allenatore nella pausa idrica.
-- **Da cosa dipende:** da quanto c'è da dire e da quando il gioco si ferma.
-- **Chi lo produce:** l'allenatore che sceglie il canale, il giocatore che guarda la panchina, l'arbitro che ferma il gioco.
+- **How the actors recognise it:** the coach shouting "higher up!", the full-back turning towards the bench and seeing the gesture, the captain receiving the note during an injury, the team gathered round the coach at the water break.
+- **What it depends on:** how much there is to say and when play stops.
+- **Who produces it:** the coach choosing the channel, the player looking at the bench, the referee stopping play.
 
-## Decisione
+## Decision
 
-1. **Ogni istruzione arriva per un canale** (`Instruction.channel`):
-   - **la voce:** un messaggio breve, a tutti, dal tick successivo. Senza volume né distanza: scelta del maintainer, sarebbe frustrante.
-   - **il gesto:** arriva quando uno dei suoi giocatori in campo ha la panchina nel cono di vista (la percezione di L0), e lui lo passa ai compagni.
-   - **la pausa:** qualunque cosa, anche una lavagna nuova, alla prima pausa dopo che è stata data. Le pause sono il colpo che ferma il gioco, l'intervallo, la pausa idrica e il cambio, perché chi entra porta il foglietto.
-2. **Il canale lo sceglie il gioco** se il manager non lo sceglie, da quanto c'è da dire. Le istruzioni rapide, le transizioni, l'intenzione e i cambi vanno a voce. Una lavagna che sposta al massimo due posti va a voce (il richiamo a un giocatore, lo scambio di due); una che ne sposta di più, o che cambia i disegni per terzi, va alla pausa. Il manager può scegliere lui il canale.
-3. **Le pause idriche** sono una regola della competizione (`MatchRules.water_breaks`, i minuti). L'arbitro ferma il gioco alla prima interruzione dopo ciascun minuto, ed è una pausa. Ogni pausa idrica allunga il tempo di tre minuti, la durata della pausa di raffreddamento della FIFA.
-4. **Il fatto dell'istruzione si racconta quando arriva alla squadra**, non quando la si dà.
-5. **È un modulo consigliato** (`Match.channels`, acceso di base). Spento, ogni istruzione arriva a tutti dal tick successivo, come prima.
+1. **Every instruction arrives through a channel** (`Instruction.channel`):
+   - **the voice:** a short message, to everyone, from the next tick. No volume and no distance: a maintainer's choice, it would be frustrating.
+   - **the gesture:** it arrives when one of his players on the pitch has the bench in his cone of vision (L0 perception), and he passes it on to his team-mates.
+   - **the pause:** anything, even a new tactical board, at the first pause after it was given. Pauses are the blow that stops play, half-time, the water break and the substitution, because the man coming on brings the note.
+2. **The channel is chosen by the game** if the manager does not choose it, from how much there is to say. Quick instructions, transitions, intention and substitutions go by voice. A board that moves at most two positions goes by voice (a call to one player, a swap of two); one that moves more, or that changes the drawings for third men, goes to the pause. The manager can choose the channel himself.
+3. **Water breaks** are a competition rule (`MatchRules.water_breaks`, the minutes). The referee stops play at the first stoppage after each minute, and it is a pause. Each water break adds three minutes to the time, the length of the FIFA cooling break.
+4. **The fact of the instruction is narrated when it reaches the team**, not when it is given.
+5. **It is a recommended module** (`Match.channels`, on by default). Off, every instruction reaches everyone from the next tick, as before.
 
-## Conseguenze
+## Consequences
 
-- Le istruzioni a voce arrivano come prima: i golden, anche quello con le istruzioni, restano identici.
-- **Non ancora:**
-  - i segnali preparati in settimana che fanno scattare i piani "se, allora", e l'allenatore espulso con il vice: sono moduli della 0.2;
-  - nella GUI la scelta del canale e la vista di chi ha ricevuto l'istruzione;
-  - l'effetto psicologico dei discorsi, all'intervallo e nei richiami. Arriva con gli stati psicologici e i tratti che li leggono (L1, decisione AM), come scritto per il maintainer (strada A).
-- Il compagno che ripete è oggi immediato: chi vede il gesto lo dice a tutti a voce, e la voce non ha distanza.
+- Voice instructions arrive as before: the goldens, including the one with instructions, stay identical.
+- **Not yet:**
+  - signals prepared during the week that trigger "if, then" plans, and the coach sent off with his assistant: modules of 0.2;
+  - in the GUI, the choice of channel and the view of who received the instruction;
+  - the psychological effect of team talks, at half-time and in individual calls. It arrives with the psychological states and the traits that read them (L1, decision AM), as written for the maintainer (road A).
+- The team-mate who repeats is immediate today: whoever sees the gesture tells everyone by voice, and the voice has no distance.

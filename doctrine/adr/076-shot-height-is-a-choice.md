@@ -1,25 +1,24 @@
-# ADR-076 — Shot height is a choice (OI-100, radice rimasta)
+# ADR-076 — Shot height is a choice (OI-100, the root that remained)
 
 - **Status:** Accepted (delegated, 2026-11-19) — to be reviewed by the maintainer
 - **Date:** 2026-11-19
 - **Decision:** DD-17, from OI-100
 - **Depends on:** ADR-046, ADR-047, ADR-052
 
-## Contesto
+## Context
 
-Il tiro era sempre basso (contact_height 0.0), tranne il pallonetto. Nel
-vero il tiratore sceglie l'altezza in funzione del portiere e della scena.
+The shot was always low (contact_height 0.0), apart from the chip. In a real match the shooter chooses the height according to the goalkeeper and the scene.
 
-## Decisione
+## Decision
 
-1. Per ogni post e potenza, oltre al tiro basso si aggiunge un candidato
-   alto (contact_height 1.0), più difficile da piazzare (geom 0.85) e più
-   rischioso (risk 0.1). Vince solo se il tiratore legge il gioco e
-   accetta il rischio.
-2. Il pallonetto resta candidato separato.
+1. For every post and power, besides the low shot a high candidate is
+   added (contact_height 1.0), harder to place (geom 0.85) and more
+   risky (risk 0.1). It wins only if the shooter reads the game and
+   accepts the risk.
+2. The chip stays a separate candidate.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 159. Golden rigenerato.
-- La taratura dell'altezza del tiro (OI-100) resta aperta: i tiri da vicino
-  sono ancora troppo precisi (97 % contro 46 % reale).
+- `SIM_VERSION` 159. Golden regenerated.
+- The tuning of shot height (OI-100) stays open: closer shots
+  are still too accurate (97% against 46% real).

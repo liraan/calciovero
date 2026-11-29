@@ -1,57 +1,31 @@
-# ADR-115 — Il portiere è letto nel suo tick (DD-95)
+# ADR-115 — The keeper is read in his own tick (DD-95)
 
-- **Status:** Accepted (delegated, 2026-11-27) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-27) — to be reviewed by the maintainer
 - **Date:** 2026-11-27
 - **Decision:** DD-95
-- **Attua:** `context/plans/CODE-AUDIT.md` T10; `context/RULES.md` C3
+- **Implements:** `context/plans/CODE-AUDIT.md` T10; `context/RULES.md` C3
 - **Depends on:** ADR-035, ADR-051, ADR-062, ADR-069
 
-## Il problema
+## The problem
 
-In `advance_ball` la palla avanzava, veniva giudicato l'attraversamento della
-linea (`check_shot_crossing`) e solo dopo si muovevano i corpi
-(`move_bodies`). Il portiere che parava era quindi quello del tick precedente:
-con LUNA, il dito è la palla che passa il piano della porta e la luna è
-l'uomo che legge quel volo e sceglie COME andargli incontro; un corpo fermo
-al tick prima non è la scena che ha letto. Era T10 in `CODE-AUDIT.md`, noto
-dal 2026-11-16 e rimasto aperto «con un ADR».
+In `advance_ball` the ball advanced, the line crossing was judged (`check_shot_crossing`) and only afterwards did the bodies move (`move_bodies`). The keeper who saved was therefore the one from the previous tick: with LUNA, the finger is the ball passing the goal plane and LUNA is the man who reads that flight and chooses HOW to meet it; a body frozen at the previous tick is not the scene he read. It was T10 in `CODE-AUDIT.md`, known since 2026-11-16 and left open "with an ADR".
 
-## Decisione
+## Decision
 
-`move_bodies` corre prima di `check_shot_crossing`, subito dopo
-`spatial.advance_ball()`. La parata usa la posizione del portiere in quello
-stesso tick, come già fa per ogni altro contatto nello stesso piccolo passo
-(ADR-069). L'ordine delle altre fasi resta invariato.
+`move_bodies` runs before `check_shot_crossing`, immediately after `spatial.advance_ball()`. The save uses the keeper's position in that same tick, as it already does for every other contact in the same small step (ADR-069). The order of the other phases is unchanged.
 
-La guardia `the_keeper_moves_before_the_shot_crosses` legge il sorgente di
-`state.rs` e fallisce se i due passi si invertono: non è una nuova regola, è
-l'invariante dell'ordine. Non è un gemello di scena perché non nasce né
-scompare un atto: cambia soltanto a quale istante dello stesso tick si legge
-un corpo già presente.
+The guard `the_keeper_moves_before_the_shot_crosses` reads `state.rs`'s source and fails if the two steps are swapped: it is not a new rule, it is the ordering invariant. It is not a scene twin because no act is born or disappears: only the instant of the same tick at which an already-present body is read changes.
 
-Con LUNA: non si toglie al portiere la scelta di uscire, restare o tuffarsi;
-si smette di giudicare la sua scelta con il corpo di un istante fa.
+With LUNA: the keeper is not deprived of the choice to come out, stay or dive; we simply stop judging his choice with the body of an instant earlier.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 222 → 223; golden L0 base/istruito/coppa, golden L1 e
-  fixture rigenerati; `CHANGELOG-SIM.md` 223 e misura `ds-reference 42..101`
-  in `L0-CALIBRATION.md`.
-- La misura resta a 15 su 20 confrontabili in banda: gol 5,28 → 5,02
-  (ancora fuori), parate 5,08 → 5,83, tiri in porta 9,85 → 10,23,
-  rimesse 22,75 → 20,57 (peggiorano), duelli aerei 8,22 → 8,10. Non chiude
-  nessuna delle cinque righe fuori banda: è correttezza di stato, non una
-  taratura (A5-bis).
-- `resolve_save`, la portata in `save.json`, la geometria dei pali e il
-  giudizio dell'evento `on_target` non cambiano.
+- `SIM_VERSION` 222 → 223; base/instructed/cup L0 golden, L1 golden and fixtures regenerated; `CHANGELOG-SIM.md` 223 and measure `ds-reference 42..101` in `L0-CALIBRATION.md`.
+- The measure stays at 15 out of 20 comparable in band: goals 5,28 → 5,02 (still out), saves 5,08 → 5,83, shots on target 9,85 → 10,23, throw-ins 22,75 → 20,57 (worse), aerial duels 8,22 → 8,10. It closes none of the five out-of-band rows: it is state correctness, not tuning (A5-bis).
+- `resolve_save`, the reach in `save.json`, the geometry of the posts and the judgement of the `on_target` event do not change.
 
-## Scartate
+## Rejected
 
-- **Tarare la portata del portiere per alzare le parate.** `save.json`
-  dichiara i parametri arbitrari e la taratura rimandata a L3; sceglierli
-  guardando i gol violerebbe A5-bis e la riga `saves` è già in banda (T11).
-- **Spostare tutto l'aggiornamento dei corpi prima dell'avanzamento della
-  palla.** Cambierebbe anche chi può toccare il pallone in volo, fuori da
-  T10: il minimo necessario è spostare una sola chiamata.
-- **Una nuova opzione di parata.** Il portiere ha già tutte le scelte; il
-  difetto era nell'istante in cui veniva letto, non in quello che poteva fare.
+- **Tuning the keeper's reach to raise saves.** `save.json` declares the arbitrary parameters and defers tuning to L3; choosing them by looking at goals would violate A5-bis and the `saves` row is already in band (T11).
+- **Moving all body updates before the ball's advance.** It would also change who can touch the ball in flight, outside T10: the minimum necessary is moving a single call.
+- **A new save option.** The keeper already has every choice; the defect was in the instant at which he was read, not in what he could do.

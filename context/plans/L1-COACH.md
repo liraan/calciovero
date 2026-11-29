@@ -1,237 +1,237 @@
-# L1 · L'allenatore (`ds-coach`)
+# L1 · The coach (`ds-coach`)
 
-Il piano del plugin allenatore di L1: cosa sceglie ogni allenatore prima della partita, da cosa, e come lo fa senza dadi. In partita reagisce la panchina di L0 (decisione T), che legge il piano scritto qui. Decisioni da AF ad AP (maintainer, 16 novembre 2026), con i filtri partita vera, LUNA e futuribilità.
+The plan for L1's coach plugin: what each coach chooses before the match, from what, and how he does it without dice. During the match it is L0's bench that reacts (decision T), which reads the plan written here. Decisions AF to AP (maintainer, 16 November 2026), with the real-match, LUNA and future-proofing filters.
 
-Il quadro è in [`L1.md`](L1.md); le istruzioni in partita sono dell'[ADR-059](../../doctrine/adr/059-the-coach-speaks-during-the-match.md).
+The overview is in [`L1.md`](L1.md); in-match instructions are from [ADR-059](../../doctrine/adr/059-the-coach-speaks-during-the-match.md).
 
-## Il principio
+## The principle
 
-Il calcio di riferimento è quello moderno: ogni club ha analisti e dati su ogni avversario, e prepara ogni partita con un piano. L'allenatore del gioco fa lo stesso. Sceglie sulle stime, mai sul piano A; le sue scelte sono geometria e intenzioni che il motore di L0 sa già leggere; nessuna scelta cambia una caratteristica di un giocatore (ADR-059 §3).
+The reference football is modern football: every club has analysts and data on every opponent, and prepares every match with a plan. The game's coach does the same. He chooses on estimates, never on plane A; his choices are geometry and intentions that the L0 engine already knows how to read; no choice changes a player's characteristic (ADR-059 §3).
 
-## Cosa sceglie prima della partita
+## What he chooses before the match
 
-1. **Le persone:** l'undici, la panchina, il capitano, i rigoristi, chi batte punizioni e angoli.
-2. **Il piano:** il modulo e la disposizione di ogni fase (con la palla, nelle transizioni, senza la palla), l'altezza del blocco, l'ampiezza, le due scelte di transizione, le istruzioni rapide accese, le istruzioni individuali, i cambi già decisi.
-3. **Il piano gara sull'avversario** (sotto, "Il piano gara").
+1. **The people:** the eleven, the bench, the captain, the penalty takers, who takes free kicks and corners.
+2. **The plan:** the formation and the arrangement of every phase (with the ball, in transitions, without the ball), the block's height, the width, the two transition choices, the quick instructions enabled, the individual instructions, the already-decided substitutions.
+3. **The match plan on the opponent** (below, "The match plan").
 
-Quanti in panchina e quanti cambi lo dicono le regole, che sono dati modulari con la loro stagione di validità.
+How many on the bench and how many substitutions are stated by the rules, which are modular data with their season of validity.
 
-## Un attore come i giocatori (decisione AH)
+## An actor like the players (decision AH)
 
-L'allenatore avversario non è un'intelligenza artificiale a parte: è un **attore**, costruito come un giocatore, e lo stesso varrà per lo staff e la dirigenza in L2. Ognuno sceglie con le sue caratteristiche e le sue abilità. La catena è quella di `VISION.md` §3 e di `L0-match/design/CHARACTERISTICS-AND-ABILITIES.md`:
+The opposing coach is not a separate artificial intelligence: he is an **actor**, built like a player, and the same will go for staff and management in L2. Each chooses with his own characteristics and abilities. The chain is that of `VISION.md` §3 and `L0-match/design/CHARACTERISTICS-AND-ABILITIES.md`:
 
-- **le caratteristiche** sono le radici: nascoste (piano A, nel caveau di `ds-db`, dietro la sua porta), stabili per mesi;
-- **le abilità** sono formule, non dati: caratteristiche combinate in un tipo di situazione, mai salvate;
-- **gli stati del momento** le attenuano, e ognuno si vede da un segno nel piano B;
-- **la scelta** è dell'attore (ADR-043): riceve la scena percepita, fatti osservabili e stime, mai un elenco di opzioni già valutate, e decide con le sue abilità.
+- **characteristics** are the roots: hidden (plane A, in `ds-db`'s vault, behind its door), stable for months;
+- **abilities** are formulas, not data: characteristics combined in a type of situation, never saved;
+- **momentary states** attenuate them, and each is visible from a sign in plane B;
+- **the choice** belongs to the actor (ADR-043): he receives the perceived scene, observable facts and estimates, never a list of already-valued options, and decides with his abilities.
 
-Il tipo `Actor` di `ds-orchestrator`, oggi solo il giocatore, diventa l'attore di ogni tipo (giocatore, allenatore, poi staff e dirigente), con la stessa porta verso il caveau. Serve un ADR prima del passo 5 di L1.
+The `Actor` type of `ds-orchestrator`, today only the player, becomes the actor of every kind (player, coach, then staff and executive), with the same door to the vault. An ADR is needed before L1's step 5.
 
-## Il giocatore umano sceglie il suo ruolo (decisione AI)
+## The human player chooses his role (decision AI)
 
-Chi gioca a Calcio Vero non è per forza l'allenatore: all'inizio della carriera sceglie il suo posto nel club, l'allenatore, il vice, il direttore sportivo, il direttore tecnico, il presidente, l'amministratore delegato. Per questo **ogni posto è occupato da un attore**, con le sue caratteristiche e abilità; il giocatore umano prende un posto, e le scelte di quel posto diventano sue, come input datati. Tutti gli altri posti restano agli attori.
+Whoever plays Calcio Vero is not necessarily the coach: at the start of a career he chooses his place in the club, coach, assistant, sporting director, technical director, president, CEO. For that reason **every place is occupied by an actor**, with his characteristics and abilities; the human player takes a place, and that place's choices become his, as dated inputs. All other places remain with the actors.
 
-- **I ruoli sono dati.** Ogni ruolo è dichiarato in una scheda: quali scelte gli spettano, cosa vede e con che precisione (un presidente non conosce la condizione dei giocatori come l'allenatore che li allena), a chi risponde. Ogni scelta di ogni plugin dichiara il ruolo a cui spetta. Un modder può aggiungere un ruolo (il preparatore dei portieri, il team manager) senza toccare il nucleo.
-- **Le scelte degli altri restano degli altri.** Se sei il presidente, la formazione la fa l'allenatore attore, e la partita la guardi dalla tribuna; se sei l'allenatore, i giocatori li compra il direttore sportivo attore, e tu glieli chiedi ([`L1-MARKET.md`](L1-MARKET.md)). Si chiede, si propone, si discute attraverso i canali del ruolo; chi decide decide con le sue caratteristiche.
-- **In L1 c'è il meccanismo, con i posti che L1 ha.** Le scelte di L1 (la formazione, il piano, l'allenamento) sono già dichiarate con il loro ruolo dal primo giorno, così L2 aggiunge ruoli senza riscrivere niente. I posti giocabili in L1 sono l'allenatore e il direttore sportivo (decisione AR); gli altri arrivano con i plugin che hanno le loro scelte (mercato, staff, società, finanze: L2).
-- Le risposte del maintainer sul ruolo sono più sotto (decisione AJ).
+- **Roles are data.** Every role is declared in a sheet: which choices belong to it, what it sees and with what precision (a president does not know players' condition like the coach who trains them), whom it reports to. Every choice of every plugin declares the role it belongs to. A modder can add a role (the goalkeeping coach, the team manager) without touching the core.
+- **Others' choices remain others'.** If you are the president, the formation is made by the actor coach, and you watch the match from the stands; if you are the coach, players are bought by the actor sporting director, and you ask him ([`L1-MARKET.md`](L1-MARKET.md)). You ask, propose, discuss through the role's channels; whoever decides, decides with his characteristics.
+- **L1 has the mechanism, with the places L1 has.** L1's choices (formation, plan, training) are declared with their role from day one, so L2 adds roles without rewriting anything. The playable places in L1 are coach and sporting director (decision AR); the others arrive with the plugins that have their own choices (market, staff, club, finances: L2).
+- The maintainer's answers on the role are below (decision AJ).
 
-## L'albero dell'allenatore
+## The coach's tree
 
-Una proposta da correggere con il maintainer ramo per ramo, come quella dei giocatori. Le caratteristiche nascono dal livello del club e da come hanno giocato le squadre vere nella stagione di riferimento (i dati di squadra e delle partite del riferimento Wyscout), con nomi inventati; si misurano sull'effetto (grado 2) e si citano in `balance/SOURCES.md`, tranne dove è detto.
+A proposal to be corrected with the maintainer branch by branch, like the players'. Characteristics arise from the club's level and from how real teams played in the reference season (the reference Wyscout's team and match data), with invented names; they are measured on the effect (grade 2) and cited in `balance/SOURCES.md`, except where stated.
 
-**Le radici, in cinque famiglie:**
+**The roots, in five families:**
 
-| Famiglia | Caratteristiche |
+| Family | Characteristics |
 |---|---|
-| **Idea di gioco** (i gusti, non la bravura) | il modulo preferito, l'altezza del blocco, l'ampiezza, il gioco diretto o di possesso, le scelte di transizione |
-| **Mente tattica** | la lettura della partita, la conoscenza tattica, l'adattabilità (quanto si sposta dalla sua idea) |
-| **Metodo** | l'analisi dell'avversario (grado 3 in L1, dal livello del club, finché lo staff di L2 non la rende misurabile), l'attenzione alla condizione (quanto pesa la freschezza contro la gerarchia) |
-| **Carattere** | la propensione al rischio (un giovane, un attaccante in più, la linea alta), la tenuta sotto pressione, l'ostinazione |
-| **Comunicazione** | il carisma, la chiarezza, l'empatia (decisione AM) |
+| **Idea of the game** (tastes, not skill) | preferred formation, block height, width, direct or possession play, transition choices |
+| **Tactical mind** | reading of the match, tactical knowledge, adaptability (how far he moves from his idea) |
+| **Method** | opponent analysis (grade 3 in L1, from the club's level, until L2's staff makes it measurable), attention to condition (how much freshness weighs against the hierarchy) |
+| **Character** | risk propensity (a young player, an extra attacker, the high line), composure under pressure, stubbornness |
+| **Communication** | charisma, clarity, empathy (decision AM) |
 
-**I rami, le abilità (formule):**
+**The branches, the abilities (formulas):**
 
-| Abilità | Da quali radici | Dove agisce |
+| Ability | From which roots | Where it acts |
 |---|---|---|
-| Preparare il piano gara | analisi, conoscenza tattica, adattabilità | prima della partita |
-| Scegliere l'undici | attenzione alla condizione, propensione al rischio, conoscenza tattica | prima della partita |
-| Leggere la partita | lettura, tenuta sotto pressione | in partita, nella panchina di L0: quando reagisce (decisione Y) |
-| Correggere in corsa | conoscenza tattica, adattabilità, propensione al rischio | in partita: cosa cambia |
-| Parlare alla squadra | carisma, chiarezza, tenuta sotto pressione | prima, durante, dopo la partita, in settimana |
-| Parlare al singolo | empatia, chiarezza, carisma | i colloqui, i richiami |
-| Spiegare la tattica | chiarezza, conoscenza tattica | la riunione tattica |
+| Prepare the match plan | analysis, tactical knowledge, adaptability | before the match |
+| Choose the eleven | attention to condition, risk propensity, tactical knowledge | before the match |
+| Read the match | reading, composure under pressure | during the match, in L0's bench: when he reacts (decision Y) |
+| Correct on the fly | tactical knowledge, adaptability, risk propensity | during the match: what he changes |
+| Talk to the team | charisma, clarity, composure under pressure | before, during, after the match, during the week |
+| Talk to the individual | empathy, clarity, charisma | talks, telling-offs |
+| Explain the tactics | clarity, tactical knowledge | the tactical meeting |
 
-**Gli stati del momento:** la pressione (la classifica, il risultato, i risultati recenti), la fiducia. In L1 si vedono nel piano B dalle scelte (più prudenti, più nervose); in L2 si aggiunge la pressione della società.
+**Momentary states:** pressure (the table, the score, recent results), trust. In L1 they are seen in plane B from the choices (more cautious, more nervous); in L2 club pressure is added.
 
-Le caratteristiche degli allenatori avversari si vedono come stime, ricavate da come hanno fatto giocare le loro squadre: lo stile di un allenatore si riconosce dalle sue partite.
+Opposing coaches' characteristics are seen as estimates, derived from how they made their teams play: a coach's style is recognised from his matches.
 
-## Cosa sa: le stime
+## What he knows: the estimates
 
-- **I suoi giocatori:** stime strette, perché li allena ogni giorno.
-- **Il gioco dell'avversario:** stima stretta. Modulo, blocco, ampiezza, transizioni, chi tocca più palloni, da dove arrivano i suoi pericoli: si ricava dagli eventi delle partite che l'avversario ha già giocato, che il gioco conserva per tutte (piano B). Quanto è stretta la decide l'analisi dell'avversario.
-- **Le caratteristiche dei giocatori avversari:** stime larghe, da risultati e statistiche. Gli osservatori di L2 servono per il mercato, non per preparare la partita.
+- **His own players:** tight estimates, because he trains them every day.
+- **The opponent's game:** tight estimate. Formation, block, width, transitions, who touches the most balls, where his dangers come from: derived from the events of matches the opponent has already played, which the game keeps for everyone (plane B). How tight it is is decided by opponent analysis.
+- **Opponent players' characteristics:** broad estimates, from results and statistics. L2's scouts serve the market, not match preparation.
 
-Nessuna di queste stime legge il piano A (ADR-003).
+None of these estimates reads plane A (ADR-003).
 
-## Il piano gara
+## The match plan
 
-Ogni allenatore prepara la partita sull'avversario; l'adattabilità decide quanto si allontana dalla sua idea.
+Every coach prepares the match on the opponent; adaptability decides how far he moves from his idea.
 
-- **Le contromisure sono quelle del calcio moderno:** il raddoppio sulla stella, l'attenzione preventiva di chi le sta vicino, la pressione su chi le passa il pallone, il blocco che toglie lo spazio da cui l'avversario è pericoloso. La marcatura a uomo è una scelta rara, di un allenatore che la ha nella sua idea.
-- **Solo istruzioni che il motore sa eseguire** (ADR-059 §6). Se ne serve una nuova, nasce in L0 con il suo ADR e il suo `SIM_VERSION`, poi il piano la usa.
-- **Il costo è causato:** un raddoppio lascia libero qualcun altro, una linea alta lascia spazio dietro (ADR-059 §5). Nessun bonus né malus assegnato.
+- **The countermeasures are those of modern football:** doubling up on the star, preventive attention from whoever is near her, pressure on whoever passes her the ball, the block that removes the space from which the opponent is dangerous. Man marking is a rare choice, of a coach who has it in his idea.
+- **Only instructions the engine can execute** (ADR-059 §6). If a new one is needed, it is born in L0 with its ADR and its `SIM_VERSION`, then the plan uses it.
+- **The cost is caused:** a double-up leaves someone else free, a high line leaves space behind (ADR-059 §5). No assigned bonus or penalty.
 
-## La lavagna libera (decisione AL)
+## The free board (decision AL)
 
-Le scelte dell'allenatore sono il più libere possibile. L'allenatore **disegna**, non sceglie da un menu: un 4-3-3 è un disegno salvato con un nome, come "la mia costruzione a tre". Ogni elemento è geometria o una scelta che il giocatore legge, e ognuno lo segue con la sua disciplina e la sua lettura (ADR-059 §3-4); i costi sono causati, mai assegnati (ADR-059 §5).
+The coach's choices are as free as possible. The coach **draws**, he does not choose from a menu: a 4-3-3 is a saved drawing with a name, like "my three-man build-up". Every element is geometry or a choice the player reads, and each follows it with his discipline and his reading (ADR-059 §3-4); costs are caused, never assigned (ADR-059 §5).
 
-**Oggi il motore conosce un solo modulo:** la griglia del 4-4-2 in `shape.rs`, a cui ogni altro modulo ricade. In L0, nella lista della decisione T, la griglia fissa lascia il posto ai disegni liberi: ogni giocatore ha il suo punto nel blocco (profondità e ampiezza, la rappresentazione che il motore usa già), e il motore lo legge per fase.
+**Today the engine knows one formation only:** the 4-4-2 grid in `shape.rs`, to which every other formation falls back. In L0, in decision T's list, the fixed grid gives way to free drawings: each player has his point in the block (depth and width, the representation the engine already uses), and the engine reads it per phase.
 
-**Cosa si può dire alla squadra:**
+**What can be told to the team:**
 
-1. **Le posizioni libere per fase.** Le fasi sono tre: con la palla, senza la palla, in transizione. Si disegnano solo le prime due, e sono obbligatorie; facoltativi, un disegno per terzo di campo (costruzione, sviluppo, rifinitura; senza palla: pressione alta, blocco medio, difesa bassa), e il motore passa dall'uno all'altro con continuità secondo dove sta il pallone. Forme asimmetriche ammesse (il 3-2-5 in possesso e il 4-4-2 senza, il terzino che entra dentro).
-2. **Le responsabilità di ogni giocatore,** dentro ogni disegno: ognuno ha i suoi compiti in quella fase (chi esce in pressione e chi copre, chi resta nella difesa preventiva, chi attacca la profondità e chi viene incontro, chi segue chi sui calci piazzati). È il modo moderno di dare un ruolo: non un nome, ma cosa fa in ogni fase.
-3. **Il blocco con valori continui:** l'altezza della linea, l'ampiezza, la distanza fra i reparti, in metri (oggi tre scatti: alto, medio, basso).
-4. **Il pressing:** dove comincia, cosa lo fa scattare (il retropassaggio, il controllo sbagliato, la palla al terzino), chi esce per primo e chi copre, se si spinge l'avversario verso la fascia o verso il centro.
-5. **Le marcature:** a zona, a uomo o miste, per fase e per calcio piazzato, con l'avversario preciso.
-6. **La costruzione e il ritmo:** il portiere corto o lungo, quanto si rischia nel passaggio, il ritmo.
-7. **I movimenti e le rotazioni:** attaccare la profondità, venire incontro, sovrapporsi, restare largo, accentrarsi; due giocatori che si scambiano il posto durante l'azione; il cambio della lavagna in partita (decisione AG).
-8. **La difesa preventiva:** quanti restano dietro la palla quando si attacca, e dove.
-9. **Le transizioni non si disegnano: si scelgono.** Palla persa: riaggredire, ricomporsi, abbassarsi; palla recuperata: ripartire o tenere palla (ADR-059 §6); con quanti secondi di riaggressione e chi la fa. Una scelta di base prima della partita, che l'allenatore cambia con le fasi della partita, quando la legge.
-10. **I calci piazzati disegnati:** posizioni, corse e tiratori per angoli, punizioni e rimesse, in attacco e in difesa, salvati come schemi.
-11. **La gestione:** perdere tempo, il ritmo a fine partita.
+1. **Free positions per phase.** The phases are three: with the ball, without the ball, in transition. Only the first two are drawn, and they are mandatory; optional, a drawing per third of the pitch (build-up, development, final third; without the ball: high press, medium block, low defence), and the engine moves from one to the other continuously according to where the ball is. Asymmetric shapes allowed (3-2-5 in possession and 4-4-2 without, the full-back coming inside).
+2. **Each player's responsibilities,** within each drawing: each has his tasks in that phase (who comes out pressing and who covers, who stays in preventive defence, who attacks depth and who comes towards the ball, who follows whom on set pieces). That is the modern way of giving a role: not a name, but what he does in each phase.
+3. **The block with continuous values:** the line's height, the width, the distance between departments, in metres (today three notches: high, medium, low).
+4. **The pressing:** where it starts, what triggers it (the back-pass, the miscontrol, the ball to the full-back), who comes out first and who covers, whether you push the opponent towards the flank or towards the centre.
+5. **The marking:** zonal, man or mixed, per phase and per set piece, with the precise opponent.
+6. **Build-up and tempo:** the goalkeeper short or long, how much risk in the pass, the tempo.
+7. **Movements and rotations:** attacking depth, coming towards the ball, overlapping, staying wide, moving inside; two players swapping places during the action; changing the board during the match (decision AG).
+8. **Preventive defence:** how many stay behind the ball when attacking, and where.
+9. **Transitions are not drawn: they are chosen.** Ball lost: counter-press, reorganise, drop; ball recovered: break or keep the ball (ADR-059 §6); with how many seconds of counter-press and who does it. A base choice before the match, which the coach changes with the match's phases, when he reads them.
+10. **Drawn set pieces:** positions, runs and takers for corners, free kicks and throw-ins, in attack and defence, saved as routines.
+11. **Management:** wasting time, the tempo at the end of the match.
 
-**La libertà comprende l'errore.** Una tattica assurda (dieci uomini in attacco) si può fare; le conseguenze arrivano da sole, e il motore le racconta. In L2 lo staff lo fa notare prima.
+**Freedom includes error.** An absurd tactic (ten men in attack) can be done; consequences arrive on their own, and the engine tells them. In L2 the staff points it out beforehand.
 
-**Gli allenatori attori usano la stessa lavagna:** la loro idea di gioco è un disegno, preso dalle posizioni medie per fase delle squadre vere della stagione di riferimento (grado 2).
+**Actor coaches use the same board:** their idea of the game is a drawing, taken from the average positions per phase of real teams in the reference season (grade 2).
 
-**Le tattiche sono dati:** file di testo, che si salvano, si caricano e si scambiano come i pacchetti (decisione AD, punto 9). Un verbo nuovo della lavagna nasce in L0 con il suo ADR.
+**Tactics are data:** text files, saved, loaded and exchanged like packs (decision AD, point 9). A new board verb is born in L0 with its ADR.
 
-## I discorsi (decisione AM)
+## The talks (decision AM)
 
-La stessa regola della tattica: chi parla sceglie liberamente cosa dire, chi ascolta lo legge con le sue caratteristiche. Nessun dado, nessun "+5 al morale".
+The same rule as tactics: whoever speaks freely chooses what to say, whoever listens reads it with his characteristics. No dice, no "+5 morale".
 
-**Spiegare il piano.** Una tattica funziona se la squadra la capisce. La **riunione tattica** è una seduta della settimana in `ds-week` (il video sull'avversario, la spiegazione del piano gara), con il suo carico mentale. La **comprensione del piano** è uno stato di ogni giocatore: cresce con le riunioni, con le prove in campo e con le partite giocate in quel modo, quanto dice la sua lettura del gioco e l'abilità "spiegare la tattica" di chi la spiega. In partita, chi ha capito poco esegue peggio e chi ha capito bene la applica anche quando la situazione si complica: dalla sua scena, non da un numero aggiunto.
+**Explaining the plan.** A tactic works if the team understands it. The **tactical meeting** is a session of the week in `ds-week` (video on the opponent, explanation of the match plan), with its mental load. **Understanding of the plan** is a state of each player: it grows with meetings, with on-pitch rehearsals and with matches played that way, according to his reading of the game and the "explain the tactics" ability of whoever explains it. In the match, whoever understood little performs worse and whoever understood well applies it even when the situation complicates: from his scene, not from an added number.
 
-**Il discorso si compone a pezzi** (più gestibile del testo libero, che andrebbe interpretato e romperebbe il determinismo o ingannerebbe):
+**The talk is composed in pieces** (more manageable than free text, which would have to be interpreted and would break determinism or deceive):
 
-- **a chi:** la squadra, un reparto, un giocatore;
-- **quando:** prima della partita, all'intervallo, dopo, in settimana, in un colloquio privato;
-- **cosa:** elogio, richiesta, calma, stimolo, critica, un promemoria tattico, una promessa;
-- **su cosa:** un fatto vero (il suo errore, il suo gol, l'avversario, la classifica);
-- **come:** calmo, deciso, duro.
+- **to whom:** the team, a department, a player;
+- **when:** before the match, at half-time, after, during the week, in a private talk;
+- **what:** praise, request, calm, stimulus, criticism, a tactical reminder, a promise;
+- **about what:** a true fact (his mistake, his goal, the opponent, the table);
+- **how:** calm, firm, harsh.
 
-**Chi lo riceve lo legge da attore:** con le sue caratteristiche psicologiche (la sensibilità, l'ego, la professionalità) e i suoi stati (fiducia, morale, nervi). L'effetto è sugli stati psicologici, che si vedono dai segni nel piano B. Test gemello: lo stesso discorso a due giocatori uguali tranne la sensibilità, due reazioni diverse.
+**Whoever receives it reads it as an actor:** with his psychological characteristics (sensitivity, ego, professionalism) and his states (trust, morale, nerves). The effect is on psychological states, which are seen from signs in plane B. Twin test: the same talk to two players identical except for sensitivity, two different reactions.
 
-**La credibilità.** Il giocatore ha vissuto la partita e sa cosa è successo: un elogio dopo una partita orribile non vale, una promessa non mantenuta pesa sulla prossima. Ogni giocatore ha un **rapporto con il suo allenatore**, uno stato costruito solo da fatti: le promesse mantenute o no, la coerenza fra le parole e quello che succede. Per il giocatore umano, che non ha caratteristiche, la forza dei discorsi è questa storia; per gli allenatori attori si aggiunge la loro comunicazione.
+**Credibility.** The player lived the match and knows what happened: praise after a horrible match is worth nothing, an unkept promise weighs on the next one. Every player has a **relationship with his coach**, a state built only from facts: promises kept or not, consistency between words and what happens. For the human player, who has no characteristics, the strength of talks is this history; for actor coaches their communication is added.
 
-**Le promesse di L1** sono quelle che L1 sa verificare: i minuti e il posto da titolare. Quelle sul mercato e sul contratto arrivano con L2.
+**L1's promises** are those L1 can verify: minutes and the starting place. Those about the market and the contract arrive with L2.
 
-**L'intervallo e i richiami dalla panchina** sono durante la partita: input del motore con il loro tick, come le istruzioni (ADR-059), letti dal plugin psicologia di L0. Vanno in L0, nella lista della decisione T, con un'aggiunta all'ADR-059. I discorsi fuori dalla partita sono di L1.
+**Half-time and shouts from the bench** are during the match: engine inputs with their tick, like instructions (ADR-059), read by L0's psychology plugin. They go into L0, in decision T's list, with an addition to ADR-059. Talks outside the match are L1's.
 
-## Quello che fa un allenatore moderno, in più (decisione AO)
+## What a modern coach does, in addition (decision AO)
 
-Espandendo gli esempi (decisione AN):
+Expanding the examples (decision AN):
 
-1. **L'intensità nei contrasti:** quanto entrare duri, prima ancora di dove pressare; più palloni recuperati, più falli e cartellini, e la conseguenza la decide l'arbitro.
-2. **Lo studio dell'arbitro:** l'arbitro di L0 ha le sue caratteristiche; l'analisi dell'avversario le stima dalle sue partite (piano B), e il piano gara ne tiene conto.
-3. **Il lato debole dell'avversario:** pressare dal lato del suo piede debole, attaccare il terzino più lento; la stima del gioco avversario diventa istruzione.
-4. **Le pause idriche,** dove le regole le prevedono: un momento per parlare alla squadra, come un piccolo intervallo (in L0, con l'intervallo).
-5. **Le regole moderne dei cambi** (cinque in tre finestre più l'intervallo, il cambio per commozione cerebrale dove la competizione lo adotta), come regole modulari con la loro stagione di validità.
-6. **I rigori a fine partita:** l'ordine dei tiratori lo sceglie l'allenatore; l'analisi dice al portiere dove tirano di solito i rigoristi avversari.
-7. **Il gruppo dei leader:** il capitano e i senatori, con le loro caratteristiche psicologiche, muovono gli stati dei compagni, in campo e nello spogliatoio: un contagio fra attori, non un bonus.
-8. **La familiarità con il disegno:** una tattica usata a lungo diventa automatica, un disegno nuovo riparte da una comprensione bassa (estende la comprensione del piano, decisione AM).
-9. **I piani "se, allora":** prima della partita l'allenatore prepara gli scenari (sotto dopo il 60', in dieci, in vantaggio all'80'); scattano da soli quando la condizione si verifica, come istruzioni con il loro tick, e solo se li ha preparati: altrimenti decide lui dal vivo. Il determinismo resta: decide la condizione.
-10. **La disciplina interna:** la panchina punitiva c'è in L1, come scelta che pesa sul rapporto con l'allenatore; multe ed esclusioni dalla rosa toccano contratti e società, e sono L2.
+1. **Intensity in challenges:** how hard to go in, before even where to press; more balls recovered, more fouls and cards, and the consequence is decided by the referee.
+2. **Studying the referee:** L0's referee has his characteristics; opponent analysis estimates them from his matches (plane B), and the match plan takes them into account.
+3. **The opponent's weak side:** press from the side of his weak foot, attack the slower full-back; the estimate of the opponent's game becomes an instruction.
+4. **Water breaks,** where the rules provide for them: a moment to talk to the team, like a small half-time (in L0, with the interval).
+5. **Modern substitution rules** (five in three windows plus half-time, the concussion substitution where the competition adopts it), as modular rules with their season of validity.
+6. **End-of-match penalties:** the coach chooses the order of takers; analysis tells the goalkeeper where opposing takers usually shoot.
+7. **The group of leaders:** the captain and the senior players, with their psychological characteristics, move teammates' states, on the pitch and in the dressing room: contagion between actors, not a bonus.
+8. **Familiarity with the drawing:** a tactic used a long time becomes automatic, a new drawing starts from low understanding (extends plan understanding, decision AM).
+9. **"If, then" plans:** before the match the coach prepares scenarios (down after 60', in ten, winning at 80'); they trigger on their own when the condition occurs, as instructions with their tick, and only if he prepared them: otherwise he decides live. Determinism remains: the condition decides.
+10. **Internal discipline:** the punitive bench exists in L1, as a choice weighing on the relationship with the coach; fines and exclusions from the squad touch contracts and the club, and are L2.
 
-## I canali dalla panchina (decisione AP)
+## The channels from the bench (decision AP)
 
-Come arriva in campo quello che l'allenatore decide. Sostituisce l'ADR-059 §2 ("vale per tutti dal tick successivo") con un ADR nuovo, in L0.
+How what the coach decides reaches the pitch. It replaces ADR-059 §2 ("applies to everyone from the next tick") with a new ADR, in L0.
 
-| Canale | Cosa porta | Chi lo riceve |
+| Channel | What it carries | Who receives it |
 |---|---|---|
-| **La voce** | Messaggi brevi: "sali!", "stringi!", un nome | Tutta la squadra, subito |
-| **Il gesto** | Messaggi semplici e precisi: alza o abbassa la linea, allarga o stringi, pressa o aspetta, rallenta o accelera, le dita per il modulo, l'avversario da seguire, la concentrazione | Chi guarda la panchina (lo sguardo e la percezione di L0); gli altri dal compagno |
-| **Il compagno che ripete** | Quello che ha ricevuto | Il capitano o il vicino lo passa, con la sua lettura del gioco |
-| **Il cambio che entra** | Anche un messaggio complesso | Chi entra lo porta a chi gli sta intorno |
-| **Il foglietto** | Qualunque cosa, anche un disegno nuovo | Si passa a una pausa del gioco, attraverso un giocatore |
-| **Le pause** (infortunio, pausa idrica, intervallo) | Tutto | Chi si avvicina alla panchina |
+| **The voice** | Short messages: "get up!", "tighten!", a name | The whole team, immediately |
+| **The gesture** | Simple, precise messages: raise or lower the line, widen or narrow, press or wait, slow down or accelerate, fingers for the formation, the opponent to follow, concentration | Whoever looks at the bench (gaze and perception in L0); the others from a teammate |
+| **The teammate who repeats** | What he received | The captain or the neighbour passes it on, with his reading of the game |
+| **The substitution coming on** | Even a complex message | Whoever comes on carries it to those around him |
+| **The note** | Anything, even a new drawing | Passed at a stoppage of play, through a player |
+| **Pauses** (injury, water break, half-time) | Everything | Whoever approaches the bench |
 
-- **Niente volume e niente distanza** (maintainer): la voce non si perde nel rumore dello stadio né con la distanza, perché sarebbe frustrante. Il limite dei canali è quanto un messaggio è complesso, non quanto è lontano chi lo deve sentire.
-- **I segnali preparati:** in settimana la squadra prova i piani "se, allora" e impara un segnale per ognuno; in partita un gesto fa scattare un piano intero. Il gesto è semplice, il contenuto è complesso. Chi non ha imparato il segnale non lo capisce: lo dice la comprensione del piano.
-- **L'allenatore espulso:** dal 2019 gli allenatori prendono i cartellini; se è espulso, la panchina passa al vice, con le sue caratteristiche, e i canali cambiano come dicono le regole. L'area tecnica (da dove si parla) è una regola, come dato.
-- **I messaggi psicologici** (incoraggiare, calmare, rimproverare) passano per gli stessi canali dei discorsi (decisione AM).
-- **Nella GUI** il manager non mima un gesto: dà l'istruzione, e il gioco sceglie il canale da quanto è complessa e da dove sono i giocatori; il manager vede chi l'ha ricevuta e chi no (i pallini evidenziati sulla lavagna), e può scegliere lui il canale ("manda il foglietto con Rossi").
+- **No volume and no distance** (maintainer): the voice does not get lost in the stadium noise nor with distance, because that would be frustrating. The limit of the channels is how complex a message is, not how far away whoever must hear it is.
+- **Prepared signals:** during the week the team rehearses the "if, then" plans and learns a signal for each; in the match a gesture triggers a whole plan. The gesture is simple, the content complex. Whoever did not learn the signal does not understand it: plan understanding says so.
+- **The coach sent off:** since 2019 coaches get cards; if he is sent off, the bench passes to the assistant, with his characteristics, and the channels change as the rules say. The technical area (where you speak from) is a rule, as data.
+- **Psychological messages** (encouraging, calming, telling off) pass through the same channels as talks (decision AM).
+- **In the GUI** the manager does not mime a gesture: he gives the instruction, and the game chooses the channel from its complexity and where the players are; the manager sees who received it and who did not (highlighted dots on the board), and can choose the channel himself ("send the note with Rossi").
 
-## La lavagna si cambia in partita (decisione AG)
+## The board changes during the match (decision AG)
 
-Tutto quello che l'allenatore disegna e sceglie prima della partita lo può cambiare durante: le posizioni di ogni fase, le responsabilità di ognuno, il blocco, il pressing, le marcature, le transizioni, i calci piazzati. Non c'è un elenco di "cambi tattici" a parte: in partita c'è la stessa lavagna, con le stesse libertà. Ogni cambio è un'istruzione con il suo tick (ADR-059 §1), che arriva ai giocatori per i canali della panchina (decisione AP).
+Everything the coach draws and chooses before the match he can change during it: positions of every phase, each one's responsibilities, the block, the pressing, the marking, the transitions, the set pieces. There is no separate list of "tactical changes": during the match there is the same board, with the same freedoms. Every change is an instruction with its tick (ADR-059 §1), reaching the players through the bench's channels (decision AP).
 
-Lo scambio di posizione (invertire le ali, spostare un centrocampista a terzino) è un caso, non una funzione: due pallini che si spostano sulla lavagna. Le conseguenze vengono dal giocatore: il destro a sinistra si accentra per tirare, il terzino sul lato sbagliato crossa col piede debole. Nessun effetto da inventare.
+Swapping positions (inverting the wings, moving a midfielder to full-back) is a case, not a function: two dots moving on the board. Consequences come from the player: the right-footer on the left comes inside to shoot, the full-back on the wrong side crosses with his weak foot. No effect to invent.
 
-Va in L0, nella lista della decisione T, insieme ai disegni liberi (decisione AL): il motore legge la lavagna, quella di partenza e ogni sua modifica. Test gemello: la stessa partita con le ali invertite al minuto 30, e da lì ognuna tira e crossa con il piede che ha.
+It goes into L0, in decision T's list, together with the free drawings (decision AL): the engine reads the board, the starting one and every modification. Twin test: the same match with the wings inverted at minute 30, and from there each shoots and crosses with the foot he has.
 
-## Come sceglie, senza dadi
+## How he chooses, without dice
 
-- **L'undici:** per ogni posto del piano, il giocatore con la stima migliore per quel posto pesata dal suo stato del giorno (freschezza, condizione, ritmo partita, il carico della settimana). L'abilità "scegliere l'undici" decide quanto pesa lo stato contro la gerarchia.
-- **A parità gioca chi ha giocato meno di recente.** È un criterio del calcio vero, non un'estrazione, e la rotazione nasce da sola.
-- **Lo stesso mondo, la stessa data e le stesse stime danno la stessa formazione.**
+- **The eleven:** for each place in the plan, the player with the best estimate for that place weighted by his state that day (freshness, condition, match rhythm, the week's load). The "choose the eleven" ability decides how much the state weighs against the hierarchy.
+- **All else equal, whoever played less recently plays.** It is a real-football criterion, not a draw, and rotation arises on its own.
+- **The same world, the same date and the same estimates give the same formation.**
 
-## Quando sceglie
+## When he chooses
 
-La formazione si annuncia in un momento della giornata, prima del calcio d'inizio, con l'anticipo delle regole, con l'evento `LineupAnnounced`. Fino a quell'ora il manager la cambia; se un giocatore si fa male in allenamento prima dell'annuncio, l'allenatore ne tiene conto.
+The formation is announced at a moment of the day, before kick-off, with the rules' lead time, with the `LineupAnnounced` event. Until that hour the manager changes it; if a player gets hurt in training before the announcement, the coach takes it into account.
 
-## Il manager e la proposta del vice
+## The manager and the assistant's proposal
 
-Quando il manager apre la formazione trova **la proposta del vice**: quella che sceglierebbe un vice con le caratteristiche dell'allenatore del club, scritta come tale. Il vice è un attore come gli altri, con il suo albero. Il manager la cambia come vuole; un pulsante "come l'ultima" riprende la formazione della partita precedente. Le scelte del manager entrano come input datati (ADR-060). In L2 il vice diventa una persona dello staff, con le sue caratteristiche; il meccanismo resta questo. È anche il modo per chi gioca sul telefono di non rifare la formazione ogni settimana.
+When the manager opens the formation he finds **the assistant's proposal**: what an assistant with the club coach's characteristics would choose, written as such. The assistant is an actor like the others, with his own tree. The manager changes it as he wants; an "as last time" button brings back the previous match's formation. The manager's choices enter as dated inputs (ADR-060). In L2 the assistant becomes a staff person, with his characteristics; the mechanism stays this. It is also how someone playing on the phone avoids redoing the formation every week.
 
-## Da provare, in moduli
+## To be tested, in modules
 
-Tutto questo si scrive adesso e si prova giocando: quello che non ha senso alla prova si cambia (prima completo, poi perfetto, decisione M). Per questo ogni pezzo sta in un modulo con la sua fascia (decisione X), e spegnerlo non rompe niente:
+All this is written now and tested by playing: what makes no sense in the test is changed (complete first, then perfect, decision M). For that reason every piece is in a module with its tier (decision X), and switching it off breaks nothing:
 
-| Pezzo | Fascia | Se è spento |
+| Piece | Tier | If switched off |
 |---|---|---|
-| La lavagna libera, che si cambia in partita | core | — |
-| I canali dalla panchina | consigliato | ogni istruzione arriva a tutti dal tick successivo, come l'ADR-059 §2 di oggi |
-| I piani "se, allora" e i segnali preparati | consigliato | si decide tutto dal vivo |
-| I discorsi e la credibilità | consigliato | nessun discorso; il rapporto con l'allenatore resta neutro |
-| La riunione tattica e la comprensione del piano | consigliato | tutti capiscono il piano per intero |
-| Il gruppo dei leader | consigliato, dentro la psicologia | nessun contagio fra compagni |
-| Lo studio dell'arbitro e dei rigoristi | opzionale, dentro l'analisi | il piano gara non ne tiene conto |
+| The free board, changeable during the match | core | — |
+| The channels from the bench | recommended | every instruction reaches everyone from the next tick, as today's ADR-059 §2 |
+| The "if, then" plans and prepared signals | recommended | everything is decided live |
+| Talks and credibility | recommended | no talks; the relationship with the coach stays neutral |
+| The tactical meeting and plan understanding | recommended | everyone understands the plan fully |
+| The group of leaders | recommended, inside psychology | no contagion between teammates |
+| Studying the referee and the penalty takers | optional, inside analysis | the match plan does not take them into account |
 
-Le fasce sono una prima proposta: si spostano dopo le prove, come i pezzi.
+The tiers are a first proposal: they are moved after the tests, like the pieces.
 
-## Le regole che non si violano
+## The rules that are not violated
 
-Nessun giocatore squalificato, infortunato o fuori lista. La lista si fissa all'inizio della stagione e si aggiorna a ogni finestra di mercato ([`L1-MARKET.md`](L1-MARKET.md)), con le regole della lista come dati modulari.
+No suspended, injured or unlisted player. The squad list is fixed at the start of the season and updated at every transfer window ([`L1-MARKET.md`](L1-MARKET.md)), with the list's rules as modular data.
 
-## I test
+## The tests
 
-- **Gemelli:** due rose uguali tranne un giocatore stanco, e l'allenatore sceglie l'altro; lo stesso allenatore contro un avversario più forte e uno più debole, e il blocco si sposta quanto dice la sua adattabilità; due allenatori uguali tranne l'analisi dell'avversario, e il piano gara del primo colpisce il vero pericolo dell'avversario più spesso.
-- **Determinismo:** lo stesso mondo dà la stessa formazione e lo stesso piano.
-- **Le regole:** nessuna formazione con un giocatore squalificato, infortunato o fuori lista; panchina e cambi come dicono le regole della stagione.
-- **Taratura (grado 2, sui dati tenuti da parte):** la distribuzione dei moduli, delle altezze del blocco e della rotazione nelle settimane fitte del campionato simulato contro quelle vere.
+- **Twins:** two squads identical except one tired player, and the coach chooses the other; the same coach against a stronger and a weaker opponent, and the block moves as his adaptability says; two coaches identical except opponent analysis, and the first's match plan hits the opponent's real danger more often.
+- **Determinism:** the same world gives the same formation and the same plan.
+- **The rules:** no formation with a suspended, injured or unlisted player; bench and substitutions as the season's rules say.
+- **Calibration (grade 2, on held-out data):** the distribution of formations, block heights and rotation in the busy weeks of the simulated league against the real ones.
 
-## Il ruolo: le risposte del maintainer (decisione AJ, 16 novembre 2026)
+## The role: the maintainer's answers (decision AJ, 16 November 2026)
 
-1. **Un posto solo, ma chi sta sopra può prendere il posto di chi sta sotto.** Il giocatore umano tiene un posto; i ruoli hanno una gerarchia (dichiarata nelle schede dei ruoli), e chi sta più in alto può avocare a sé una scelta di un ruolo sotto di lui: il presidente che impone un acquisto al direttore sportivo, il direttore tecnico che si siede in panchina dopo un esonero. Vale per l'umano e per gli attori. Le conseguenze sono causate, non assegnate: chi si vede togliere una scelta lo legge con le sue caratteristiche (la fiducia, il rapporto con chi l'ha scavalcato).
-2. **La carriera con le offerte di lavoro.** Durante la carriera arrivano offerte da altri club, anche per ruoli diversi da quello che hai. Le fanno i dirigenti attori di quei club, con le loro caratteristiche, leggendo la tua storia: i risultati e le scelte che hai fatto, come le vede chiunque (piano B). Serve la società come attori: L2.
-3. **Il resto più avanti.** Il vice umano, gli altri posti giocabili e la gerarchia che avoca arrivano con i plugin che hanno le loro scelte. In L1 resta il meccanismo: ogni scelta dichiara il suo ruolo dal primo giorno.
+1. **One place only, but whoever is above can take whoever is below's place.** The human player holds one place; roles have a hierarchy (declared in the role sheets), and whoever is higher can take over a choice of a role below him: the president imposing a signing on the sporting director, the technical director sitting on the bench after a sacking. It applies to the human and to actors. Consequences are caused, not assigned: whoever sees a choice taken away reads it with his characteristics (trust, the relationship with whoever overrode him).
+2. **The career with job offers.** During the career offers arrive from other clubs, even for roles different from yours. They are made by those clubs' actor executives, with their characteristics, reading your history: the results and choices you made, as anyone sees them (plane B). It needs the club as actors: L2.
+3. **The rest later.** The human assistant, the other playable places and the hierarchy that takes over arrive with the plugins that have their own choices. In L1 the mechanism remains: every choice declares its role from day one.
 
-## Le carriere giocabili (decisione AK)
+## The playable careers (decision AK)
 
-Ogni ruolo diventa giocabile quando esistono le scelte che gli spettano. I tre poli di un club vero: il campo, il mercato, i soldi.
+Every role becomes playable when the choices belonging to it exist. The three poles of a real club: the pitch, the market, the money.
 
-| Quando | Ruolo giocabile | Perché allora |
+| When | Playable role | Why then |
 |---|---|---|
-| L1 | Allenatore | Le scelte di L1 sono le sue: formazione, piano, allenamento |
-| L1 | Direttore sportivo | Il mercato è in L1 (decisione AR): acquisti, cessioni, contratti, rinnovi |
-| L2 | Presidente | Arrivano società e bilancio completo: nomine ed esoneri, la gerarchia che avoca, le offerte di lavoro |
-| L2 (0.4), come moduli | Capo osservatori, responsabile del vivaio, allenatore del vivaio, osservatore del vivaio (decisione AU) | Ogni posto è un modulo con le sue scelte e la sua GUI |
-| Dopo il 3D, come modulo | Calciatore, con il pad o la tastiera in partita (decisione BI) | Il calciatore ha caratteristiche, a differenza degli altri posti umani |
-| Dopo, un modulo alla volta (anche dai modder) | Vice, direttore tecnico, amministratore delegato, preparatore, allenatore dei portieri, analista, team manager | Ruoli in dati, si aggiungono senza toccare il nucleo |
+| L1 | Coach | L1's choices are his: formation, plan, training |
+| L1 | Sporting director | The market is in L1 (decision AR): signings, sales, contracts, renewals |
+| L2 | President | The club and the full balance sheet arrive: appointments and sackings, the hierarchy that takes over, job offers |
+| L2 (0.4), as modules | Head of scouting, head of the youth academy, youth coach, youth scout (decision AU) | Each place is a module with its choices and its GUI |
+| After 3D, as a module | Footballer, with a gamepad or keyboard during the match (decision BI) | The footballer has characteristics, unlike the other human places |
+| Later, one module at a time (also by modders) | Assistant, technical director, CEO, coach, goalkeeping coach, analyst, team manager | Roles in data, added without touching the core |
 
-## Fuori da L1
+## Outside L1
 
-L'esonero e il cambio di allenatore (vengono dalla società, L2); lo staff come persone (L2); gli osservatori per il mercato (L2).
+Sacking and changing coach (they come from the club, L2); staff as people (L2); scouts for the market (L2).

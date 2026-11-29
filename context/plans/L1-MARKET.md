@@ -1,67 +1,67 @@
-# L1 · Il mercato (`ds-contracts`, `ds-market`, `ds-budget`)
+# L1 · The transfer market (`ds-contracts`, `ds-market`, `ds-budget`)
 
-Il piano del mercato di L1: contratti, trasferimenti, prestiti e il minimo di soldi che li regge. Decisione AR (maintainer, 16 novembre 2026): il mercato è in L1, e arriva subito dopo la 0.1, nella 0.2 · Mercato e panchina. Con i filtri partita vera, LUNA e futuribilità; come per l'allenatore, si scrive adesso e si prova giocando (decisione M).
+The plan for L1's market: contracts, transfers, loans and the minimum of money that supports them. Decision AR (maintainer, 16 November 2026): the market is in L1, and arrives right after 0.1, in 0.2 · Market and bench. With the real-match, LUNA and future-proofing filters; as with the coach, we write it now and test it by playing (decision M).
 
-Il quadro è in [`L1.md`](L1.md); gli attori e i ruoli in [`L1-COACH.md`](L1-COACH.md) (decisioni AH, AI).
+The overview is in [`L1.md`](L1.md); the actors and roles in [`L1-COACH.md`](L1-COACH.md) (decisions AH, AI).
 
-## Il principio
+## The principle
 
-Nessun prezzo è scritto da qualche parte. Ogni club ha un direttore sportivo attore, ogni giocatore è un attore: il prezzo nasce dalla trattativa fra chi compra e chi vende, e il trasferimento si fa solo se anche il giocatore lo accetta. Tutti scelgono con le loro caratteristiche, sulle stime, senza dadi. L'ADR-060 metteva il mercato nella carriera: serve un ADR che lo modifichi, prima del passo del mercato.
+No price is written down anywhere. Every club has a sporting director as an actor, every player is an actor: the price arises from the negotiation between buyer and seller, and the transfer happens only if the player also accepts it. All choose with their characteristics, on estimates, without dice. ADR-060 put the market in the career: an ADR modifying it is needed, before the market step.
 
-## Cosa entra
+## What enters
 
-1. **I contratti** (`ds-contracts`): durata, ingaggio, scadenza, rinnovo, la clausola di rescissione dove c'è. Il rinnovo è una trattativa come un acquisto. A scadenza il giocatore è libero (parametro zero).
-2. **Le finestre** come regole modulari con la loro stagione di validità: l'estiva e l'invernale, con le loro date; la lista dei giocatori si aggiorna a ogni finestra, con le regole della lista come dati.
-3. **I trasferimenti** (`ds-market`): acquisto a titolo definitivo, cessione, scambio; **i prestiti**, secco, con diritto o con obbligo di riscatto (e l'obbligo che scatta a una condizione, come succede in Italia); i parametri zero.
-4. **Il minimo di soldi** (`ds-budget`): ogni club ha una cassa, all'inizio dal suo livello (grado 3 in L1, dichiarato), un budget per gli acquisti e uno per gli stipendi. Le cessioni liberano budget; gli stipendi si pagano ogni mese. Il bilancio vero (incassi, diritti, sponsor, premi) è L2.
+1. **Contracts** (`ds-contracts`): duration, wage, expiry, renewal, the release clause where there is one. Renewal is a negotiation like a signing. At expiry the player is a free agent (zero parameter).
+2. **Windows** as modular rules with their season of validity: the summer and winter ones, with their dates; the list of players is updated at every window, with the list rules as data.
+3. **Transfers** (`ds-market`): permanent signing, sale, swap; **loans**, dry, with a right or an obligation to buy (and the obligation triggered by a condition, as happens in Italy); free agents.
+4. **The minimum of money** (`ds-budget`): every club has a treasury, initially from its level (grade 3 in L1, declared), a budget for signings and one for wages. Sales free up budget; wages are paid every month. The real balance sheet (revenue, rights, sponsors, bonuses) is L2.
 
-## Gli attori del mercato
+## The market's actors
 
-**Il direttore sportivo** è un attore, costruito come l'allenatore (decisione AH). L'albero è una proposta da correggere ramo per ramo:
+**The sporting director** is an actor, built like the coach (decision AH). The tree is a proposal to be corrected branch by branch:
 
-| Famiglia | Caratteristiche |
+| Family | Characteristics |
 |---|---|
-| **Valutazione** | l'occhio per il giocatore (la larghezza delle sue stime), la lettura del mercato (quanto sa cosa vale un giocatore per gli altri) |
-| **Trattativa** | la fermezza, la pazienza, la capacità di chiudere |
-| **Progetto** | quanto compra per l'idea del suo allenatore, quanto per il futuro, quanto per l'occasione |
-| **Carattere** | la propensione al rischio, la fedeltà ai giocatori del club |
+| **Valuation** | the eye for the player (the breadth of his estimates), the reading of the market (how much he knows what a player is worth to others) |
+| **Negotiation** | firmness, patience, ability to close |
+| **Project** | how much he buys for his coach's idea, how much for the future, how much for the opportunity |
+| **Character** | risk propensity, loyalty to the club's players |
 
-Le abilità (formule): valutare un giocatore, trattare un acquisto, trattare una cessione, trattare un rinnovo, costruire la rosa.
+The abilities (formulas): valuing a player, negotiating a signing, negotiating a sale, negotiating a renewal, building the squad.
 
-**Il giocatore** decide con le sue caratteristiche: l'ambizione, il legame con il club e con la città, la voglia di giocare, quanto pesa l'ingaggio. Accetta, rifiuta o chiede di più; sceglie fra le offerte che ha. Il procuratore come attore è L2: in L1 il giocatore tratta per sé.
+**The player** decides with his characteristics: ambition, the bond with the club and the city, the desire to play, how much the wage weighs. He accepts, refuses or asks for more; he chooses among the offers he has. The agent as an actor is L2: in L1 the player negotiates for himself.
 
-**L'allenatore** dice al direttore sportivo cosa gli serve: il ruolo, il profilo, un nome. Il direttore sportivo decide con le sue caratteristiche e la cassa.
+**The coach** tells the sporting director what he needs: the role, the profile, a name. The sporting director decides with his characteristics and the treasury.
 
-## Il valore è una stima
+## Value is an estimate
 
-Ognuno si fa la sua stima di quanto vale un giocatore, da quello che vede: il rendimento nelle partite (piano B), l'età, il contratto, il ruolo, chi altro lo vuole. Nessuno legge il piano A. Le stime sui giocatori degli altri club sono larghe (decisione 4), quanto dice l'occhio del direttore sportivo: in L1 si compra un po' alla cieca, come prima dei dati; gli osservatori come persone, che stringono le stime, sono L2. Sui giocatori che hanno giocato contro di te, la stima è più stretta: li hai visti.
+Everyone makes their own estimate of what a player is worth, from what they see: performance in matches (plane B), age, contract, role, who else wants him. Nobody reads plane A. Estimates of other clubs' players are broad (decision 4), as wide as the sporting director's eye: in L1 you buy a bit blind, as before data; scouts as people, who narrow the estimates, are L2. For players who have played against you, the estimate is tighter: you have seen them.
 
-## La trattativa, senza dadi
+## The negotiation, without dice
 
-Una trattativa è una serie di offerte e risposte datate, una al giorno nei momenti della giornata: l'offerta, la controfferta, l'accordo o la rottura. Ogni risposta viene dalle caratteristiche di chi risponde e dalla sua stima. Il risultato è deterministico: lo stesso mondo, le stesse offerte negli stessi giorni danno la stessa trattativa. Si tratta con il club e poi con il giocatore; il trasferimento si chiude solo con tutti e due.
+A negotiation is a series of dated offers and replies, one per day at moments of the day: the offer, the counter-offer, the agreement or the breakdown. Every reply comes from the characteristics of whoever replies and from his estimate. The result is deterministic: the same world, the same offers on the same days give the same negotiation. You negotiate with the club and then with the player; the transfer closes only with both.
 
-## Chi lo fa: il posto giocabile
+## Who does it: the playable position
 
-Il posto di direttore sportivo è giocabile già in L1 (aggiorna la decisione AK). Due modi di giocare il mercato:
+The sporting director's position is playable already in L1 (updates decision AK). Two ways of playing the market:
 
-- **da allenatore:** chiedi al direttore sportivo attore, che decide lui;
-- **da direttore sportivo:** fai tu le trattative, con la cassa che ti dà la società; l'allenatore attore ti dice cosa gli serve, e se gli compri un giocatore che non vuole, lo legge con le sue caratteristiche.
+- **as coach:** you ask the actor sporting director, who decides himself;
+- **as sporting director:** you do the negotiations yourself, with the treasury the club gives you; the actor coach tells you what he needs, and if you buy him a player he does not want, he reads it with his characteristics.
 
-Gli altri club hanno tutti il loro direttore sportivo attore.
+The other clubs all have their own actor sporting director.
 
-## I test
+## The tests
 
-- **Gemelli:** due giocatori uguali tranne il legame con il club, la stessa offerta, e quello più legato resta; due direttori sportivi uguali tranne la fermezza, e il più fermo vende a più; lo stesso giocatore con un contratto lungo e uno in scadenza, e quello in scadenza costa meno.
-- **Determinismo:** dieci anni di mercato con lo stesso hash; il mercato spento lascia la stagione di oggi (rose fisse, rinnovi automatici).
-- **Le regole:** nessun acquisto fuori finestra, nessuna lista fuori regola, nessun club sotto zero oltre quello che le regole permettono.
-- **Taratura (grado 2):** quanti trasferimenti per finestra, quanti prestiti, la distribuzione dei prezzi e degli ingaggi per livello del club, contro le stagioni vere di riferimento.
+- **Twins:** two players identical except for the bond with the club, the same offer, and the more bonded one stays; two sporting directors identical except for firmness, and the firmer one sells for more; the same player with a long contract and one expiring, and the expiring one costs less.
+- **Determinism:** ten years of market with the same hash; the market switched off leaves today's season (fixed squads, automatic renewals).
+- **The rules:** no signing outside a window, no list outside the rules, no club below zero beyond what the rules allow.
+- **Calibration (grade 2):** how many transfers per window, how many loans, the distribution of prices and wages by club level, against the real reference seasons.
 
-## Fuori da L1
+## Outside L1
 
-I procuratori come attori; gli osservatori come persone; il bilancio completo (incassi, diritti, sponsor, premi), il presidente giocabile; le giovanili e i giocatori del vivaio; il fair play finanziario e le regole economiche delle leghe. Tutto L2.
+Agents as actors; scouts as people; the full balance sheet (revenue, rights, sponsors, bonuses), the playable president; the youth academy and academy players; financial fair play and the leagues' economic rules. All L2.
 
-## Domande aperte
+## Open questions
 
-- [ ] Le regole vere della lista (quanti giocatori, quanti cresciuti nel club e nel paese) e delle finestre: dai regolamenti ufficiali, citati in `SOURCES.md`, prima del passo del mercato.
-- [ ] Le fonti per la taratura: i trasferimenti veri della stagione di riferimento (Wikidata per i movimenti, decisione H); per prezzi e ingaggi, una fonte con licenza pulita, da trovare.
-- [ ] La cassa iniziale per livello: grado 3 dichiarato in L1, con il suo registro.
+- [ ] The real rules of the list (how many players, how many grown in the club and in the country) and of the windows: from the official regulations, cited in `SOURCES.md`, before the market step.
+- [ ] The sources for calibration: the real transfers of the reference season (Wikidata for moves, decision H); for prices and wages, a source with a clean licence, to be found.
+- [ ] The initial treasury per level: grade 3 declared in L1, with its register.

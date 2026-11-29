@@ -1,72 +1,72 @@
 # ADR-063 — The match split into plugins
 
-- **Status:** accepted (maintainer, 2026-11-15: *"si inizia"*, *"sempre in autonomia"*), to implement one plugin at a time with identical goldens
+- **Status:** accepted (maintainer, 2026-11-15: *"let's begin"*, *"always autonomously"*), to implement one plugin at a time with identical goldens
 - **Date:** 2026-11-15
 - **Closes:** OI-94
-- **Amends:** ADR-041 (lo split di `ds-match`, rinviato), ADR-012 (la scheda del plugin)
-- **Depends on:** decisione A e decisione 4 di `plans/DECISIONS-2026-11-15.md`, ADR-035, ADR-052, ADR-059
+- **Amends:** ADR-041 (the split of `ds-match`, deferred), ADR-012 (the plugin card)
+- **Depends on:** decision A and decision 4 of `plans/DECISIONS-2026-11-15.md`, ADR-035, ADR-052, ADR-059
 
 *Written in Italian as it was proposed; the decision is binding as written.*
 
-## Contesto
+## Context
 
-`ds-match` ha più motivi di cambiamento (OI-94): il tick, il movimento, la percezione, il pensiero senza palla, le Leggi, gli eventi, il salvataggio, la cronaca. Il maintainer ha deciso il 15 novembre 2026 di non riscrivere L0: prima si chiude il calcio, poi lo si divide in plugin con lo stesso contratto che avrà L1 (`ds-season-api`), così un contributor impara un modello solo.
+`ds-match` has several reasons to change (OI-94): the tick, movement, perception, off-ball thinking, the Laws, events, saving, the narrative. On 15 November 2026 the maintainer decided not to rewrite L0: first the football is finished, then it is split into plugins with the same contract L1 will have (`ds-season-api`), so that a contributor learns only one model.
 
-## Decisione
+## Decision
 
-1. **Il nucleo della partita** fa solo cinque cose:
-   - l'orologio a tick, 10 al secondo;
-   - lo stato osservabile del campo (posizioni, velocità, il pallone, il possesso, il punteggio, i tempi);
-   - il registro dei plugin, con la scheda di ADR-012: nome, versione, cosa legge, cosa scrive, peso nel livello di dettaglio, testi della cronaca;
-   - gli eventi (Piano B, append-only);
-   - il record e il replay.
-2. **Le fasi del tick sono un contratto**, otto e in quest'ordine (decisione A del 15 novembre):
-   1. percepire (il cono, lo sguardo, la memoria);
-   2. decidere senza palla;
-   3. decidere con palla (il portatore vede i movimenti appena decisi);
-   4. agire;
-   5. muovere;
-   6. risolvere i contatti;
-   7. arbitrare;
-   8. registrare.
-   Ogni plugin dichiara in quale fase scrive. Nella stessa fase nessuno legge ciò che un altro scrive in quella fase.
-3. **Un crate pubblico `ds-match-api`**, gemello del futuro `ds-season-api` di L1: il contratto del plugin, i tipi dello stato osservabile e degli eventi, le fasi. Senza dipendenze dagli altri `ds-*`, come `ds-testkit`.
-4. **Undici plugin obbligatori:** pallone, corpo, percezione, pensiero, gesti tecnici, duelli, portiere, arbitro, palle inattive, panchina, fatica. **Tre si possono spegnere:** psicologia in partita, ambiente, colpi. Le letture facoltative si dichiarano nella scheda e le controlla il validatore (decisione B).
-5. **Gli ufficiali compilati dentro, gli esterni in WebAssembly** (decisione 4): isolati, deterministici, NaN canonicalizzati, con carburante; un contratto solo.
-6. **La divisione non cambia il calcio:** a ogni passo i tre golden restano identici, bit per bit, su glibc e musl.
+1. **The core of the match** does only five things:
+   - the tick clock, 10 per second;
+   - the observable state of the pitch (positions, velocities, the ball, possession, the score, the periods);
+   - the plugin registry, with the card from ADR-012: name, version, what it reads, what it writes, weight in the level of detail, narrative texts;
+   - the events (Plane B, append-only);
+   - the record and the replay.
+2. **The tick phases are a contract**, eight and in this order (decision A of 15 November):
+    1. perceive (the cone, the gaze, the memory);
+    2. decide off the ball;
+    3. decide on the ball (the carrier sees the moves just decided);
+    4. act;
+    5. move;
+    6. resolve contacts;
+    7. referee;
+    8. record.
+   Each plugin declares which phase it writes in. In the same phase nobody reads what another writes in that phase.
+3. **A public crate `ds-match-api`**, twin of L1's future `ds-season-api`: the plugin contract, the types of the observable state and of the events, the phases. Without dependencies on the other `ds-*`, like `ds-testkit`.
+4. **Eleven mandatory plugins:** ball, body, perception, thinking, technical gestures, duels, goalkeeper, referee, set pieces, bench, fatigue. **Three can be switched off:** in-match psychology, environment, knocks. Optional reads are declared in the card and checked by the validator (decision B).
+5. **Officials compiled in, externals in WebAssembly** (decision 4): isolated, deterministic, canonicalised NaNs, with fuel; one contract only.
+6. **The split does not change the football:** at every step the three goldens stay identical, bit for bit, on glibc and musl.
 
-## Verifica nel codice di oggi (SIM 118): tutti decidono sul mondo del tick precedente?
+## Verification in today's code (SIM 118): does everyone decide on the previous tick's world?
 
-Non del tutto:
-- **Senza palla** (`state.rs` `decide_off_ball`): ogni giocatore legge posizioni, memoria e la vista della squadra (`TeamView`) calcolate prima del giro sui giocatori. Il suo atto lo scrive per sé e nessun compagno lo legge nello stesso giro. Qui l'ordine non conta.
-- **Il portatore** legge gli atti appena decisi senza palla. È voluto (decisione A, fase 3 dopo la 2), e il contratto lo dichiara.
-- **Il substrato in `MatchState::tick`** (movimento, palla, contrasti, copertura) gira giocatore per giocatore. Non ho verificato se due giocatori che si muovono nello stesso tick dipendono dall'ordine (la separazione minima, il contrasto). È la prima cosa da controllare prima di parallelizzare: se dipendono, le fasi 5 e 6 vanno fatte in due tempi, prima calcolare tutto dal mondo precedente e poi scrivere.
+Not entirely:
+- **Off the ball** (`state.rs` `decide_off_ball`): every player reads positions, memory and the team's view (`TeamView`) computed before the loop over the players. He writes his own act for himself, and no teammate reads it in the same loop. Here the order does not matter.
+- **The carrier** reads the acts just decided off the ball. That is intended (decision A, phase 3 after phase 2), and the contract declares it.
+- **The substrate in `MatchState::tick`** (movement, ball, challenges, covering) loops player by player. I have not verified whether two players moving in the same tick depend on the order (the minimum separation, the challenge). This is the first thing to check before parallelising: if they do, phases 5 and 6 must be done in two passes, first computing everything from the previous world and then writing.
 
-## Tabella: modulo, motivo di cambiamento, plugin futuro (dal codice di oggi)
+## Table: module, reason for change, future plugin (from today's code)
 
-| Modulo di oggi | Motivo di cambiamento | Plugin futuro |
+| Today's module | Reason for change | Future plugin |
 |---|---|---|
-| `simulate.rs`, `driver.rs` | l'orologio, i tempi, supplementari e rigori | nucleo (orologio), palle inattive (la serie) |
-| `spatial.rs` (posizioni, volo, rimbalzo, intercetto) | la fisica del pallone e dei corpi | pallone; corpo |
-| `perception.rs`, `MatchState::remember` | il cono, lo sguardo, la memoria | percezione |
-| `state.rs` `decide_off_ball`, `ds-orchestrator/offball.rs` | il pensiero senza palla | pensiero |
-| `state.rs` scelta del portatore, `ds-orchestrator/read.rs` | il pensiero con palla | pensiero |
-| `ds-orchestrator/lib.rs` `resolve_*`, `ds-calculator/kick.rs` | passaggio, tiro, controllo | gesti tecnici |
-| `ds-calculator/duel.rs`, `state.rs` `challenge_carrier` | i contrasti | duelli |
-| `ds-calculator/save.rs`, il portiere in `state.rs` | parate, uscite, la palla in mano | portiere |
-| `rules.rs`, i falli e i cartellini in `state.rs` | le Leggi | arbitro |
-| `state.rs` `apply_restart`, `clear_the_spot`, `restart_taker` | rimesse, punizioni, angoli, rigori | palle inattive |
-| `state.rs` `substitute_due`, `tired_for_fresh`, `instruct_due` | cambi e istruzioni | panchina |
-| `ds-calculator/fatigue.rs`, `tire_players` | la fatica | fatica |
-| (non ancora) composure, coraggio | gli appannatori del momento | psicologia in partita (si può spegnere) |
-| (non ancora) campo, meteo | il terreno, il vento | ambiente (si può spegnere) |
-| (non ancora) `Injury` | il colpo che fa uscire | colpi (si può spegnere) |
-| `fact.rs`, `ds-stats` | gli eventi | nucleo (eventi) |
-| `save.rs`, `record.rs` | salvataggio, replay, tick record | nucleo (record e replay) |
-| `narrative.rs` | la cronaca: chi guarda non scrive nella partita | fuori dal motore (un lettore degli eventi) |
+| `simulate.rs`, `driver.rs` | the clock, the periods, extra time and penalties | core (clock), set pieces (the shootout) |
+| `spatial.rs` (positions, flight, bounce, interception) | the physics of the ball and of the bodies | ball; body |
+| `perception.rs`, `MatchState::remember` | the cone, the gaze, the memory | perception |
+| `state.rs` `decide_off_ball`, `ds-orchestrator/offball.rs` | off-ball thinking | thinking |
+| `state.rs` carrier's choice, `ds-orchestrator/read.rs` | thinking on the ball | thinking |
+| `ds-orchestrator/lib.rs` `resolve_*`, `ds-calculator/kick.rs` | pass, shot, control | technical gestures |
+| `ds-calculator/duel.rs`, `state.rs` `challenge_carrier` | the challenges | duels |
+| `ds-calculator/save.rs`, the goalkeeper in `state.rs` | saves, coming off his line, the ball in hand | goalkeeper |
+| `rules.rs`, fouls and cards in `state.rs` | the Laws | referee |
+| `state.rs` `apply_restart`, `clear_the_spot`, `restart_taker` | throw-ins, free kicks, corners, penalties | set pieces |
+| `state.rs` `substitute_due`, `tired_for_fresh`, `instruct_due` | substitutions and instructions | bench |
+| `ds-calculator/fatigue.rs`, `tire_players` | fatigue | fatigue |
+| (not yet) composure, courage | the modulators of the moment | in-match psychology (can be switched off) |
+| (not yet) pitch, weather | the surface, the wind | environment (can be switched off) |
+| (not yet) `Injury` | the knock that forces a player off | knocks (can be switched off) |
+| `fact.rs`, `ds-stats` | the events | core (events) |
+| `save.rs`, `record.rs` | saving, replay, tick record | core (record and replay) |
+| `narrative.rs` | the narrative: the observer does not write into the match | outside the engine (an events reader) |
 
-## Conseguenze
+## Consequences
 
-- Ogni plugin ha i suoi test e il suo gemello; il golden è il test del nucleo.
-- Il costo è uno split lungo, un passo per plugin, ognuno a golden identico.
-- Il primo passo è il controllo dell'ordine nel substrato (sopra): se l'ordine conta, va reso indipendente prima di dividere, e quel passo cambia il calcio, quindi porta il suo `SIM_VERSION`.
+- Every plugin has its own tests and its own twin; the golden is the core's test.
+- The cost is a long split, one step per plugin, each with an identical golden.
+- The first step is checking the order in the substrate (above): if the order matters, it must be made order-independent before splitting, and that step changes the football, so it carries its own `SIM_VERSION`.

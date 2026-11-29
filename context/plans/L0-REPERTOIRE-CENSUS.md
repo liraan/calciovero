@@ -1,202 +1,177 @@
-# L0 — censimento del repertorio tecnico (ADR-085, passo 1)
+# L0 — census of the technical repertoire (ADR-085, step 1)
 
-**Cos'è.** Il primo passo di ADR-085: per ogni riga `da censire`, ◐ o 👁 del
-catalogo, dire dove sta nel codice oggi e quale radice già dichiarata deve
-comandarla. Nessun codice nuovo, nessun `SIM_VERSION` +1: questo documento non
-cambia il calcio, dice soltanto dov'è. Le radici sono quelle di
-`L0-match/design/ACTIONS.md` (che usa `foot` e `risk` come scorciatoie di
-`left foot`/`right foot` e `risk management`, e `→ jump` per il salto, che non è
-una radice ma un ramo di explosive force, height e joint mobility).
+**What this is.** The first step of ADR-085: for every row marked `to census`, ◐ or 👁 in the catalogue, say where it is in the code today and which already-declared root must command it. No new code, no `SIM_VERSION` +1: this document does not change football, it only says where it is. The roots are those of `L0-match/design/ACTIONS.md` (which uses `foot` and `risk` as shorthands for `left foot`/`right foot` and `risk management`, and `→ jump` for the jump, which is not a root but a branch of explosive force, height and joint mobility).
 
-**Stati.** **presente** = il gesto esiste ed è comandato dalle radici;
-**parziale** = esiste una parte del gesto, ma manca il dito o l'esecuzione;
-**assente** = nessun ramo nel codice; **invisibile** = esiste nel motore e
-nell'evento, ma nessun osservatore (narrazione, 2.5D) lo mostra.
+**States.** **present** = the gesture exists and is commanded by roots; **partial** = part of the gesture exists, but the finger or the execution is missing; **absent** = no branch in the code; **invisible** = it exists in the engine and in the event, but no observer (narration, 2.5D) shows it.
 
-**Filtro LUNA.** Ogni riga eredita da ADR-085 il dito che cambia e la luna che
-resta: il catalogo è della popolazione, ogni giocatore ne vede ed esegue un
-sottoinsieme secondo le proprie radici.
+**LUNA filter.** Every row inherits from ADR-085 the finger that changes and the moon that stays: the catalogue is of the population, each player sees and executes a subset according to his own roots.
 
-Censimento statico del sorgente: prova che il codice esiste, non quanto spesso
-il gesto accade in partita. La frequenza si misura dopo, con 42..101.
+Static census of the source: proof that the code exists, not how often the gesture happens in a match. Frequency is measured afterwards, with 42..101.
 
-## 3. Ricezione e primo controllo
+## 3. Reception and first control
 
-| Gesto | Dove sta | Stato | Radice | Nota |
+| Gesture | Where it is | State | Root | Note |
 |---|---|---|---|---|
-| Controllo col piede (interno, esterno, suola) | `ds-orchestrator/src/lib.rs:692 resolve_reception`; `ds-match/src/state.rs:91 FEET_BAND_CM` | parziale | first touch, foot, body control | La difficulty del primo controllo è generica; il piede come dito non è modellato. |
-| Controllo di petto | `ds-orchestrator/src/lib.rs:692 resolve_reception`; `ds-match/src/state.rs:91 FEET_BAND_CM` | assente | first touch, body control | Il petto compare solo in un commento nella banda sotto 1 m; nessun ramo. |
-| Controllo di coscia o ginocchio | `ds-orchestrator/src/lib.rs:692 resolve_reception`, `:874 control_spill`; `ds-match/src/state.rs:91 FEET_BAND_CM` | assente | first touch, body control | Nessun modello coscia/ginocchio; lo spill è agnostico al dito. |
-| Controllo di testa | `ds-match/src/plugins/technique.rs:207 meet_ball_in_air`, `:49 aerial_contenders`, `:114 header_at_goal`, `:319 tell_pass_met_in_air` | parziale | first touch, heading, body control | Testa e duelli esistono; manca la ricezione controllata di testa (il pallone alto è completato, tirato o spazzato via). |
-| Controllo di prima | `ds-orchestrator/src/actor.rs:169 first_time`; `ds-match/src/plugins/technique.rs:544 plays_first_time` | parziale | first touch, game reading, passing, decision making | Si decide solo controllo vs spazzata; il tiro e il passaggio di prima sono esplicitamente lavoro futuro (OI-100). |
-| Controllo in corsa, smorzando (OI-123) | `ds-match/src/plugins/technique.rs:687 receives_loose`; `ds-match/src/spatial.rs:1369 follow_carrier`; `ds-orchestrator/src/lib.rs:874 control_spill` | parziale | first touch, dribbling, acceleration | Esistono controllo di palla libera e spill in movimento; manca il modello del passo che smorza. |
-| Ricezione girandosi | `ds-orchestrator/src/actor.rs:169 first_time`; `ds-match/src/spatial.rs:1369 follow_carrier` | assente | first touch, body control, joint mobility | Nessun ramo di ricezione con rotazione del corpo. |
-| Ricezione a terra, schiacciando | `ds-orchestrator/src/lib.rs:692 resolve_reception`, `:874 control_spill`; `ds-match/src/plugins/technique.rs:851 control_loose_ball` | parziale | first touch | Il controllo a terra uccide la velocità con `first touch`; manca il dettaglio della suola. |
-| Spazzolata via, deviazione | `ds-match/src/plugins/technique.rs:544 plays_first_time`, `:687 receives_loose`, `:1003 deflects_the_pass` | parziale | first touch, passing | Spazzata e deviazione esistono, non come passaggio intenzionale con un tocco. |
-| Turnover reception | nessun simbolo `turnover`; il più vicino `ds-match/src/plugins/technique.rs:687 receives_loose`, `:851 control_loose_ball`, `:1003 deflects_the_pass` | assente | first touch, game reading, reactivity | Le palle libere dopo contatti e intercetti sono gestite in modo generico. |
+| Foot control (inside, outside, sole) | `ds-orchestrator/src/lib.rs:692 resolve_reception`; `ds-match/src/state.rs:91 FEET_BAND_CM` | partial | first touch, foot, body control | The difficulty of the first control is generic; the foot as a finger is not modelled. |
+| Chest control | `ds-orchestrator/src/lib.rs:692 resolve_reception`; `ds-match/src/state.rs:91 FEET_BAND_CM` | absent | first touch, body control | The chest appears only in a comment in the band under 1 m; no branch. |
+| Thigh or knee control | `ds-orchestrator/src/lib.rs:692 resolve_reception`, `:874 control_spill`; `ds-match/src/state.rs:91 FEET_BAND_CM` | absent | first touch, body control | No thigh/knee model; the spill is agnostic to the finger. |
+| Head control | `ds-match/src/plugins/technique.rs:207 meet_ball_in_air`, `:49 aerial_contenders`, `:114 header_at_goal`, `:319 tell_pass_met_in_air` | partial | first touch, heading, body control | Head and duels exist; controlled head reception is missing (the high ball is completed, shot or cleared away). |
+| First-time control | `ds-orchestrator/src/actor.rs:169 first_time`; `ds-match/src/plugins/technique.rs:544 plays_first_time` | partial | first touch, game reading, passing, decision making | Only control vs clearance is decided; the first-time shot and pass are explicitly future work (OI-100). |
+| Control on the run, damping (OI-123) | `ds-match/src/plugins/technique.rs:687 receives_loose`; `ds-match/src/spatial.rs:1369 follow_carrier`; `ds-orchestrator/src/lib.rs:874 control_spill` | partial | first touch, dribbling, acceleration | Loose-ball control and spill in movement exist; the model of the damping step is missing. |
+| Receiving while turning | `ds-orchestrator/src/actor.rs:169 first_time`; `ds-match/src/spatial.rs:1369 follow_carrier` | absent | first touch, body control, joint mobility | No reception branch with body rotation. |
+| Ground reception, trapping | `ds-orchestrator/src/lib.rs:692 resolve_reception`, `:874 control_spill`; `ds-match/src/plugins/technique.rs:851 control_loose_ball` | partial | first touch | Ground control kills velocity with `first touch`; the sole's detail is missing. |
+| Flick away, deflection | `ds-match/src/plugins/technique.rs:544 plays_first_time`, `:687 receives_loose`, `:1003 deflects_the_pass` | partial | first touch, passing | Clearance and deflection exist, not as an intentional pass with one touch. |
+| Turnover reception | no `turnover` symbol; nearest `ds-match/src/plugins/technique.rs:687 receives_loose`, `:851 control_loose_ball`, `:1003 deflects_the_pass` | absent | first touch, game reading, reactivity | Loose balls after contacts and interceptions are handled generically. |
 
-## 4. Passaggio e costruzione
+## 4. Passing and build-up
 
-| Gesto | Dove sta | Stato | radice | Nota |
+| Gesture | Where it is | State | root | Note |
 |---|---|---|---|---|
-| Passaggio corto | `ds-orchestrator/src/read.rs:1427 ChoiceKind::Pass`; `ds-orchestrator/src/lib.rs:586 resolve_pass` | presente | passing, foot, vision, game reading, risk | Scelta, peso, precisione e immaginazione della ricezione. |
-| Passaggio lungo, cambio di gioco | `ds-orchestrator/src/lib.rs:586 resolve_pass`, ramo lofted | presente | passing, foot, explosive force, game reading | Il passaggio lungo è il passaggio a pallone alto. |
-| **Passaggio filtrante nello spazio** | `ds-orchestrator/src/read.rs:1528 through_candidates` → `:1582 ChoiceKind::Through`; `choice.rs:34-39` e `:181-193` (visibilità da `creativity`); `ds-match/src/plugins/thought.rs:221-224`, `:473`; `ds-match/src/fact.rs:120-122`; `ds-match/src/state.rs:185-186`, `:318-319` | **invisibile → visibile in SIM 168** | game reading, vision, passing, decision making, risk | Generato dal SIM 79, qualificatore `through: true` nell'evento. Prima della modifica `ds-narrative/src/lib.rs:142-147 pass_verb` controllava solo `cross`; `tools/ds-gui/src/app.rs:1353-1434 gestures` non leggeva `through`; `tools/ds-gui/src/animation.rs:43` mandava ogni `Pass` a `KickOrHeader`. L'unico osservatore che lo nominava era `ds-match/tests/repertoire.rs:89,160`. Ora narratore e 2.5D leggono il qualificatore; la scelta è intatta. |
-| **Colpo di tacco** | nessun simbolo `heel`/`backheel` | assente | passing, first touch, body control, game reading | Nessuna scelta, nessun evento, nessun test. |
-| Passaggio di esterno, curva | `ds-match/src/spatial.rs:781 natural_foot_at`; `ds-orchestrator/src/lib.rs:586 resolve_pass` (piede/errore/deriva `:604-650`) | assente | passing, foot, body control | L'esterno del piede è solo la scelta del piede rispetto al lato del pallone; nessuna curva. |
-| Passaggio schiacciato, rasoterra | `ds-orchestrator/src/read.rs:1427 ChoiceKind::Pass`; `ds-orchestrator/src/lib.rs:586 resolve_pass`, ramo non lofted `:678-680` | parziale | passing, foot | Esiste il passaggio rasoterra generico; manca il gesto schiacciato e il suo qualificatore. |
-| Passaggio a muro, uno-due | nessun simbolo one-two/give-and-go; il più vicino `ds-orchestrator/src/read.rs:1427`, `:1528` | assente | passing, game reading, decision making | Non c'è uno stato di restituzione: il passatore sceglie solo ricevente o punto d'arrivo. |
-| Passaggio a terzo uomo | `ds-match/src/plugins/thought.rs:202-211 scene.runs`; `ds-orchestrator/src/read.rs:1528 through_candidates` | assente | passing, game reading, vision | Le corse avanti sono visibili al costruttore del filtrante; manca la catena del terzo uomo. |
-| **Testata filtrante da palla alta** | `ds-match/src/plugins/technique.rs:207 meet_ball_in_air`, `:319 tell_pass_met_in_air`, `:114 header_at_goal` | assente | heading, first touch, game reading, vision | Un passaggio alto può essere vinto di testa e marcato completato, ma non esiste evento né gesto di passaggio/flick di testa. |
-| Passaggio di petto, di spalla | `ds-orchestrator/src/lib.rs:586 resolve_pass`; `ds-match/src/fact.rs:54 TrajectoryKind::Pass` | assente | first touch, passing, body control | La traiettoria del passaggio è solo piede/mani (`foot`, `throw`). |
-| Distribuzione del portiere: rotolata | `ds-match/src/plugins/keeper.rs:71-74 in_hands`; `ds-match/src/plugins/thought.rs:409-420` (throw/kick); `ds-match/src/plugins/set_pieces.rs:229 GoalKick taker` | assente | passing, foot, vision, game reading | Esistono lanci dalle mani e rinvio passato; manca il posare a terra e rotolare. |
+| Short pass | `ds-orchestrator/src/read.rs:1427 ChoiceKind::Pass`; `ds-orchestrator/src/lib.rs:586 resolve_pass` | present | passing, foot, vision, game reading, risk | Choice, weight, accuracy and imagination of the reception. |
+| Long pass, switch of play | `ds-orchestrator/src/lib.rs:586 resolve_pass`, lofted branch | present | passing, foot, explosive force, game reading | The long pass is the high pass. |
+| **Through ball into space** | `ds-orchestrator/src/read.rs:1528 through_candidates` → `:1582 ChoiceKind::Through`; `choice.rs:34-39` and `:181-193` (visibility from `creativity`); `ds-match/src/plugins/thought.rs:221-224`, `:473`; `ds-match/src/fact.rs:120-122`; `ds-match/src/state.rs:185-186`, `:318-319` | **invisible → visible in SIM 168** | game reading, vision, passing, decision making, risk | Generated since SIM 79, qualifier `through: true` in the event. Before the change `ds-narrative/src/lib.rs:142-147 pass_verb` checked only `cross`; `tools/ds-gui/src/app.rs:1353-1434 gestures` did not read `through`; `tools/ds-gui/src/animation.rs:43` sent every `Pass` to `KickOrHeader`. The only observer naming it was `ds-match/tests/repertoire.rs:89,160`. Now narrator and 2.5D read the qualifier; the choice is intact. |
+| **Backheel** | no `heel`/`backheel` symbol | absent | passing, first touch, body control, game reading | No choice, no event, no test. |
+| Outside-of-the-foot pass, curl | `ds-match/src/spatial.rs:781 natural_foot_at`; `ds-orchestrator/src/lib.rs:586 resolve_pass` (foot/error/drift `:604-650`) | absent | passing, foot, body control | The outside of the foot is only the choice of foot relative to the side of the ball; no curl. |
+| Trapped, ground pass | `ds-orchestrator/src/read.rs:1427 ChoiceKind::Pass`; `ds-orchestrator/src/lib.rs:586 resolve_pass`, non-lofted branch `:678-680` | partial | passing, foot | Generic ground pass exists; the trapped gesture and its qualifier are missing. |
+| Wall pass, one-two | no one-two/give-and-go symbol; nearest `ds-orchestrator/src/read.rs:1427`, `:1528` | absent | passing, game reading, decision making | There is no return state: the passer chooses only a receiver or an arrival point. |
+| Third-man pass | `ds-match/src/plugins/thought.rs:202-211 scene.runs`; `ds-orchestrator/src/read.rs:1528 through_candidates` | absent | passing, game reading, vision | Forward runs are visible to the through-ball builder; the third-man chain is missing. |
+| **Header through ball from a high ball** | `ds-match/src/plugins/technique.rs:207 meet_ball_in_air`, `:319 tell_pass_met_in_air`, `:114 header_at_goal` | absent | heading, first touch, game reading, vision | A high pass can be won in the air and marked completed, but there is no header pass/flick event or gesture. |
+| Chest, shoulder pass | `ds-orchestrator/src/lib.rs:586 resolve_pass`; `ds-match/src/fact.rs:54 TrajectoryKind::Pass` | absent | first touch, passing, body control | The pass trajectory is only foot/hands (`foot`, `throw`). |
+| Goalkeeper distribution: roll | `ds-match/src/plugins/keeper.rs:71-74 in_hands`; `ds-match/src/plugins/thought.rs:409-420` (throw/kick); `ds-match/src/plugins/set_pieces.rs:229 GoalKick taker` | absent | passing, foot, vision, game reading | Throws from the hands and the clearance pass exist; placing on the ground and rolling are missing. |
 
-### La catena del filtrante, per intero
+### The through-ball chain, in full
 
-1. `read.rs:1528-1586` costruisce i candidati e spinge `ChoiceKind::Through { to, at }` (`:1582`).
-2. `choice.rs:181-193` modula la visibilità di `Through`/`Loft` con `creativity`: è il filtro individuale del repertorio, già attuato.
-3. `thought.rs:221-224` traduce la scelta in `ChosenAction::Pass { at: Some(at) }`; `:473` conserva `through: at.is_some()`.
-4. `fact.rs:120-122` emette `EventType::Pass` con `{ "complete": ..., "through": true, "cross": ... }`; `state.rs:185-186` e `:318-319` lo trasportano.
-5. Fino al SIM 167 nessun osservatore lo nominava: il gesto c'era, chi guarda
-   non lo vedeva. Dal SIM 168 `pass_verb` dice «threads it through»,
-   l'importanza è `Medium` (il commento lo mostra anche senza «every touch») e
-   `gestures` in 2.5D assegna il nuovo `scene::Gesture::Through` dal solo
-   qualificatore dell'evento.
+1. `read.rs:1528-1586` builds the candidates and pushes `ChoiceKind::Through { to, at }` (`:1582`).
+2. `choice.rs:181-193` modulates the visibility of `Through`/`Loft` with `creativity`: it is the individual repertoire filter, already implemented.
+3. `thought.rs:221-224` translates the choice into `ChosenAction::Pass { at: Some(at) }`; `:473` preserves `through: at.is_some()`.
+4. `fact.rs:120-122` emits `EventType::Pass` with `{ "complete": ..., "through": true, "cross": ... }`; `state.rs:185-186` and `:318-319` carry it.
+5. Until SIM 167 no observer named it: the gesture was there, the watchers could not see it. From SIM 168 `pass_verb` says "threads it through", importance is `Medium` (the comment shows it even without "every touch"), and `gestures` in 2.5D assigns the new `scene::Gesture::Through` from the event qualifier alone.
 
-Il primo intervento concreto è fatto: il filtrante è visibile senza cambiare la
-scelta del giocatore. Restano la misura su 42..101 e il giudizio visivo del
-maintainer.
+The first concrete intervention is done: the through ball is visible without changing the player's choice. What remains is the measure on 42..101 and the maintainer's visual judgement.
 
-## 5. Dribbling e battere l'uomo
+## 5. Dribbling and beating the man
 
-| Gesto | Dove sta | Stato | Radice | Nota |
+| Gesture | Where it is | State | Root | Note |
 |---|---|---|---|---|
-| Conduzione a testa alta | `ds-calculator/src/movement.rs::touch_period_ticks:139`; `ds-match/src/spatial.rs:1799` | presente | dribbling, run, vision | Il passo del portatore è scalato da dribbling. |
-| Take-on, scarto in corsa | `ds-match/src/plugins/duels.rs:125,140 beaten_by_dribble`; `ds-orchestrator/src/lib.rs:231-238 resolve_duel`; `ds-calculator/src/duel.rs:230-238 answer_force` | presente | dribbling, explosive force, body control | **Ciò che il motore chiama `dribble`: esito di duello**, non gesto; l'evento ha solo `{ "past": slot }`. |
-| **Doppio passo (finta, scissor)** | `ds-match/src/plugins/duels.rs:140 beaten_by_dribble` | assente | dribbling, body control, explosive force | Nessuna finta: l'unico modo di battere l'uomo è il `TakeOn` generico. |
-| Finta di spalla, di passo | `ds-orchestrator/src/choice.rs:26 ChoiceKind` | assente | body control, dribbling, game reading | Nessuna variante di finta. |
-| Roulette, girata su sé stesso | `ds-orchestrator/src/choice.rs:26 ChoiceKind`; `ds-calculator/src/movement.rs` (joint mobility → velocità di rotazione) | assente | dribbling, body control, joint mobility | La mobilità articolare comanda la velocità di svolta, non un gesto. |
-| Cruyff turn, drag-back | `ds-orchestrator/src/read.rs:972 shift_candidate` | assente | dribbling, first touch, body control | `Shift` è un tocco sul piede forte, non un tirare indietro. |
-| Nutmeg, pallone tra le gambe | `ds-match/src/plugins/duels.rs:140 beaten_by_dribble` | assente | dribbling, first touch, vision | Nessun passaggio tra le gambe. |
-| **Controllo aereo + scarto** | `ds-match/src/plugins/technique.rs:207 meet_ball_in_air`, `:245 Duel{aerial:true}` | parziale | first touch, body control, dribbling, heading | Il duello aereo e il portare giù ai piedi esistono; manca lo scarto dopo il controllo. |
-| Cambiamento di ritmo | `ds-calculator/src/movement.rs::touch_period_ticks:139`; `ds-match/src/spatial.rs:1799` | parziale | dribbling, explosive force | Accelerazione e passo del portatore esistono; non c'è l'accelerare dopo la finta. |
-| Proteggere il pallone | `ds-calculator/src/duel.rs:220-228 answer_force` (`Shield`) | presente | maximal force, body control, first touch | `tests/repertoire.rs:62` lo elenca in `NOT_YET` come movimento visibile, non come scelta. |
-| Girarsi con il pallone | `ds-match/tests/repertoire.rs:41 NOT_YET ("turn")` | parziale | dribbling, body control, joint mobility | La velocità di svolta esiste ma la direzione cambia istantaneamente e non è visibile. |
+| Head-up carry | `ds-calculator/src/movement.rs::touch_period_ticks:139`; `ds-match/src/spatial.rs:1799` | present | dribbling, run, vision | The carrier's stride is scaled by dribbling. |
+| Take-on, beat in the run | `ds-match/src/plugins/duels.rs:125,140 beaten_by_dribble`; `ds-orchestrator/src/lib.rs:231-238 resolve_duel`; `ds-calculator/src/duel.rs:230-238 answer_force` | present | dribbling, explosive force, body control | **What the engine calls `dribble`: duel outcome**, not a gesture; the event has only `{ "past": slot }`. |
+| **Double step (feint, scissor)** | `ds-match/src/plugins/duels.rs:140 beaten_by_dribble` | absent | dribbling, body control, explosive force | No feint: the only way to beat the man is the generic `TakeOn`. |
+| Shoulder, step feint | `ds-orchestrator/src/choice.rs:26 ChoiceKind` | absent | body control, dribbling, game reading | No feint variant. |
+| Roulette, turning on himself | `ds-orchestrator/src/choice.rs:26 ChoiceKind`; `ds-calculator/src/movement.rs` (joint mobility → rotation speed) | absent | dribbling, body control, joint mobility | Joint mobility commands turn speed, not a gesture. |
+| Cruyff turn, drag-back | `ds-orchestrator/src/read.rs:972 shift_candidate` | absent | dribbling, first touch, body control | `Shift` is a touch on the strong foot, not a dragging back. |
+| Nutmeg, ball through the legs | `ds-match/src/plugins/duels.rs:140 beaten_by_dribble` | absent | dribbling, first touch, vision | No pass between the legs. |
+| **Aerial control + beat** | `ds-match/src/plugins/technique.rs:207 meet_ball_in_air`, `:245 Duel{aerial:true}` | partial | first touch, body control, dribbling, heading | Aerial duel and bringing the ball down to the feet exist; the beat after the control is missing. |
+| Change of pace | `ds-calculator/src/movement.rs::touch_period_ticks:139`; `ds-match/src/spatial.rs:1799` | partial | dribbling, explosive force | Acceleration and the carrier's stride exist; no accelerating after the feint. |
+| Protecting the ball | `ds-calculator/src/duel.rs:220-228 answer_force` (`Shield`) | present | maximal force, body control, first touch | `tests/repertoire.rs:62` lists it in `NOT_YET` as a visible movement, not as a choice. |
+| Turning with the ball | `ds-match/tests/repertoire.rs:41 NOT_YET ("turn")` | partial | dribbling, body control, joint mobility | Turn speed exists but the direction changes instantaneously and is not visible. |
 
-Il dribbling oggi, per intero: il portatore sceglie `CarrierAnswer::TakeOn` o
-`Shield` in `resolve_duel`; se vince con `TakeOn`, `beaten_by_dribble` mette il
-difensore in `OffBallAct::Hold` ed emette `EventType::Dribble { past }`. Non c'è
-nessuna scelta su **come** l'uomo è stato battuto: per questo tutte le righe
-finta/ritmo/svolta sono assenti, non nascoste.
+Dribbling today, in full: the carrier chooses `CarrierAnswer::TakeOn` or `Shield` in `resolve_duel`; if he wins with `TakeOn`, `beaten_by_dribble` puts the defender in `OffBallAct::Hold` and emits `EventType::Dribble { past }`. There is no choice on **how** the man was beaten: that is why all the feint/pace/turn rows are absent, not hidden.
 
-## 6. Tiro e finalizzazione
+## 6. Shooting and finishing
 
-| Gesto | Dove sta | Stato | Radice | Nota |
+| Gesture | Where it is | State | Root | Note |
 |---|---|---|---|---|
-| Tiro di piede | `ds-orchestrator/src/lib.rs:440 resolve_shot`; `ds-orchestrator/src/outcome.rs:42 ShotType` | presente | finishing, foot, explosive force, composure | `finishing` è il nome del documento, `shooting` il latente nel codice. |
-| **Tiro di prima** | `ds-match/src/plugins/technique.rs:544 plays_first_time`; `ds-orchestrator/src/actor.rs:161` | assente | first touch, finishing, game reading | Esiste solo la spazzata di prima: il tiro di prima è SIM 166, provato e tolto (OI-100). |
-| Tiro con il piede debole | `ds-match/src/spatial.rs:781 natural_foot_at`; `ds-orchestrator/src/lib.rs:604-650` | presente | finishing, foot | Il piede modulo errore e deriva. |
-| Volée | `ds-orchestrator/src/context.rs:68 ShotContext.contact_height` | assente | finishing, first touch, body control | `contact_height` è solo il contatto basso/alto di un tiro da terra; il pallone in aria si colpisce di testa o si porta ai piedi. |
-| Mezza volée | `ds-match/src/plugins/keeper.rs:80`; `ds-calculator/src/obstacle.rs:55` | assente | finishing, first touch, body control | I rimbalzi sono fisica; non c'è secondo contatto con scelta di tiro. |
-| Testata in porta | `ds-match/src/plugins/technique.rs:114 header_at_goal`; `tools/ds-gui/src/animation.rs:44` | presente | heading, → jump, game reading | `ShotType::Header`, visibile. |
-| Testata tuffata | `ds-match/src/plugins/technique.rs:114 header_at_goal` | parziale | heading, → jump, body control, courage | La testata c'è, il corpo non si tuffa: la posa `Diving` è solo del portiere. |
-| Rovesciata, overhead | `ds-orchestrator/src/outcome.rs:42 ShotType` | assente | finishing, body control, explosive force, courage | Ogni tiro di piede è battuto da un portatore a terra. |
-| Pallonetto sul portiere | `ds-orchestrator/src/lib.rs:440 resolve_shot`, `ShotType::Lob` | presente | finishing, passing, game reading | Solo come lob, visibile. |
-| Tiro curvo attorno al muro | `ds-orchestrator/src/outcome.rs:42 ShotType` | assente | finishing, foot, body control | Nessuna curva o rotazione nel tiro; le punizioni non aggirano il muro. |
-| Seguito di respinta | `ds-match/src/plugins/keeper.rs:80`; `ds-calculator/src/obstacle.rs:55` | assente | finishing, reactivity, game reading | Le respinte sono fisica; non c'è una decisione sulla seconda palla. |
-| Rigore, punizione | `ds-orchestrator/src/lib.rs:586 resolve_pass`; `ds-match/src/plugins/set_pieces.rs` | presente | finishing, set pieces, foot | Vedi però l'avvertenza su `set pieces` in fondo. |
+| Foot shot | `ds-orchestrator/src/lib.rs:440 resolve_shot`; `ds-orchestrator/src/outcome.rs:42 ShotType` | present | finishing, foot, explosive force, composure | `finishing` is the document's name, `shooting` the latent in the code. |
+| **First-time shot** | `ds-match/src/plugins/technique.rs:544 plays_first_time`; `ds-orchestrator/src/actor.rs:161` | absent | first touch, finishing, game reading | Only the first-time clearance exists: the first-time shot was SIM 166, tried and removed (OI-100). |
+| Weak-foot shot | `ds-match/src/spatial.rs:781 natural_foot_at`; `ds-orchestrator/src/lib.rs:604-650` | present | finishing, foot | The foot modulates error and drift. |
+| Volley | `ds-orchestrator/src/context.rs:68 ShotContext.contact_height` | absent | finishing, first touch, body control | `contact_height` is only the low/high contact of a ground shot; the ball in the air is headed or brought to the feet. |
+| Half-volley | `ds-match/src/plugins/keeper.rs:80`; `ds-calculator/src/obstacle.rs:55` | absent | finishing, first touch, body control | Bounces are physics; there is no second contact with a shot choice. |
+| Header at goal | `ds-match/src/plugins/technique.rs:114 header_at_goal`; `tools/ds-gui/src/animation.rs:44` | present | heading, → jump, game reading | `ShotType::Header`, visible. |
+| Diving header | `ds-match/src/plugins/technique.rs:114 header_at_goal` | partial | heading, → jump, body control, courage | The header is there, the body does not dive: the `Diving` pose is only the goalkeeper's. |
+| Overhead kick, bicycle | `ds-orchestrator/src/outcome.rs:42 ShotType` | absent | finishing, body control, explosive force, courage | Every foot shot is struck by a carrier on the ground. |
+| Chip over the goalkeeper | `ds-orchestrator/src/lib.rs:440 resolve_shot`, `ShotType::Lob` | present | finishing, passing, game reading | Only as a lob, visible. |
+| Curved shot around the wall | `ds-orchestrator/src/outcome.rs:42 ShotType` | absent | finishing, foot, body control | No curve or spin in the shot; free kicks do not go around the wall. |
+| Follow-up of a rebound | `ds-match/src/plugins/keeper.rs:80`; `ds-calculator/src/obstacle.rs:55` | absent | finishing, reactivity, game reading | Rebounds are physics; there is no decision on the second ball. |
+| Penalty, free kick | `ds-orchestrator/src/lib.rs:586 resolve_pass`; `ds-match/src/plugins/set_pieces.rs` | present | finishing, set pieces, foot | But see the warning on `set pieces` at the bottom. |
 
-Nessun gesto di questa famiglia è presente-ma-invisibile: tutto ciò che il
-motore produce è già coperto da `tests/repertoire.rs`. I due atti invisibili che
-il test traccia, `turn` e `shield` (`NOT_YET:41,62`), sono stati inclusi nelle
-famiglie 5 e 1.
+No gesture in this family is present-but-invisible: everything the engine produces is already covered by `tests/repertoire.rs`. The two invisible acts the test tracks, `turn` and `shield` (`NOT_YET:41,62`), have been included in families 5 and 1.
 
-## 1. Il corpo (tutti)
+## 1. The body (everyone)
 
-| Gesto | Dove sta | Stato | Radice | Nota |
+| Gesture | Where it is | State | Root | Note |
 |---|---|---|---|---|
-| Camminare, correre, sprintare | `ds-match/src/spatial.rs:1560 move_agents`; `ds-orchestrator/src/lib.rs:1027 resolve_movement` | presente | max speed, explosive force, weight; fatigue | — |
-| Accelerare, ripartire | `ds-calculator/src/movement.rs` | presente | explosive force, acceleration | — |
-| Frenare, fermarsi | `ds-calculator/src/movement.rs` | presente | body control | — |
-| Girarsi, cambiare direzione, pivot | `ds-calculator/src/movement.rs`; `ds-match/tests/repertoire.rs:41 NOT_YET ("turn")` | parziale / invisibile | joint mobility, body control, weight | La direzione cambia istantaneamente; nessun frame visible. |
-| **Saltare, atterrare** | `ds-match/src/spatial.rs:1560 move_agents`; `ds-orchestrator/src/lib.rs:507 aerial_reach_cm`, `:1027`; `ds-match/src/record.rs:37-47 AgentFrame` | parziale / invisibile | explosive force, height, joint mobility | Il salto è un bonus statico di portata in aria; nessun evento di salto o atterraggio, nessun campo verticale nel frame. |
-| Tuffarsi, cadere, rialzarsi (fuori campo) | `ds-match/src/plugins/duels.rs:95-99,140-157`; `ds-calculator/src/duel.rs:66-67 slide_recovery_ticks` | assente come gesto | body control, courage | Il tackle mancato allunga solo il cooldown (`down`); nessun tuffo o evento. |
-| Reggere i 90 minuti | `ds-orchestrator/src/lib.rs:1107-1140 resolve_latency`; `ds-db/src/latents.rs` | presente | endurance | — |
-| Tuffo del portiere (confronto) | `ds-calculator/src/save.rs:60-71 reach_cm`, `:115-122` (gemelli); `ds-match/src/plugins/keeper.rs:24-140` | presente-ma-invisibile | reactivity, explosive force, → jump, handling | La portata cambia con le radici, ma `Save` ha solo `{x,y,z,held}`; il "prepararsi" è in `NOT_YET:54-56`. |
+| Walk, run, sprint | `ds-match/src/spatial.rs:1560 move_agents`; `ds-orchestrator/src/lib.rs:1027 resolve_movement` | present | max speed, explosive force, weight; fatigue | — |
+| Accelerate, restart | `ds-calculator/src/movement.rs` | present | explosive force, acceleration | — |
+| Brake, stop | `ds-calculator/src/movement.rs` | present | body control | — |
+| Turn, change direction, pivot | `ds-calculator/src/movement.rs`; `ds-match/tests/repertoire.rs:41 NOT_YET ("turn")` | partial / invisible | joint mobility, body control, weight | Direction changes instantaneously; no visible frame. |
+| **Jump, land** | `ds-match/src/spatial.rs:1560 move_agents`; `ds-orchestrator/src/lib.rs:507 aerial_reach_cm`, `:1027`; `ds-match/src/record.rs:37-47 AgentFrame` | partial / invisible | explosive force, height, joint mobility | The jump is a static aerial-reach bonus; no jump or landing event, no vertical field in the frame. |
+| Dive, fall, get up (off the field) | `ds-match/src/plugins/duels.rs:95-99,140-157`; `ds-calculator/src/duel.rs:66-67 slide_recovery_ticks` | absent as a gesture | body control, courage | The missed tackle only lengthens the cooldown (`down`); no dive or event. |
+| Last the 90 minutes | `ds-orchestrator/src/lib.rs:1107-1140 resolve_latency`; `ds-db/src/latents.rs` | present | endurance | — |
+| Goalkeeper's dive (comparison) | `ds-calculator/src/save.rs:60-71 reach_cm`, `:115-122` (twins); `ds-match/src/plugins/keeper.rs:24-140` | present-but-invisible | reactivity, explosive force, → jump, handling | Reach changes with the roots, but `Save` has only `{x,y,z,held}`; "getting set" is in `NOT_YET:54-56`. |
 
-## 2. Gli occhi e la mente
+## 2. The eyes and the mind
 
-| Gesto | Dove sta | Stato | Radice | Nota |
+| Gesture | Where it is | State | Root | Note |
 |---|---|---|---|---|
-| Guardarsi intorno, scandagliare | `ds-orchestrator/src/read.rs` (cono visivo) | presente | vision, game reading | — |
-| Leggere il gioco, anticipare | `ds-orchestrator/src/read.rs` | presente | game reading | — |
-| Decidere | `ds-orchestrator/src/lib.rs:1107-1140 resolve_latency` | presente | decision making, concentration, crowding, fatigue | — |
-| Gestire il rischio | `ds-orchestrator/src/choice.rs` | presente | risk | — |
-| **Concentrarsi, distrarsi** | `ds-orchestrator/src/lib.rs:1135-1136 resolve_latency`; `ds-db/src/latents.rs:161-163` | parziale / invisibile | concentration | Moltiplica solo la latenza; nessun evento di distrazione, nessuna traccia nel record. |
-| Comunicare (gridare, gestire) | `ds-match/src/plugins/bench.rs:417-480` (solo allenatore→squadra via `Instruction`); `ds-model/src/squad.rs:120` | assente (giocatore→giocatore) | **nessuna radice dichiarata** | L'ADR mette «—»: prima di aggiungere il gesto serve una decisione, non un numero inventato. |
+| Look around, scan | `ds-orchestrator/src/read.rs` (visual cone) | present | vision, game reading | — |
+| Read the game, anticipate | `ds-orchestrator/src/read.rs` | present | game reading | — |
+| Decide | `ds-orchestrator/src/lib.rs:1107-1140 resolve_latency` | present | decision making, concentration, crowding, fatigue | — |
+| Manage risk | `ds-orchestrator/src/choice.rs` | present | risk | — |
+| **Concentrate, get distracted** | `ds-orchestrator/src/lib.rs:1135-1136 resolve_latency`; `ds-db/src/latents.rs:161-163` | partial / invisible | concentration | Only multiplies latency; no distraction event, no trace in the record. |
+| Communicate (shout, gesture) | `ds-match/src/plugins/bench.rs:417-480` (coach→team only via `Instruction`); `ds-model/src/squad.rs:120` | absent (player→player) | **no declared root** | The ADR puts "—": before adding the gesture a decision is needed, not an invented number. |
 
-## 7. Difendere, liberare, fermare
+## 7. Defend, clear, stop
 
-| Gesto | Dove sta | Stato | Radice | Nota |
+| Gesture | Where it is | State | Root | Note |
 |---|---|---|---|---|
-| Spazzata di piede, di testa | `ds-match/src/plugins/technique.rs` | presente | passing, explosive force, heading | — |
-| **Salvataggio sulla linea** | `ds-match/src/plugins/technique.rs:411 block_shot`; `ds-match/src/plugins/ball.rs:208 check_goal_line`; `ds-match/src/plugins/keeper.rs:76-137` | assente | reactivity, body control, courage | Esiste la spazzata, non il corpo sulla linea; `block_shot` vale solo sotto `off.block_height_cm`. |
-| Intercetto | `ds-orchestrator/src/offball.rs:156-190 defend` | presente | game reading, reactivity, sprint | — |
-| Blocco di tiro o passaggio | `ds-match/src/plugins/technique.rs:411 block_shot` | presente | reactivity, first touch, courage | — |
-| Contrasto in piedi, jockey | `ds-orchestrator/src/offball.rs:156-190 defend`; `ds-calculator/src/duel.rs` | presente | tackling, body control, discipline | — |
-| Contrasto in scivolata | `ds-calculator/src/duel.rs:66-67 slide_recovery_ticks`; `ds-match/src/plugins/duels.rs:95-99` | presente | tackling, explosive force, body control | Il costo è un cooldown, non un movimento visibile. |
-| Presa, respinta | `ds-orchestrator/src/outcome.rs:82-89 SaveOutcome`; `ds-match/src/plugins/keeper.rs:60-139` | presente | handling, body control | — |
-| **Spill del portiere** | `ds-calculator/src/control.rs:11-13 spill_speed`; `ds-orchestrator/src/lib.rs:872-877 control_spill`; `ds-match/src/plugins/technique.rs:1044-1062`; `tests/repertoire.rs:58-60 NOT_YET` | assente per il portiere | handling, body control | Lo spill esiste solo come primo controllo del giocatore di movimento, e legge *first touch*. |
-| **Pugno** | `ds-match/src/plugins/keeper.rs:60-139`; `ds-orchestrator/src/lib.rs:730-749 resolve_save` | assente | handling, explosive force | Il `tipped` è una deviazione sulla traversa, non un pugno scelto. |
-| Posizione del portiere | `ds-match/src/spatial.rs:1600-1634 move_agents`; `ds-calculator/src/keeper.rs:16-18 line_depth_cm`; `ds-match/src/balance.rs:199 KeeperBalance` | parziale | game reading, concentration | L'angolo usa `foreshight(gk)`. |
-| Prepararsi | `ds-orchestrator/src/lib.rs:1107-1140 resolve_latency`; `tests/repertoire.rs:54-56 NOT_YET` | assente | reactivity, concentration | È conflata nel tempo di reazione; nessuna posa. |
-| Uscita, uscita su cross | `ds-orchestrator/src/offball.rs:84-93 Place`, `:156-163 may_leave`, `:212-219 Challenge`; `ds-match/src/plugins/thought.rs:689-711 keeper_first` | parziale / invisibile | decision making, courage, → jump, handling | Esce solo per un pallone che ritiene di prendere prima; nessun evento dedicated. |
+| Foot, head clearance | `ds-match/src/plugins/technique.rs` | present | passing, explosive force, heading | — |
+| **Goal-line save** | `ds-match/src/plugins/technique.rs:411 block_shot`; `ds-match/src/plugins/ball.rs:208 check_goal_line`; `ds-match/src/plugins/keeper.rs:76-137` | absent | reactivity, body control, courage | Clearance exists, not the body on the line; `block_shot` applies only under `off.block_height_cm`. |
+| Interception | `ds-orchestrator/src/offball.rs:156-190 defend` | present | game reading, reactivity, sprint | — |
+| Block shot or pass | `ds-match/src/plugins/technique.rs:411 block_shot` | present | reactivity, first touch, courage | — |
+| Standing tackle, jockey | `ds-orchestrator/src/offball.rs:156-190 defend`; `ds-calculator/src/duel.rs` | present | tackling, body control, discipline | — |
+| Sliding tackle | `ds-calculator/src/duel.rs:66-67 slide_recovery_ticks`; `ds-match/src/plugins/duels.rs:95-99` | present | tackling, explosive force, body control | The cost is a cooldown, not a visible movement. |
+| Catch, parry | `ds-orchestrator/src/outcome.rs:82-89 SaveOutcome`; `ds-match/src/plugins/keeper.rs:60-139` | present | handling, body control | — |
+| **Goalkeeper spill** | `ds-calculator/src/control.rs:11-13 spill_speed`; `ds-orchestrator/src/lib.rs:872-877 control_spill`; `ds-match/src/plugins/technique.rs:1044-1062`; `tests/repertoire.rs:58-60 NOT_YET` | absent for the goalkeeper | handling, body control | Spill exists only as an outfield player's first control, and reads *first touch*. |
+| **Punch** | `ds-match/src/plugins/keeper.rs:60-139`; `ds-orchestrator/src/lib.rs:730-749 resolve_save` | absent | handling, explosive force | `tipped` is a deflection onto the crossbar, not a chosen punch. |
+| Goalkeeper position | `ds-match/src/spatial.rs:1600-1634 move_agents`; `ds-calculator/src/keeper.rs:16-18 line_depth_cm`; `ds-match/src/balance.rs:199 KeeperBalance` | partial | game reading, concentration | The view uses `foreshight(gk)`. |
+| Get set | `ds-orchestrator/src/lib.rs:1107-1140 resolve_latency`; `tests/repertoire.rs:54-56 NOT_YET` | absent | reactivity, concentration | It is folded into reaction time; no pose. |
+| Come out, come out on a cross | `ds-orchestrator/src/offball.rs:84-93 Place`, `:156-163 may_leave`, `:212-219 Challenge`; `ds-match/src/plugins/thought.rs:689-711 keeper_first` | partial / invisible | decision making, courage, → jump, handling | He comes out only for a ball he thinks he can take first; no dedicated event. |
 
-## 8. Gioco aereo
+## 8. Aerial play
 
-| Gesto | Dove sta | Stato | Radice | Nota |
+| Gesture | Where it is | State | Root | Note |
 |---|---|---|---|---|
-| **Duello aereo, salto in timing** | `ds-match/src/plugins/technique.rs:49-111 aerial_contenders`, `:207-313 meet_ball_in_air`; `ds-orchestrator/src/lib.rs:507-542 aerial_reach_cm`; `ds-calculator/src/duel.rs:268-279 aerial_force`; `ds-match/src/plugins/thought.rs:672-688` | parziale: duello sì, timing no | heading, → jump, maximal force, height, game reading, courage | Il vincitore è l'argmax di `aerial_force` statico; il coraggio decide solo se andarci. Nessuna scelta di timing. |
-| Testata di contesa | `ds-match/src/plugins/technique.rs:269-312` | presente | heading, → jump, game reading | Tre rami: in porta, via, giù ai piedi. |
-| **Flick di testa, deviazione alta** | `ds-match/src/plugins/technique.rs:269-312` | assente | heading, first touch, game reading | Nessuna scelta di direzione di deviazione né contatto di nuca. |
-| Contesa su rimessa, angolo, punizione | `ds-match/src/plugins/technique.rs:207-313`; `ds-match/src/plugins/set_pieces.rs:30-58,77-137,270-361`; `ds-match/src/plugins/thought.rs:662-725` | presente-ma-invisibile | heading, → jump, game reading | La contesa generica vale anche dopo le riprese; `Duel` porta solo `aerial:true`, senza contesto di ripresa. |
+| **Aerial duel, timed jump** | `ds-match/src/plugins/technique.rs:49-111 aerial_contenders`, `:207-313 meet_ball_in_air`; `ds-orchestrator/src/lib.rs:507-542 aerial_reach_cm`; `ds-calculator/src/duel.rs:268-279 aerial_force`; `ds-match/src/plugins/thought.rs:672-688` | partial: duel yes, timing no | heading, → jump, maximal force, height, game reading, courage | The winner is the argmax of static `aerial_force`; courage decides only whether to go. No timing choice. |
+| Contested header | `ds-match/src/plugins/technique.rs:269-312` | present | heading, → jump, game reading | Three branches: at goal, away, down to the feet. |
+| **Header flick, high deflection** | `ds-match/src/plugins/technique.rs:269-312` | absent | heading, first touch, game reading | No choice of deflection direction nor back-of-the-head contact. |
+| Contest on throw-in, corner, free kick | `ds-match/src/plugins/technique.rs:207-313`; `ds-match/src/plugins/set_pieces.rs:30-58,77-137,270-361`; `ds-match/src/plugins/thought.rs:662-725` | present-but-invisible | heading, → jump, game reading | Generic contest also applies after restarts; `Duel` carries only `aerial:true`, without restart context. |
 
-## 9. Senza palla (la lettura che muove)
+## 9. Off the ball (the read that moves)
 
-| Gesto | Dove sta | Stato | Radice | Nota |
+| Gesture | Where it is | State | Root | Note |
 |---|---|---|---|---|
-| Tenere il posto | `ds-orchestrator/src/offball.rs` | presente | game reading, discipline | — |
-| Pressare | `ds-orchestrator/src/offball.rs:156-190 defend`; `ds-match/src/fact.rs:35-47 RelationEnterExit` | parziale / visibile come `Pressure` | aggressiveness, work rate, game reading, sprint | La salienza è letta; manca una quantità di intensità/durata. |
-| Coprire, rientrare, stringere | `ds-orchestrator/src/offball.rs` | presente | game reading, work rate, run | — |
-| Marcare, seguire l'uomo | `ds-orchestrator/src/offball.rs:192-198,318-322`; `ds-match/src/plugins/thought.rs:781-810 to_mark` | presente-ma-invisibile | game reading, concentration, discipline, sprint | Atto fuori palla che muove il giocatore; nessun evento o campo frame. |
-| Offrirsi per il passaggio | `ds-orchestrator/src/offball.rs` | presente | game reading, decision making | — |
-| Attaccare la profondità | `ds-orchestrator/src/offball.rs:24-27,337-348 OffBallAct::Run` | presente | game reading, sprint | — |
-| Check back, rientrare sul piede forte | `ds-orchestrator/src/choice.rs:70-74 ChoiceKind::Shift`; `ds-match/src/plugins/thought.rs:324-349` | assente come gesto | game reading, decision making | `Shift` è un tocco sul piede forte e un passo verso il centro, non il corpo che torna verso il pallone. |
-| Triangolare, terzo uomo in corsa | `ds-orchestrator/src/choice.rs:32-39 ChoiceKind::Through`; `ds-match/src/plugins/thought.rs:202-211 scene.runs` | parziale: ingredienti | passing, game reading, vision | Il filtrante per un compagno in corsa c'è; non c'è la scelta di catena uno-due/terzo uomo. |
-| Fuorigioco, tenere la linea | `ds-match/src/plugins/rules` | presente | game reading, discipline | — |
+| Hold the position | `ds-orchestrator/src/offball.rs` | present | game reading, discipline | — |
+| Press | `ds-orchestrator/src/offball.rs:156-190 defend`; `ds-match/src/fact.rs:35-47 RelationEnterExit` | partial / visible as `Pressure` | aggressiveness, work rate, game reading, sprint | Salience is read; a quantity of intensity/duration is missing. |
+| Cover, track back, close in | `ds-orchestrator/src/offball.rs` | present | game reading, work rate, run | — |
+| Mark, follow the man | `ds-orchestrator/src/offball.rs:192-198,318-322`; `ds-match/src/plugins/thought.rs:781-810 to_mark` | present-but-invisible | game reading, concentration, discipline, sprint | Off-ball act that moves the player; no event or frame field. |
+| Offer for the pass | `ds-orchestrator/src/offball.rs` | present | game reading, decision making | — |
+| Attack depth | `ds-orchestrator/src/offball.rs:24-27,337-348 OffBallAct::Run` | present | game reading, sprint | — |
+| Check back, come back onto the strong foot | `ds-orchestrator/src/choice.rs:70-74 ChoiceKind::Shift`; `ds-match/src/plugins/thought.rs:324-349` | absent as a gesture | game reading, decision making | `Shift` is a touch on the strong foot and a step towards the centre, not the body returning towards the ball. |
+| Combine, third man running | `ds-orchestrator/src/choice.rs:32-39 ChoiceKind::Through`; `ds-match/src/plugins/thought.rs:202-211 scene.runs` | partial: ingredients | passing, game reading, vision | The through ball for a running teammate is there; no one-two/third-man chain choice. |
+| Offside, hold the line | `ds-match/src/plugins/rules` | present | game reading, discipline | — |
 
-## 10. Le riprese
+## 10. Restarts
 
-| Gesto | Dove sta | Stato | Radice | Nota |
+| Gesture | Where it is | State | Root | Note |
 |---|---|---|---|---|
-| Calcio d'inizio, rimessa, rinvio, angolo | `ds-match/src/plugins/set_pieces.rs:201-263 restart_taker` | presente | role, passing, set pieces | — |
-| **Rimessa lunga, corta** | `ds-match/src/plugins/set_pieces.rs:231-243`; `ds-match/src/plugins/thought.rs:411-431`; `ds-orchestrator/src/lib.rs:586-650`; `ds-calculator/src/kick.rs:28-31` | assente come scelta | passing, foot | La distanza è solo quella del ricevente scelto; solo il lancio dalle mani del portiere ha un limite dedicato. |
-| **Angolo interno, esterno** | `ds-orchestrator/src/lib.rs:619-650 resolve_pass`; `ds-match/src/plugins/technique.rs:33-43 compute_cross`; `ds-match/src/fact.rs:52-62 TrajectoryKind` | assente | passing, foot, body control | Nessun curve/spin: la deriva del passaggio è errore di contatto, non cross a curva. |
-| Punizione, rigore | `ds-orchestrator/src/lib.rs:586 resolve_pass`; `ds-match/src/plugins/set_pieces.rs` | presente | finishing, set pieces, foot | — |
-| Schemi di calcio piazzato (L1) | `ds-match/src/plugins/set_pieces.rs:451-557 form_wall/release_wall`, `:270-361 clear_the_spot`, `:201-263` | parziale: solo muro difensivo | game reading, passing, vision | Il muro legge portata del portiere, porta, distanza, corpo; nessuna routine offensiva. |
+| Kick-off, throw-in, goal kick, corner | `ds-match/src/plugins/set_pieces.rs:201-263 restart_taker` | present | role, passing, set pieces | — |
+| **Long, short throw-in** | `ds-match/src/plugins/set_pieces.rs:231-243`; `ds-match/src/plugins/thought.rs:411-431`; `ds-orchestrator/src/lib.rs:586-650`; `ds-calculator/src/kick.rs:28-31` | absent as a choice | passing, foot | Distance is only that of the chosen receiver; only the goalkeeper's throw has a dedicated limit. |
+| **Near, far corner** | `ds-orchestrator/src/lib.rs:619-650 resolve_pass`; `ds-match/src/plugins/technique.rs:33-43 compute_cross`; `ds-match/src/fact.rs:52-62 TrajectoryKind` | absent | passing, foot, body control | No curve/spin: pass drift is contact error, not a curled cross. |
+| Free kick, penalty | `ds-orchestrator/src/lib.rs:586 resolve_pass`; `ds-match/src/plugins/set_pieces.rs` | present | finishing, set pieces, foot | — |
+| Set-piece routines (L1) | `ds-match/src/plugins/set_pieces.rs:451-557 form_wall/release_wall`, `:270-361 clear_the_spot`, `:201-263` | partial: defensive wall only | game reading, passing, vision | The wall reads goalkeeper reach, goal, distance, body; no attacking routine. |
 
-## Il portiere non cambia identità
+## The goalkeeper does not change identity
 
-Verifica esplicita richiesta da ADR-084:
+Explicit check requested by ADR-084:
 
-- `Place` è `Outfield | Keeper { ball_in_area }` (`ds-orchestrator/src/offball.rs:84-93`), costruito in `ds-match/src/plugins/thought.rs:789-797` da `keeper_id = squad.players.first()` (`:648`). È un **fatto della scena**: gates `may_leave`, esclude press/mark/cover/intercept e sceglie il challenge.
-- `in_hands: Option<PlayerId>` è uno **stato del pallone** (`ds-match/src/state.rs:299-301`), posto su una parata trattenuta (`keeper.rs:71-74`) o su una presa alta (`technique.rs:269-279`), rimosso quando gioca il pallone (`thought.rs:271`).
-- Con la palla il portiere passa dallo stesso `Actor::decide` / `ChoiceKind` di tutti (`thought.rs:212-241`). L'unica eccezione: un passaggio corto non lofted diventa lancio (`thought.rs:409-414`; `lib.rs:596-623`; `kick.rs:28-31`).
-- **Verdetto:** non cambia identità. Stessi latenti, stessa scelta; `Place::Keeper` è lettura della scena e `in_hands` è il possesso. Nel codice il campo si chiama `goalkeeping`, nel catalogo `handling`.
+- `Place` is `Outfield | Keeper { ball_in_area }` (`ds-orchestrator/src/offball.rs:84-93`), built in `ds-match/src/plugins/thought.rs:789-797` from `keeper_id = squad.players.first()` (`:648`). It is a **fact of the scene**: it gates `may_leave`, excludes press/mark/cover/intercept and chooses the challenge.
+- `in_hands: Option<PlayerId>` is a **ball state** (`ds-match/src/state.rs:299-301`), set on a held save (`keeper.rs:71-74`) or a high catch (`technique.rs:269-279`), removed when he plays the ball (`thought.rs:271`).
+- With the ball the goalkeeper goes through the same `Actor::decide` / `ChoiceKind` as everyone (`thought.rs:212-241`). The only exception: a short non-lofted pass becomes a throw (`thought.rs:409-414`; `lib.rs:596-623`; `kick.rs:28-31`).
+- **Verdict:** he does not change identity. Same latents, same choice; `Place::Keeper` is a reading of the scene and `in_hands` is possession. In the code the field is called `goalkeeping`, in the catalogue `handling`.
 
-## Avvertenze emerse dal censimento
+## Warnings that emerged from the census
 
-1. **`set pieces` non è una radice dichiarata** nel modello attuale: il composite prototipo è stato rimosso (`ds-db/src/latents.rs:31`), benché `ACTIONS.md` lo usi ancora. Non si aggiunge una radice inventata: va deciso a parte prima di scrivere gesti che la usino.
-2. **Comunicare non ha radice dichiarata** (riga «—» in ADR-085): oggi esiste solo allenatore→squadra. Aggiungere il gesto giocatore→giocatore richiede una decisione, non un numero nuovo.
-3. **`finishing` nel catalogo è `shooting` nel codice**, `foot` è `left/right foot`, `→ jump` è un ramo di explosive force + height + joint mobility: sono nomi diversi della stessa radice, non radici nuove.
-4. Il censimento è statico: dice dove il codice esiste, non con quale frequenza il gesto accade. La frequenza si misura su 42..101 dopo ogni intervento.
+1. **`set pieces` is not a declared root** in the current model: the prototype composite was removed (`ds-db/src/latents.rs:31`), although `ACTIONS.md` still uses it. Do not add an invented root: it must be decided separately before writing gestures that use it.
+2. **Communicating has no declared root** ("—" row in ADR-085): today only coach→team exists. Adding the player→player gesture requires a decision, not a new number.
+3. **`finishing` in the catalogue is `shooting` in the code**, `foot` is `left/right foot`, `→ jump` is a branch of explosive force + height + joint mobility: they are different names of the same root, not new roots.
+4. The census is static: it says where the code exists, not how often the gesture happens. Frequency is measured on 42..101 after every intervention.

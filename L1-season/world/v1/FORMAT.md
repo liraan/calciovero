@@ -1,63 +1,63 @@
-# Il formato del pacchetto del mondo, versione 1
+# The world pack format, version 1
 
-Il contratto fra il gioco e chi scrive pacchetti (gli importatori, in un'altra repo; chi modifica a mano). Un pacchetto è una cartella con questi file, in JSON (UTF-8). Il validatore è `ds_world::Pack::load_dir`: un pacchetto che non lo passa non si carica, e l'errore dice file, voce, campo e perché.
+The contract between the game and whoever writes packs (the importers, in another repo; whoever edits by hand). A pack is a folder with these files, in JSON (UTF-8). The validator is `ds_world::Pack::load_dir`: a pack that fails it is not loaded, and the error says the file, the entry, the field and why.
 
-## `nation.json` (obbligatorio)
+## `nation.json` (required)
 
-| Campo | Tipo | Regola |
+| Field | Type | Rule |
 | --- | --- | --- |
-| `format_version` | intero | `1`; un'altra versione è rifiutata con il suo numero |
-| `nation` | testo | non vuoto |
-| `series` | lista di `{ "name": testo, "clubs": intero }` | almeno una; `clubs` ≥ 2 |
+| `format_version` | integer | `1`; another version is rejected with its number |
+| `nation` | text | not empty |
+| `series` | list of `{ "name": text, "clubs": integer }` | at least one; `clubs` ≥ 2 |
 
-## `clubs.json` (obbligatorio)
+## `clubs.json` (required)
 
-Una lista; la somma dei `clubs` delle serie è la sua lunghezza.
+A list; the sum of the `clubs` of the series is its length.
 
-| Campo | Tipo | Regola |
+| Field | Type | Rule |
 | --- | --- | --- |
-| `city` | testo | non vuoto |
-| `region` | testo | non vuoto |
-| `colours` | due testi `"#RRGGBB"` (esadecimale, come in ogni editor di immagini) | i due colori diversi |
-| `series` | intero | l'indice di una serie di `nation.json`; le voci in ordine di serie |
-| `name` | testo, facoltativo | unico fra i club; se manca, inventato dal seme |
-| `stadium` | testo, facoltativo | se manca, dalle forme di `names/stadium_forms.json` |
+| `city` | text | not empty |
+| `region` | text | not empty |
+| `colours` | two texts `"#RRGGBB"` (hexadecimal, as in any image editor) | the two colours are different |
+| `series` | integer | the index of a series in `nation.json`; entries in series order |
+| `name` | text, optional | unique among clubs; if absent, invented by the seed |
+| `stadium` | text, optional | if absent, from the forms in `names/stadium_forms.json` |
 
-## `coaches.json` (facoltativo)
+## `coaches.json` (optional)
 
-Una lista di allenatori scritti a mano, ognuno con `club` (il numero del club in `clubs.json`, da 0) e i campi che si vogliono fissare: `name`, `born` (1930-2000), `nationality`. Un club per voce. Quello che manca lo fa il seme. Le disposizioni dell'allenatore (l'idea di gioco, l'adattabilità e le altre, ADR-114) non si scrivono qui: sono nascoste, come le caratteristiche dei giocatori.
+A list of hand-written coaches, each with `club` (the club number in `clubs.json`, from 0) and the fields to fix: `name`, `born` (1930-2000), `nationality`. One club per entry. What is missing is done by the seed. The coach's dispositions (his idea of the game, adaptability and the others, ADR-114) are not written here: they are hidden, like the players' characteristics.
 
-## In `nation.json`, per ogni serie: `bench` (facoltativo)
+## In `nation.json`, for each series: `bench` (optional)
 
-Quanti sostituti una squadra può mettere in distinta (la regola della competizione). L'allenatore ne nomina fino a quanti il motore sa giocarne (oggi 7); senza `bench`, quanti il motore ne sa giocare.
+How many substitutes a team can name in the squad list (the competition's rule). The coach names up to as many as the engine knows how to play (today 7); without `bench`, as many as the engine knows how to play.
 
-## `players.json` (facoltativo)
+## `players.json` (optional)
 
-Una lista di giocatori che vincono sul generatore.
+A list of players who override the generator.
 
-| Campo | Tipo | Regola |
+| Field | Type | Rule |
 | --- | --- | --- |
-| `club` | intero | l'indice di un club di `clubs.json` |
-| `number` | intero | il posto nella rosa, minore del numero dei ruoli di `names/squad_roles.json` |
-| `name` | testo, facoltativo | |
-| `role` | testo, facoltativo | uno dei ruoli di `names/squad_roles.json` |
-| `born` | intero, facoltativo | l'anno di nascita, 1950-2015 |
+| `club` | integer | the index of a club in `clubs.json` |
+| `number` | integer | the place in the squad, less than the number of roles in `names/squad_roles.json` |
+| `name` | text, optional | |
+| `role` | text, optional | one of the roles in `names/squad_roles.json` |
+| `born` | integer, optional | year of birth, 1950-2015 |
 
-Due voci con lo stesso `club` e `number` sono rifiutate.
+Two entries with the same `club` and `number` are rejected.
 
-## `names/` (obbligatorio)
+## `names/` (required)
 
-| File | Contenuto |
+| File | Content |
 | --- | --- |
-| `word_parts.json` | `{ "start": [...], "middle": [...], "end": [...] }`: le parole inventate dei club (`middle` può contenere `""`) |
-| `club_forms.json` | lista di forme con `@` (la parola) |
-| `stadium_forms.json` | lista di forme con `{city}` |
-| `first_names.json` | lista di nomi propri |
+| `word_parts.json` | `{ "start": [...], "middle": [...], "end": [...] }`: the invented words of clubs (`middle` may contain `""`) |
+| `club_forms.json` | list of forms with `@` (the word) |
+| `stadium_forms.json` | list of forms with `{city}` |
+| `first_names.json` | list of given names |
 | `surnames.json` | `{ "start": [...], "end": [...] }` |
-| `squad_roles.json` | la rosa, un ruolo per posto (`goalkeeper`, `full_back`, `centre_back`, `wide_midfielder`, `central_midfielder`, `striker`) |
+| `squad_roles.json` | the squad, one role per place (`goalkeeper`, `full_back`, `centre_back`, `wide_midfielder`, `central_midfielder`, `striker`) |
 
-Ogni lista non vuota. Un cambio del formato alza `format_version` e ha la sua voce in fondo a questo file.
+Every list non-empty. A format change raises `format_version` and has its own entry at the bottom of this file.
 
-## Versioni
+## Versions
 
-- **1** (2026-11-24): prima versione.
+- **1** (2026-11-24): first version.

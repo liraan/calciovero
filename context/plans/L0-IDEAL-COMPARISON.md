@@ -1,214 +1,214 @@
-# Calcio Vero - Deep Simulator · L0 da zero, e il confronto con L0 di oggi
+# Calcio Vero - Deep Simulator · L0 from scratch, and the comparison with today's L0
 
-15 novembre 2026 · copia nel repo del doc omonimo (https://claude.ai/artifact/BStJk3e2bP2D9FVgnLQakj). Se cambia il doc, si riallinea questo file.
+15 November 2026 · copy in the repo of the document with the same name (https://claude.ai/artifact/BStJk3e2bP2D9FVgnLQakj). If the document changes, realign this file.
 
-## Scopo e confini, pensati da zero
+## Purpose and boundaries, thought from scratch
 
-L0 è una partita vera: 22 giocatori che pensano, un pallone che obbedisce alla fisica, un arbitro che applica il regolamento, e alla fine un risultato che nessuno ha deciso a tavolino. Questo piano è scritto dal calcio, non dal codice: com'è fatta oggi L0 entra solo nel confronto, più sotto. Conoscevo già molto di L0 dalle nostre sessioni, quindi "da zero" vuol dire dal calcio, non dall'ignoranza del progetto.
+L0 is a real match: 22 thinking players, a ball obeying physics, a referee applying the regulations, and at the end a result nobody decided at a desk. This plan is written from football, not from the code: how L0 is made today enters only in the comparison, below. I already knew much of L0 from our sessions, so "from scratch" means from football, not from ignorance of the project.
 
-**Le regole della partita sono L0.** Il fallo, il cartellino, il fuorigioco, il recupero, i tempi supplementari e i rigori si decidono dentro la partita. In L1 restano solo le regole tra una partita e l'altra: quante ammonizioni fanno una squalifica, gli spareggi in classifica, le promozioni.
+**The rules of the match are L0.** The foul, the card, offside, stoppage, extra time and penalties are decided inside the match. What remains in L1 are only the rules between one match and the next: how many cautions make a suspension, tie-breaks in the table, promotions.
 
-**Dentro L0**
+**Inside L0**
 
-- La partita dal fischio d'inizio al fischio finale, compresi supplementari e rigori quando la competizione li chiede.
-- Il pallone, i corpi, quello che ogni giocatore vede, quello che ogni giocatore decide, i gesti tecnici, i duelli, il portiere.
-- L'arbitro e il regolamento: falli, vantaggio, cartellini, fuorigioco, palla fuori, riprese di gioco, recupero.
-- La panchina: istruzioni, cambi, cambi di schieramento (ADR-059).
-- Lo stato che cambia durante la partita: fatica, e chi ha preso un colpo.
-- La cronaca, le statistiche e il perché di ogni evento, ricavati dai fatti.
-- Il salvataggio e il replay identico.
+- The match from the kick-off whistle to the final whistle, including extra time and penalties when the competition asks for them.
+- The ball, the bodies, what each player sees, what each player decides, the technical gestures, the duels, the goalkeeper.
+- The referee and the regulations: fouls, advantage, cards, offside, ball out of play, restarts, stoppage.
+- The bench: instructions, substitutions, changes of formation (ADR-059).
+- The state that changes during the match: fatigue, and who has taken a knock.
+- The chronicle, the statistics and the why of every event, derived from the facts.
+- Saving and identical replay.
 
-**Fuori da L0:** quello che succede tra due partite (L1) e quello che costruisce una squadra nel tempo (L2).
+**Outside L0:** what happens between two matches (L1) and what builds a team over time (L2).
 
-**L0 è finito quando:** una partita si gioca, si salva, si ricarica e si rigioca identica su ogni piattaforma; ogni evento ha la sua causa leggibile; le statistiche medie stanno dentro le distanze del calcio vero senza che nessun numero sia stato ritoccato per arrivarci; la partita dura abbastanza poco da far stare una giornata di L1 in sottofondo.
+**L0 is finished when:** a match is played, saved, reloaded and replayed identically on every platform; every event has its readable cause; average statistics stay within the distances of real football without any number having been retouched to get there; the match lasts short enough to let a day of L1 run in the background.
 
-## La struttura: un nucleo e i plugin
+## The structure: a core and the plugins
 
-Come in L1: un nucleo che non conosce il calcio e plugin che lo fanno, ognuno con la scheda dell'ADR-012.
+As in L1: a core that knows no football and plugins that do, each with ADR-012's sheet.
 
-- **Il nucleo della partita** tiene l'orologio a tick, lo stato osservabile del campo (dove sono i corpi e il pallone, chi lo tocca), il registro dei plugin, gli eventi e il record per il replay.
-- **Ogni tick ha sette fasi fisse,** sempre nello stesso ordine: percepire, decidere, agire, muovere (fisica), risolvere i contatti, arbitrare, registrare. Ogni plugin si aggancia solo alle sue fasi.
-- **Dentro una fase i 22 giocatori si trattano in un ordine fisso,** e nessuno vede le scelte degli altri prese nello stesso tick: decidono tutti sul mondo del tick prima. Così l'ordine non cambia il risultato e la fase si può anche parallelizzare.
-- **Undici plugin sono obbligatori,** perché senza di loro non c'è una partita di calcio. **Tre si possono spegnere** (psicologia in partita, ambiente, infortuni in partita): senza, la partita è più povera ma resta vera (ADR-013 §8).
-- **Chi guarda non tocca.** Cronaca, statistiche e GUI leggono gli eventi e lo stato, non scrivono mai nella partita.
+- **The match core** holds the tick clock, the observable state of the pitch (where the bodies and the ball are, who touches it), the plugin registry, the events and the record for replay.
+- **Every tick has seven fixed phases,** always in the same order: perceive, decide, act, move (physics), resolve contacts, referee, record. Each plugin hooks only into its own phases.
+- **Within a phase the 22 players are handled in a fixed order,** and nobody sees the choices of the others made in the same tick: all decide on the world of the previous tick. Thus order does not change the result and the phase can also be parallelised.
+- **Eleven plugins are mandatory,** because without them there is no football match. **Three can be switched off** (in-match psychology, environment, in-match knocks): without them the match is poorer but still true (ADR-013 §8).
+- **Whoever watches does not touch.** The chronicle, statistics and GUI read events and state, never write into the match.
 
-> Diagramma (nel doc): le sette fasi del tick in fila, e sotto ciascuna i plugin che vi si agganciano.
+> Diagram (in the doc): the tick's seven phases in a row, and under each the plugins that hook into it.
 
-Ogni plugin si aggancia solo alle sue fasi; il portiere è l'unico che ne attraversa tre, perché è un attore completo.
+Each plugin hooks only into its own phases; the goalkeeper is the only one crossing three, because he is a complete actor.
 
-## I contratti comuni
+## The common contracts
 
-Otto regole valgono per ogni plugin della partita.
+Eight rules apply to every match plugin.
 
-| Regola | Cosa vuol dire |
+| Rule | What it means |
 | --- | --- |
-| Il tempo è il tick | Un passo di durata fissa; tutto quello che succede, succede in un tick e in una fase |
-| La partita è una funzione | Seme, squadre, configurazione e istruzioni con il loro tick danno sempre lo stesso record, su ogni piattaforma |
-| Nessun dado | L'esito di un gesto viene dalle caratteristiche, dalla situazione e dalla fisica, mai da un'estrazione |
-| Ogni giocatore pensa | Ognuno dei 22 vede, riconosce le sue possibilità e sceglie; l'intenzione della squadra è qualcosa che legge, non un peso sulle scelte |
-| Tre piani dei dati | Le caratteristiche vere sono nascoste dietro una porta; lo stato del campo è osservabile; quello che il manager vede sono stime |
-| Ogni evento ha la sua causa | Tipo e campi bastano a dire perché è successo, senza tracce speciali |
-| Le statistiche si ricavano | Nessun numero si ritocca per avvicinarsi al calcio vero: una distanza è una domanda sulle cause |
-| Ogni numero ha una fonte | Ogni parametro cita da dove viene, o dice che è arbitrario |
+| Time is the tick | A step of fixed duration; everything that happens, happens in a tick and in a phase |
+| The match is a function | Seed, teams, configuration and instructions with their tick always give the same record, on every platform |
+| No dice | A gesture's outcome comes from characteristics, situation and physics, never from a draw |
+| Every player thinks | Each of the 22 sees, recognises his possibilities and chooses; the team's intention is something he reads, not a weight on choices |
+| Three data planes | True characteristics are hidden behind a door; the pitch state is observable; what the manager sees are estimates |
+| Every event has its cause | Type and fields suffice to say why it happened, without special traces |
+| Statistics are derived | No number is retouched to get closer to real football: a distance is a question about causes |
+| Every number has a source | Every parameter cites where it comes from, or says it is arbitrary |
 
-**Il record** è il prodotto della partita: gli eventi con le loro cause, le posizioni tick per tick e le istruzioni ricevute. Da solo basta per il replay, la cronaca, le statistiche e l'analisi.
+**The record** is the match's product: the events with their causes, the positions tick by tick and the instructions received. On its own it suffices for replay, chronicle, statistics and analysis.
 
-## I plugin, uno per uno
+## The plugins, one by one
 
-Quattordici plugin: undici obbligatori, tre che si possono spegnere. Fuori dalla partita, come osservatori, stanno cronaca e statistiche.
+Fourteen plugins: eleven mandatory, three switchable. Outside the match, as observers, are the chronicle and statistics.
 
-| Plugin | Fasi del tick | Obbligatorio | Una frase |
+| Plugin | Tick phases | Mandatory | One sentence |
 | --- | --- | --- | --- |
-| Pallone | muovere | sì | Volo, rimbalzo, rotolamento, effetto, pali |
-| Corpo | agire, muovere | sì | Accelerare, frenare, girarsi, l'equilibrio |
-| Percezione | percepire | sì | Cosa vede ognuno, dove guarda, cosa ricorda |
-| Pensiero | decidere | sì | Riconoscere le possibilità e scegliere, con e senza palla |
-| Gesti tecnici | agire | sì | Passaggio, tiro, cross, controllo, dribbling, colpo di testa, spazzata |
-| Duelli | risolvere i contatti | sì | Contrasto, protezione, duello aereo, il contatto che diventa fallo |
-| Portiere | percepire, decidere, agire | sì | Piazzarsi, parare, uscire, rilanciare |
-| Arbitro | arbitrare | sì | Falli, vantaggio, cartellini, fuorigioco, recupero, supplementari e rigori |
-| Palle inattive | decidere, agire | sì | Calcio d'inizio, rimesse, angoli, punizioni, rigori, barriera |
-| Panchina | decidere | sì | Istruzioni, cambi, schieramento (ADR-059) |
-| Fatica | muovere | sì | L'energia che cala e torna nei 90 minuti |
-| Psicologia | decidere | no | Lucidità sotto pressione, coraggio, nervi |
-| Ambiente | muovere | no | Pioggia, vento, campo pesante |
-| Colpi | risolvere i contatti | no | Il contatto che fa male e chi deve uscire |
+| Ball | move | yes | Flight, bounce, roll, spin, posts |
+| Body | act, move | yes | Accelerating, braking, turning, balance |
+| Perception | perceive | yes | What each sees, where he looks, what he remembers |
+| Thinking | decide | yes | Recognising possibilities and choosing, with and without the ball |
+| Technical gestures | act | yes | Pass, shot, cross, control, dribble, header, clearance |
+| Duels | resolve contacts | yes | Tackle, protection, aerial duel, the contact that becomes a foul |
+| Goalkeeper | perceive, decide, act | yes | Positioning, saving, coming out, distributing |
+| Referee | referee | yes | Fouls, advantage, cards, offside, stoppage, extra time and penalties |
+| Set pieces | decide, act | yes | Kick-off, throw-ins, corners, free kicks, penalties, wall |
+| Bench | decide | yes | Instructions, substitutions, formation (ADR-059) |
+| Fatigue | move | yes | Energy falling and returning over the 90 minutes |
+| Psychology | decide | no | Clear-headedness under pressure, courage, nerves |
+| Environment | move | no | Rain, wind, heavy pitch |
+| Knocks | resolve contacts | no | The contact that hurts and who must leave |
 
-### Pallone
+### Ball
 
-- **Legge:** il gesto che lo ha colpito (dove, con che parte, con che forza), il campo.
-- **Scrive:** posizione, velocità, effetto del pallone a ogni tick.
-- **Funzioni:** traiettoria in aria con resistenza ed effetto, rimbalzo, rotolamento con attrito, pali e traversa, la linea superata (gol, fondo, laterale); dire in anticipo dove il pallone sarà, con la stessa formula che poi lo muove.
+- **Reads:** the gesture that struck it (where, with what surface, with what force), the pitch.
+- **Writes:** position, velocity, ball spin at every tick.
+- **Functions:** aerial trajectory with drag and spin, bounce, rolling with friction, posts and crossbar, the line crossed (goal, goal kick, touchline); saying in advance where the ball will be, with the same formula that then moves it.
 
-### Corpo
+### Body
 
-- **Legge:** l'intenzione di movimento, le caratteristiche fisiche, la fatica.
-- **Scrive:** posizione, velocità, orientamento del corpo, equilibrio.
-- **Funzioni:** accelerazione e velocità massima, cambi di direzione che costano, girarsi, il corpo e lo sguardo che non puntano per forza nello stesso posto, la distanza a cui si arriva sul pallone.
+- **Reads:** the movement intention, physical characteristics, fatigue.
+- **Writes:** position, velocity, body orientation, balance.
+- **Functions:** acceleration and top speed, costly changes of direction, turning, the body and the gaze not necessarily pointing at the same place, the distance at which he arrives on the ball.
 
-### Percezione
+### Perception
 
-- **Legge:** lo stato del campo, dove guarda ognuno.
-- **Scrive:** la scena di ogni giocatore (compagni, avversari, pallone, spazi), con quello che ricorda di quello che non vede più.
-- **Funzioni:** campo visivo, coperture, il guardarsi intorno come comportamento, la memoria che invecchia.
+- **Reads:** the pitch state, where each one looks.
+- **Writes:** each player's scene (teammates, opponents, ball, spaces), with what he remembers of what he no longer sees.
+- **Functions:** visual field, occlusion, looking around as a behaviour, ageing memory.
 
-### Pensiero
+### Thinking
 
-- **Legge:** la propria scena, l'intenzione della squadra, le proprie caratteristiche, lo stato del pallone.
-- **Scrive:** l'azione scelta e il momento in cui partirla.
-- **Funzioni:** con la palla, riconoscere passaggi, tiri, conduzioni e dribbling possibili e sceglierne uno; senza palla, l'obiettivo primo del pallone, smarcarsi, coprire, pressare, tenere la posizione; il tempo di ogni scelta.
+- **Reads:** his own scene, the team's intention, his own characteristics, the ball's state.
+- **Writes:** the chosen action and the moment to start it.
+- **Functions:** with the ball, recognising possible passes, shots, carries and dribbles and choosing one; without the ball, the ball's primary objective, making oneself available, covering, pressing, holding the position; the time of each choice.
 
-### Gesti tecnici
+### Technical gestures
 
-- **Legge:** l'azione scelta, il corpo, la pressione addosso, le caratteristiche tecniche.
-- **Scrive:** il contatto col pallone (punto, superficie, forza, direzione) e quanto si allontana da quello voluto.
-- **Funzioni:** passaggio corto e lungo, tiro, cross, controllo e ricezione dove arriva il pallone, conduzione a tocchi, dribbling, colpo di testa, spazzata, la deviazione involontaria.
+- **Reads:** the chosen action, the body, the pressure on him, technical characteristics.
+- **Writes:** the contact with the ball (point, surface, force, direction) and how far it deviates from what was intended.
+- **Functions:** short and long pass, shot, cross, control and reception where the ball arrives, touch carries, dribbling, header, clearance, the involuntary deflection.
 
-### Duelli
+### Duels
 
-- **Legge:** i corpi vicini, chi vuole il pallone, le caratteristiche fisiche e di carattere.
-- **Scrive:** chi esce col pallone, il contatto, il contatto falloso.
-- **Funzioni:** contrasto in piedi e in scivolata, protezione del pallone, spallata, duello aereo; il contatto che resta lecito e quello che diventa fallo, senza dadi.
+- **Reads:** nearby bodies, who wants the ball, physical and character characteristics.
+- **Writes:** who comes away with the ball, the contact, the foul contact.
+- **Functions:** standing and sliding tackle, protecting the ball, shoulder charge, aerial duel; the contact that stays legal and the one that becomes a foul, without dice.
 
-### Portiere
+### Goalkeeper
 
-- **Legge:** la propria scena, il tiro o il cross in arrivo.
-- **Scrive:** piazzamento, tuffo, presa, respinta, uscita, rinvio.
-- **Funzioni:** piazzarsi leggendo l'azione, la parata come incontro tra la traiettoria e il corpo, uscire sui cross e in profondità, rilanciare con le mani e coi piedi.
+- **Reads:** his own scene, the incoming shot or cross.
+- **Writes:** positioning, dive, catch, parry, exit, distribution.
+- **Functions:** positioning by reading the action, the save as a meeting of trajectory and body, coming out on crosses and in depth, distributing with hands and feet.
 
-### Arbitro
+### Referee
 
-- **Legge:** contatti, posizioni al momento del passaggio, il pallone, il tempo perso.
-- **Scrive:** fischio, ripresa di gioco, cartellino, recupero, fine del tempo.
-- **Funzioni:** giudicare il fallo, il vantaggio, l'ammonizione e l'espulsione, il fuorigioco, la palla fuori, il recupero dal tempo perso, i supplementari e i rigori quando la competizione li chiede.
+- **Reads:** contacts, positions at the moment of the pass, the ball, time lost.
+- **Writes:** whistle, restart, card, stoppage, end of the period.
+- **Functions:** judging the foul, advantage, caution and send-off, offside, ball out, stoppage from time lost, extra time and penalties when the competition asks for them.
 
-### Palle inattive
+### Set pieces
 
-- **Legge:** la ripresa decisa dall'arbitro, le istruzioni della panchina.
-- **Scrive:** dove si mettono i giocatori, chi batte, la barriera.
-- **Funzioni:** calcio d'inizio, rimessa laterale, rinvio dal fondo, angolo, punizione diretta e indiretta, rigore, la serie dei rigori.
+- **Reads:** the restart decided by the referee, the bench's instructions.
+- **Writes:** where players stand, who takes the kick, the wall.
+- **Functions:** kick-off, throw-in, goal kick, corner, direct and indirect free kick, penalty, the penalty series.
 
-### Panchina
+### Bench
 
-- **Legge:** le istruzioni con il loro tick, la fatica, i cartellini, il risultato.
-- **Scrive:** l'intenzione della squadra, i cambi, il nuovo schieramento.
-- **Funzioni:** istruzioni di squadra e individuali dal manager; le scelte dell'altro allenatore senza dadi; i cambi, con le loro regole (quanti, quando).
+- **Reads:** instructions with their tick, fatigue, cards, score.
+- **Writes:** the team's intention, substitutions, the new formation.
+- **Functions:** team and individual instructions from the manager; the other coach's choices without dice; substitutions, with their rules (how many, when).
 
-### Fatica
+### Fatigue
 
-- **Legge:** quanto corre e quanto scatta ognuno, le caratteristiche fisiche.
-- **Scrive:** l'energia che c'è adesso.
-- **Funzioni:** l'energia che scende con gli sforzi e torna nelle pause; la stanchezza che rallenta e peggiora i gesti.
+- **Reads:** how much each one runs and sprints, physical characteristics.
+- **Writes:** the energy available now.
+- **Functions:** energy falling with efforts and returning during pauses; fatigue slowing and worsening gestures.
 
-### Psicologia, si può spegnere
+### Psychology, switchable
 
-- **Funzioni:** la lucidità sotto pressione, il coraggio nei contrasti, i nervi dopo un errore o un torto; tutto come stato che cambia con i fatti della partita.
+- **Functions:** clear-headedness under pressure, courage in challenges, nerves after a mistake or an injustice; all as a state changing with the match's facts.
 
-### Ambiente, si può spegnere
+### Environment, switchable
 
-- **Funzioni:** pioggia e campo pesante sul rotolamento, vento sul volo del pallone.
+- **Functions:** rain and heavy pitch on rolling, wind on the ball's flight.
 
-### Colpi, si può spegnere
+### Knocks, switchable
 
-- **Funzioni:** il contatto che fa male, misurato dalla sua forza, e il giocatore che deve uscire; consegna a L1 l'inizio dell'infortunio.
+- **Functions:** the contact that hurts, measured from its force, and the player who must leave; hands L1 the start of the injury.
 
-## Test e ordine di lavoro
+## Tests and order of work
 
-**Le prove che chiudono L0:** il golden di una partita su più piattaforme; i test gemelli per ogni caratteristica (due giocatori uguali tranne una, la stessa scena); gli scenari ripetibili (un cross, un rigore, un fuorigioco); il confronto con il calcio vero su almeno 60 semi; la durata di una partita misurata a ogni cambio.
+**The proofs that close L0:** the golden of a match on several platforms; twin tests for every characteristic (two players identical except one, the same scene); repeatable scenarios (a cross, a penalty, an offside); the comparison with real football on at least 60 seeds; a match's duration measured at every change.
 
-**L'ordine, dal più fisico al più umano**, perché ogni passo regge sul precedente:
+**The order, from the most physical to the most human,** because each step rests on the previous:
 
-1. Il nucleo: tick, fasi, record, replay, determinismo su più piattaforme.
-2. Pallone e corpo: la fisica, prima ancora delle persone.
-3. Gesti tecnici e ricezione: il contatto col pallone.
-4. Percezione: cosa vede ognuno.
-5. Pensiero: con e senza palla, con l'intenzione della squadra.
-6. Duelli e portiere.
-7. Arbitro e palle inattive: la partita diventa regolare.
-8. Panchina e fatica: cambi e istruzioni.
-9. Il realismo derivato: le distanze dal calcio vero lette come cause.
-10. I tre plugin che si possono spegnere.
+1. The core: tick, phases, record, replay, determinism on several platforms.
+2. Ball and body: physics, before people.
+3. Technical gestures and reception: contact with the ball.
+4. Perception: what each one sees.
+5. Thinking: with and without the ball, with the team's intention.
+6. Duels and goalkeeper.
+7. Referee and set pieces: the match becomes regulated.
+8. Bench and fatigue: substitutions and instructions.
+9. Derived realism: distances from real football read as causes.
+10. The three switchable plugins.
 
-## Il confronto con L0 di oggi
+## The comparison with today's L0
 
-Il calcio di L0 c'è quasi tutto: dei quattordici plugin ideali, cinque sono fatti, sette sono fatti in parte, due mancano, e anche il nucleo è a metà. La differenza grande è la forma: L0 non ha plugin, è un motore unico. Letto su `main` (`e02c08b`, `SIM_VERSION` 112, 15 novembre).
+Almost all of L0's football is there: of the fourteen ideal plugins, five are done, seven partly done, two missing, and even the core is half. The big difference is the form: L0 has no plugins, it is a single engine. Read on `main` (`e02c08b`, `SIM_VERSION` 112, 15 November).
 
-| Plugin ideale | Dove sta oggi | Stato | Cosa manca |
+| Ideal plugin | Where it is today | State | What is missing |
 | --- | --- | --- | --- |
-| Nucleo | `ds-match` (tick, stato, record, salvataggio), `ds-stats` (catena degli eventi) | in parte | Nessun registro di plugin né scheda; golden verificato solo su Linux, non ancora su Windows e macOS (OI-99) |
-| Pallone | `ds-match/spatial.rs` | in parte | Volo con la resistenza dell'aria, rimbalzo, pali; manca l'effetto (nessuna traccia di spin) |
-| Corpo | `ds-match`, ADR-031 e ADR-033 | fatto | Il corpo rispetto alla palla non è ancora letto del tutto (OI-64) |
-| Percezione | `ds-match/perception.rs`, ADR-034 | in parte | I giocatori vedono le posizioni esatte: è la causa aperta più grande; ADR-062 ne fissa la forma, la grandezza aspetta una fonte |
-| Pensiero | `ds-orchestrator`, ADR-043, 047, 052, 056 | fatto | L'intenzione della squadra è a metà: ADR-059 ai passi 1 e 2, istruzioni rapide e transizioni al passo 3 |
-| Gesti tecnici | `ds-orchestrator`, `ds-calculator`, ADR-037, 048, 053, 054, 058 | fatto | Troppo precisi: passaggi riusciti 94,5% contro 83% (OI-100) |
-| Duelli | ADR-042, `balance/duel.json` | fatto | I valori di `duel.json` sono in gran parte senza fonte; il portatore protegge quasi sempre (OI-103); il secondo uomo sui palloni alti non c'è (OI-102) |
-| Portiere | ADR-045, ADR-046 | in parte | Piazzarsi leggendo il tiro, l'uscita come scelta (passo 10d) |
-| Arbitro | `ds-match/rules.rs`, ADR-021, 026 | in parte | Fuorigioco, falli, cartellini, vantaggio, rigori, recupero e la chiara occasione da rete ci sono; supplementari e rigori finali sono solo un campo nel modello, non giocati; `strictness` va tolto (OI-55) |
-| Palle inattive | `ds-match`, passo 74 | in parte | Riprese con le distanze delle Leggi; manca la barriera e la serie dei rigori |
-| Panchina | `ds-model/squad.rs`, ADR-059 | in parte | Cambi pianificati prima del fischio e fatti alla prima palla ferma; nessun allenatore che reagisce alla partita; istruzioni al passo 3 |
-| Fatica | ADR-030, passo 73 | fatto | La concentrazione che cala, secondo appannatore (OI-70) |
-| Psicologia | — | manca | Lucidità, coraggio e aggressività sono nel piano (passo 10), non ancora nel codice |
-| Ambiente | `ds-model/pitch.rs` | in parte | Il meteo esiste nel modello; quanto pesa sul pallone è da verificare |
-| Colpi | — | manca | L'evento `Injury` esiste ma nessuno lo produce |
+| Core | `ds-match` (tick, state, record, save), `ds-stats` (event chain) | partly | No plugin registry or sheet; golden verified only on Linux, not yet on Windows and macOS (OI-99) |
+| Ball | `ds-match/spatial.rs` | partly | Flight with air drag, bounce, posts; no spin (no trace of spin) |
+| Body | `ds-match`, ADR-031 and ADR-033 | done | The body relative to the ball is not yet fully read (OI-64) |
+| Perception | `ds-match/perception.rs`, ADR-034 | partly | Players see exact positions: the largest open cause; ADR-062 fixes the form, the magnitude awaits a source |
+| Thinking | `ds-orchestrator`, ADR-043, 047, 052, 056 | done | The team's intention is half: ADR-059 at steps 1 and 2, quick instructions and transitions at step 3 |
+| Technical gestures | `ds-orchestrator`, `ds-calculator`, ADR-037, 048, 053, 054, 058 | done | Too accurate: completed passes 94.5% against 83% (OI-100) |
+| Duels | ADR-042, `balance/duel.json` | done | `duel.json` values are largely without a source; the carrier protects almost always (OI-103); the second man on high balls is missing (OI-102) |
+| Goalkeeper | ADR-045, ADR-046 | partly | Positioning by reading the shot, coming out as a choice (step 10d) |
+| Referee | `ds-match/rules.rs`, ADR-021, 026 | partly | Offside, fouls, cards, advantage, penalties, stoppage and the clear scoring chance are there; extra time and final penalties are only a field in the model, not played; `strictness` must be removed (OI-55) |
+| Set pieces | `ds-match`, step 74 | partly | Restarts with the Laws' distances; wall and penalty series missing |
+| Bench | `ds-model/squad.rs`, ADR-059 | partly | Substitutions planned before the whistle and made at the first stoppage; no coach reacting to the match; instructions at step 3 |
+| Fatigue | ADR-030, step 73 | done | Declining concentration, second clouding factor (OI-70) |
+| Psychology | — | missing | Clear-headedness, courage and aggressiveness are in the plan (step 10), not yet in the code |
+| Environment | `ds-model/pitch.rs` | partly | Weather exists in the model; its weight on the ball is to be verified |
+| Knocks | — | missing | The `Injury` event exists but nobody produces it |
 
-**Le differenze di struttura,** più importanti delle caselle:
+**The structural differences,** more important than the cells:
 
-- **Nessun sistema di plugin.** `ds-match` ha sette motivi per cambiare (tick, movimento, percezione, eventi, Leggi, salvataggio, cronaca): l'ADR-041 lo dichiara e rimanda la divisione (OI-94). Il trait `MatchPlugin` dell'ADR-012 non è mai stato definito.
-- **Le fasi del tick non sono un contratto scritto.** Chi decide e quando lo stabilisce l'orchestratore, con il suo tempo per ogni scelta (ADR-056). Non ho verificato se tutti decidono sul mondo del tick prima, come chiede il piano ideale.
-- **Chi guarda sta dentro il motore.** La cronaca (`narrative.rs`) vive in `ds-match`; il bus degli eventi di `ds-core` non ha consumatori (OI-40).
-- **I documenti invecchiano rispetto al codice** (OI-31, OI-49).
+- **No plugin system.** `ds-match` has seven reasons to change (tick, movement, perception, events, Laws, save, chronicle): ADR-041 declares it and defers the split (OI-94). ADR-012's `MatchPlugin` trait was never defined.
+- **The tick's phases are not a written contract.** Who decides and when is established by the orchestrator, with its time per choice (ADR-056). I have not verified whether all decide on the tick's world first, as the ideal plan asks.
+- **Whoever watches is inside the engine.** The chronicle (`narrative.rs`) lives in `ds-match`; `ds-core`'s event bus has no consumers (OI-40).
+- **Documents age relative to the code** (OI-31, OI-49).
 
-## Cosa conviene fare
+## What is worth doing
 
-Non riscrivere L0: il calcio che contiene è già quello del piano ideale, e le distanze aperte hanno cause note. Conviene aggiungere i pezzi che mancano, poi dargli la forma a plugin prima di L1.
+Do not rewrite L0: the football it contains is already that of the ideal plan, and the open distances have known causes. It is worth adding the missing pieces, then giving it plugin form before L1.
 
-1. **Prima di chiudere L0, i pezzi di calcio che L1 userà subito.**
-   - Supplementari e serie dei rigori: la coppa di L1 non si gioca senza.
-   - Un allenatore avversario che reagisce in partita (cambi e istruzioni), non solo cambi pianificati.
-   - La barriera sulle punizioni.
-   - Il colpo che fa uscire un giocatore, da consegnare agli infortuni di L1.
-2. **La percezione con l'errore (ADR-062) resta la prima causa da chiudere.** Spiega insieme la linea del fuorigioco letta alla perfezione, i palloni che non escono e una parte della precisione troppo alta.
-3. **Lucidità, coraggio e aggressività,** già nel passo 10: sono il plugin "psicologia" del piano ideale.
-4. **A L0 chiuso, un ADR che divide `ds-match` in plugin** (OI-94), con lo stesso contratto della stagione: un crate pubblico `ds-match-api` come `ds-season-api`, la scheda, le fasi del tick scritte. Va fatto prima del passo 1 di L1, perché i due contratti si somigliano e i contributor imparano una volta sola. Il golden deve restare uguale: è una divisione, non un cambio di calcio.
-5. **Le pulizie già in elenco:** togliere `strictness` (OI-55), usare o togliere il bus degli eventi (OI-40), portare la cronaca fuori dal motore, riallineare i documenti (OI-31, OI-49).
-6. **Il golden su Windows e macOS** (OI-99): il PC del maintainer è Windows, quindi il primo controllo può farlo Claude Code lì, in pochi minuti.
+1. **Before closing L0, the football pieces L1 will use immediately.**
+   - Extra time and the penalty series: L1's cup cannot be played without them.
+   - An opposing coach reacting during the match (substitutions and instructions), not only planned substitutions.
+   - The wall on free kicks.
+   - The knock that takes a player off, to hand to L1's injuries.
+2. **Perception with error (ADR-062) remains the first cause to close.** It explains together the perfectly read offside line, balls that do not go out and part of the excessive accuracy.
+3. **Clear-headedness, courage and aggressiveness,** already in step 10: they are the ideal plan's "psychology" plugin.
+4. **With L0 closed, an ADR splitting `ds-match` into plugins** (OI-94), with the same contract as the season: a public `ds-match-api` crate like `ds-season-api`, the sheet, the tick's phases written down. It must be done before L1's step 1, because the two contracts resemble each other and contributors learn once. The golden must stay the same: it is a split, not a football change.
+5. **The cleanups already listed:** remove `strictness` (OI-55), use or remove the event bus (OI-40), bring the chronicle out of the engine, realign the documents (OI-31, OI-49).
+6. **The golden on Windows and macOS** (OI-99): the maintainer's PC is Windows, so the first check can be done by Claude Code there, in a few minutes.

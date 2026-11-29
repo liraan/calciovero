@@ -5,25 +5,26 @@
 - **Decision:** DD-19, from L0-CLOSE 10d
 - **Depends on:** ADR-045, ADR-051, ADR-063
 
-## Contesto
+## Context
 
-L'Audit L0 (voce 10d) segnalava il portiere "senza causa": il piazzarsi al
-tiro, la profondità letta e l'uscita sul passaggio erano geometria fissa.
-Ogni portiere avanzava dello stesso `advance_cm * t`, qualunque fosse la sua
-lettura del gioco.
+The L0 Audit (item 10d) flagged the keeper "without cause": positioning at
+the shot, the read depth and coming off for a pass were fixed geometry.
+Every keeper advanced by the same `advance_cm * t`, whatever his
+reading of the game.
 
-## Decisione
+## Decision
 
-1. La profondità off-line è `advance_cm * t * read`, dove `read` è la lettura
-   del gioco del portiere (`game_reading`), `t` la vicinanza del pallone alla
-   porta e `advance_cm` il budget di `keeper.json`.
-2. Chi legge il gioco esce a restringere l'angolo e a coprire lo spazio dietro
-   la difesa; chi non lo legge resta sulla linea, pronto a reagire al tiro.
-3. La scelta resta del portiere: nessun copione, nessun dado. La profondità
-   è ancora limitata da `depth_share_milli` (ADR-051).
+1. The off-line depth is `advance_cm * t * read`, where `read` is the
+   goalkeeper's reading of the game (`game_reading`), `t` the ball's
+   closeness to the goal and `advance_cm` the budget from `keeper.json`.
+2. Whoever reads the game comes off to narrow the angle and cover the space
+   behind the defence; whoever does not read it stays on his line, ready to
+   react to the shot.
+3. The choice stays the keeper's: no script, no die. The depth
+   is still limited by `depth_share_milli` (ADR-051).
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 161. Golden rigenerato.
-- La taratura dei numeri di `keeper.json` resta di L3; qui cambia la causa,
-   non il numero.
+- `SIM_VERSION` 161. Golden regenerated.
+- The tuning of the `keeper.json` numbers stays with L3; here the cause changes,
+  not the number.

@@ -9,31 +9,31 @@
 
 *Written in Italian as the project's working language; the decision is binding as written.*
 
-## Contesto
+## Context
 
-Nel motore la ricezione è solo un controllo: chi raggiunge un pallone libero lo controlla, o lo tocca male e il pallone corre via (ADR-058). Scegliere viene dopo, con il pallone al piede. Nel calcio vero molti palloni non si controllano: si giocano di prima. Il difensore che nella sua area riceve un cross basso o un rimbalzo lo calcia via al volo. Le spazzate di piede sono 16,2 a partita in StatsBomb open data (Liga 2020/21), quelle di testa 13,8. Nel motore 133 sono 0,5 di piede e 27,7 di testa (OI-118). La spazzata di testa è una regola: nella propria metà campo il pallone alto vinto si allontana sempre. Quella di piede non esiste, perché non c'è il momento in cui scegliere.
+In the engine a reception is only a control: whoever reaches a loose ball controls it, or touches it badly and the ball runs away (ADR-058). Choosing comes afterwards, with the ball at the foot. In a real match many balls are not controlled: they are played first time. The defender who in his own box receives a low cross or a rebound kicks it away on the volley. Foot clearances are 16.2 per match in StatsBomb open data (Liga 2020/21), headers 13.8. In the engine 133 they are 0.5 with the foot and 27.7 with the head (OI-118). The header clearance is a rule: in his own half a won high ball always goes away. The foot clearance does not exist, because there is no moment at which to choose.
 
 ## LUNA
 
-Chi riceve un pallone sceglie già prima di toccarlo: fermarlo e poi giocare, oppure giocarlo subito. Lo decide da ciò che sa del proprio tocco, da quanto arriva forte il pallone e da chi ha addosso.
+Whoever receives a ball already chooses before touching it: to stop it and then play it, or to play it straight away. He decides from what he knows of his own touch, how hard the ball arrives and who is on him.
 
-## Partita vera
+## Real match
 
-- **Come lo riconoscono gli attori:** il pallone colpito al volo senza essere fermato (la spazzata, il passaggio di prima, il tiro di prima).
-- **Da cosa dipende:** dalla velocità del pallone, dalla pressione dell'avversario più vicino, dal primo tocco di chi riceve, e da quanto vale ciascuna opzione dove arriva.
-- **Chi lo produce:** chi riceve. Non il motore e non una regola.
+- **How the actors recognise it:** the ball struck on the volley without being stopped (the clearance, the first-time pass, the first-time shot).
+- **What it depends on:** the speed of the ball, the pressure of the nearest opponent, the receiver's first touch, and how much each option is worth where it arrives.
+- **Who produces it:** the receiver. Not the engine and not a rule.
 
-## Decisione
+## Decision
 
-1. **Prima del tocco, chi riceve sceglie** fra due cose:
-   - **controllare**, e poi scegliere con il pallone al piede, come ora;
-   - **giocare di prima** una delle opzioni che il suo pensiero gli dà dal punto dove il pallone arriva: la spazzata, il passaggio, il tiro.
-2. **Lo stesso pensiero, nessun peso per tipo** (ADR-052). Il controllo vale quanto la migliore opzione che avrebbe con il pallone fermo, se lo controlla. Se il suo tocco non basta, vale la perdita del pallone lì. Lo sa, perché conosce il suo tocco e vede la velocità e l'avversario: ADR-058, la stessa difficoltà. Un'opzione di prima vale come ogni opzione, con l'errore del colpo su un pallone in movimento, cioè il termine della corsa del tiro (`kick.json` `run_error_rad`, ADR-051), già nel motore.
-3. **Nessun numero nuovo e nessun dado.** La scelta è la migliore delle due (`resolve_choice`, ADR-052).
-4. **La spazzata di testa diventa la stessa scelta** per il pallone alto, quando il duello aereo è vinto: fermarlo, passarlo di testa, spazzarlo. Si fa in un secondo passo, con il suo `SIM_VERSION`.
+1. **Before the touch, the receiver chooses** between two things:
+   - **control**, and then choose with the ball at the foot, as now;
+   - **play it first time**, one of the options his thinking gives him from the point where the ball arrives: the clearance, the pass, the shot.
+2. **The same thinking, no weight per type** (ADR-052). Controlling is worth the best option he would have with the ball stopped, if he controls it. If his touch is not enough, it is worth losing the ball there. He knows this, because he knows his touch and sees the speed and the opponent: ADR-058, the same difficulty. A first-time option is worth like any option, with the error of the strike on a moving ball, that is the shot's run term (`kick.json` `run_error_rad`, ADR-051), already in the engine.
+3. **No new number and no die.** The choice is the best of the two (`resolve_choice`, ADR-052).
+4. **The header clearance becomes the same choice** for the high ball, when the aerial duel is won: stop it, head it on, clear it. This is done in a second step, with its own `SIM_VERSION`.
 
-## Conseguenze
+## Consequences
 
-- Il catalogo dei gesti (`L0-match/design/ACTIONS.md`) guadagna il gioco di prima. Il test del repertorio deve vedere la spazzata di piede.
-- La ricezione costa un pensiero in più per chi riceve un pallone libero: un costo da misurare sui tempi della partita (C2).
-- Il SIM 134 (OI-117 (A), in `context/plans/patches/`) si applica dopo questo, perché la spazzata di piede torna a esistere come scelta.
+- The catalogue of gestures (`L0-match/design/ACTIONS.md`) gains first-time play. The repertoire test must see the foot clearance.
+- Reception costs one more thought for whoever receives a loose ball: a cost to be measured on the match times (C2).
+- SIM 134 (OI-117 (A), in `context/plans/patches/`) is applied after this, because the foot clearance comes back into existence as a choice.

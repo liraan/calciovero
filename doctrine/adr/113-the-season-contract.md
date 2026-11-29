@@ -1,72 +1,72 @@
-# ADR-113 — Il contratto della stagione: il nucleo, i cinque momenti, la scheda condivisa (DD-64)
+# ADR-113 — The season contract: the core, the five moments, the shared card (DD-64)
 
-- **Status:** Accepted (delegated, 2026-11-24) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-24) — to be reviewed by the maintainer
 - **Date:** 2026-11-24
 - **Decision:** DD-64
-- **Attua:** `context/plans/L1.md`, passo 1 ("L'ADR del contratto di stagione"); decisioni 1, 2, 3, 4, 6, B, J, X, AC, AD, AQ di `DECISIONS-2026-11-15.md`
-- **Depends on:** ADR-003 (piano A), ADR-012 (cronaca), ADR-013 (manifesto), ADR-029 (seme), ADR-035 (niente dadi), ADR-041 (un crate per responsabilità), ADR-055 (view model), ADR-059, ADR-060, ADR-063 (contratto dei plugin della partita), ADR-065 (registrazione)
+- **Implements:** `context/plans/L1.md`, step 1 ("The ADR of the season contract"); decisions 1, 2, 3, 4, 6, B, J, X, AC, AD, AQ of `DECISIONS-2026-11-15.md`
+- **Depends on:** ADR-003 (plane A), ADR-012 (chronicle), ADR-013 (manifest), ADR-029 (seed), ADR-035 (no dice), ADR-041 (one crate per responsibility), ADR-055 (view model), ADR-059, ADR-060, ADR-063 (match plugin contract), ADR-065 (record)
 
-## Il problema
+## The problem
 
-L1 è una stagione intera giocata dal motore di L0. `L1.md` la descrive come un nucleo piccolo e tredici plugin; le decisioni del 16 novembre ne hanno fissato i pezzi (i plugin esterni solo in WebAssembly, le letture facoltative dichiarate, le fasce dei moduli, i risultati che arrivano con il tempo del gioco, il database SQLite, la scheda condivisa). Manca il contratto scritto che un plugin deve rispettare, e da cui partono il nucleo, il primo plugin e i test: senza, ogni plugin inventerebbe la sua forma, e la stagione non sarebbe né componibile né riproducibile.
+L1 is a whole season played by the L0 engine. `L1.md` describes it as a small core and thirteen plugins; the decisions of 16 November fixed its pieces (external plugins only in WebAssembly, declared optional readings, module tiers, results arriving with game time, the SQLite database, the shared card). What is missing is the written contract a plugin must respect, and from which the core, the first plugin and the tests start: without it, every plugin would invent its own shape, and the season would be neither composable nor reproducible.
 
-## Decisione
+## Decision
 
-1. **Il nucleo, `ds-season`, tiene solo il tempo, il registro, gli eventi e il salvataggio.** Non conosce il calcio. Avanza **un giorno alla volta** e in ogni giorno chiama i plugin in **cinque momenti fissi**, nell'ordine:
-   - `DayStarted` (inizio giorno: recuperi, sedute, scadenze);
-   - `BeforeMatches` (formazioni annunciate, squalifiche applicate);
-   - `AfterMatch` (per ogni partita giocata quel giorno, nell'ordine dell'id della partita: risultato, cartellini, colpi);
-   - `DayEnded` (classifiche, fine giornata);
-   - `SeasonEnded` (promozioni, retrocessioni, rinnovi, età), una volta.
-   È lo stesso disegno della partita (ADR-063): il giorno al posto del tick, i momenti al posto delle fasi.
+1. **The core, `ds-season`, holds only time, record, events and saving.** It knows nothing about football. It advances **one day at a time** and in each day calls the plugins at **five fixed moments**, in order:
+   - `DayStarted` (start of day: recoveries, sessions, deadlines);
+   - `BeforeMatches` (lineups announced, suspensions applied);
+   - `AfterMatch` (for each match played that day, in match-id order: result, cards, knocks);
+   - `DayEnded` (standings, end of matchday);
+   - `SeasonEnded` (promotions, relegations, renewals, ages), once.
+   It is the same design as the match (ADR-063): the day in place of the tick, the moments in place of the phases.
 
-2. **`ds-season-api` è il crate pubblico, gemello di `ds-match-api`.** Un plugin è un tipo che implementa
+2. **`ds-season-api` is the public crate, twin of `ds-match-api`.** A plugin is a type implementing
    ```rust
    pub trait SeasonPlugin {
        fn card(&self) -> PluginCard;
        fn run(&mut self, moment: Moment, world: &mut SeasonWorld<'_>) -> Result<(), PluginError>;
    }
    ```
-   `SeasonWorld` è lo stato osservabile della stagione: la data, gli eventi già nati, le viste pubbliche degli altri plugin dichiarate nella scheda, la connessione al database limitata alle sue tabelle, e il canale per emettere eventi. Nessun campo pubblico dello stato: si legge e si scrive dalla porta (ADR-003, ADR-041).
+   `SeasonWorld` is the observable state of the season: the date, the already-born events, the public views of other plugins declared in the card, the database connection limited to its own tables, and the channel for emitting events. No public field of the state: reading and writing go through the door (ADR-003, ADR-041).
 
-3. **La scheda è una sola, in un crate condiviso** (`ds-plugin-api`, decisione AQ), usata da `ds-match-api` e da `ds-season-api`, con **un solo validatore**. Contiene: il nome (unico), la versione, i momenti o le fasi in cui agisce, le dipendenze, le letture (ognuna obbligatoria o **facoltativa con cosa fa senza**, decisione B), le scritture (le sue tabelle, con il suo prefisso), la **fascia** (decisione X: `Core`, `Recommended`, `Optional`; sostituisce `Weight::Core/Detail` della partita) e il **costo** dichiarato (tempo per partita o per giornata, per la GUI sul telefono). Il validatore rifiuta una lettura non dichiarata, una scrittura fuori dal prefisso, un ciclo di dipendenze, un plugin `Core` che dipende da uno spegnibile.
+3. **The card is single, in a shared crate** (`ds-plugin-api`, decision AQ), used by `ds-match-api` and `ds-season-api`, with **one validator only**. It contains: the name (unique), the version, the moments or phases it acts at, the dependencies, the readings (each mandatory or **optional with what it does without**, decision B), the writes (its tables, with its prefix), the **tier** (decision X: `Core`, `Recommended`, `Optional`; replaces the match's `Weight::Core/Detail`) and the declared **cost** (time per match or per matchday, for the GUI on the phone). The validator rejects an undeclared reading, a write outside the prefix, a dependency cycle, a `Core` plugin depending on a switch-off-able one.
 
-4. **L'ordine dei plugin è deciso dalle dipendenze, a parità dal nome**: un ordinamento topologico deterministico, lo stesso a ogni partenza. Spegnere un plugin `Recommended` o `Optional` non cambia l'ordine degli altri.
+4. **Plugin order is decided by dependencies, ties by name**: a deterministic topological sort, the same at every start. Switching off a `Recommended` or `Optional` plugin does not change the order of the others.
 
-5. **I plugin si parlano solo con eventi e dati.** Gli eventi della stagione hanno nomi inglesi (ADR-007), i loro campi e la loro causa, e ognuno il suo testo di cronaca (ADR-012 §5-6): `DayStarted`, `LineupAnnounced`, `MatchPlayed`, `Injury`, `Recovered`, `Booking`, `Suspension`, `SuspensionServed`, `SessionHeld`, `StandingsUpdated`, `StageCompleted`, `Promoted`, `Relegated`, `Qualified`, `ContractRenewed`, `SeasonEnded`. Un plugin nuovo aggiunge i suoi eventi nel suo spazio di nomi, senza toccare il nucleo.
+5. **Plugins speak only with events and data.** Season events have English names (ADR-007), their fields and their cause, and each its own chronicle text (ADR-012 §5-6): `DayStarted`, `LineupAnnounced`, `MatchPlayed`, `Injury`, `Recovered`, `Booking`, `Suspension`, `SuspensionServed`, `SessionHeld`, `StandingsUpdated`, `StageCompleted`, `Promoted`, `Relegated`, `Qualified`, `ContractRenewed`, `SeasonEnded`. A new plugin adds its own events in its own namespace, without touching the core.
 
-6. **Solo il plugin Giornata (`ds-matchday`) chiama il motore della partita**, dalla porta di `ds-match` (`simulate_from_seed`, e `simulate_from_seed_recorded` per le partite della nostra squadra). Nessun risultato si estrae dalla forza delle squadre. **Il seme di ogni partita** è una funzione pura del seme del mondo, della competizione, della giornata e della partita (ADR-029), in `ds-core`: la stessa partita ha lo stesso seme qualunque sia l'ordine in cui viene giocata.
+6. **Only the Matchday plugin (`ds-matchday`) calls the match engine**, from the door of `ds-match` (`simulate_from_seed`, and `simulate_from_seed_recorded` for our team's matches). No result is extracted from team strengths. **Each match's seed** is a pure function of the world seed, competition, matchday and match (ADR-029), in `ds-core`: the same match has the same seed whatever order it is played in.
 
-7. **I risultati arrivano con il tempo del gioco** (decisione AC). Le partite di un giorno leggono lo stato com'è a `BeforeMatches` e non si leggono fra loro: si possono giocare **in parallelo e in anticipo** sull'orologio della GUI. Il loro effetto entra nella stagione solo in `AfterMatch`, nell'ordine dell'id della partita: il risultato non dipende da quanti core ci sono né da quando lo si guarda.
+7. **Results arrive with game time** (decision AC). The matches of a day read the state as it is at `BeforeMatches` and do not read each other: they can be played **in parallel and ahead** of the GUI clock. Their effect enters the season only in `AfterMatch`, in match-id order: the result does not depend on how many cores there are nor on when it is looked at.
 
-8. **Le versioni.** `SEASON_VERSION` (in `ds-season`) è separata da `SIM_VERSION`: si alza quando, a parità di seme e di scelte, la stagione esce diversa per un cambio di un plugin di stagione; un cambio del motore alza solo `SIM_VERSION`. Ogni bump ha la sua voce in `CHANGELOG-SEASON.md`.
+8. **Versions.** `SEASON_VERSION` (in `ds-season`) is separate from `SIM_VERSION`: it rises when, with the same seed and choices, the season comes out different due to a change in a season plugin; an engine change raises only `SIM_VERSION`. Every bump has its own entry in `CHANGELOG-SEASON.md`.
 
-9. **Il salvataggio** tiene lo stato del mondo, lo stato di ogni plugin sotto il suo nome, e il manifesto (ADR-013): plugin attivi con versione e fascia, `SIM_VERSION`, `SEASON_VERSION`, il seme, l'impronta del database del mondo da cui la carriera è partita (decisione J). Le partite della nostra squadra si salvano con la loro registrazione compressa in un file suo (ADR-065), citata per nome; delle altre restano risultato ed eventi. Con un motore nuovo la stagione continua dalla partita successiva e il gioco lo dice; le partite giocate restano com'erano (decisione 3). La scelta dei moduli si fa all'inizio della carriera e cambia solo fra due stagioni, come scelta datata nel manifesto (decisione X).
+9. **Saving** holds the world state, each plugin's state under its name, and the manifest (ADR-013): active plugins with version and tier, `SIM_VERSION`, `SEASON_VERSION`, the seed, the fingerprint of the world database from which the career started (decision J). Our team's matches are saved with their compressed record in a separate file (ADR-065), referenced by name; of the others only result and events remain. With a new engine the season continues from the next match and the game says so; matches already played stay as they were (decision 3). Module choice is made at the start of a career and changes only between seasons, as a dated choice in the manifest (decision X).
 
-10. **Il database** (decisione AD) è SQLite incluso nel gioco, e **solo `ds-db` parla con SQLite**: oggi `ds-db` è il caveau del piano A, e lo resta (ADR-112); L1 lo allarga al mondo e alla stagione. Ogni plugin descrive le sue tabelle come dati nella sua scheda, con il prefisso del suo nome (`roster.*`, `discipline.*`); `ds-db` le crea, applica le migrazioni dichiarate e dà a ogni plugin una connessione che scrive solo nel suo prefisso e legge solo ciò che ha dichiarato (l'authorizer di SQLite). Le caratteristiche nascoste dei giocatori restano dietro la porta: un plugin di stagione chiede letture all'attore come il motore (ADR-112), mai le latenti.
+10. **The database** (decision AD) is SQLite bundled in the game, and **only `ds-db` talks to SQLite**: today `ds-db` is the vault of plane A, and remains so (ADR-112); L1 extends it to the world and the season. Each plugin describes its tables as data in its card, with its name's prefix (`roster.*`, `discipline.*`); `ds-db` creates them, applies the declared migrations and gives each plugin a connection that writes only in its prefix and reads only what it declared (SQLite's authorizer). Players' hidden characteristics stay behind the door: a season plugin asks the actor for readings like the engine (ADR-112), never for the latents.
 
-11. **I plugin ufficiali sono compilati dentro il gioco; gli esterni solo WebAssembly** (decisione 4), deterministici, con i NaN canonicalizzati e un limite di carburante per giornata, dalla stessa porta e con la stessa scheda.
+11. **Official plugins are compiled into the game; external ones only WebAssembly** (decision 4), deterministic, with canonicalised NaNs and a fuel limit per matchday, through the same door and with the same card.
 
-12. **Le prove** (`L1.md`, "Test, golden e gate"):
-    - il **golden piccolo**: un campionato di 4 squadre (12 partite), lo stesso hash, a ogni commit (C2) (2026-11-24: una partita costa secondi, le 120 partite di 2 serie da 6 squadre per 2 stagioni sarebbero minuti a ogni commit; vanno nel golden pieno);
-    - le **combinazioni dei plugin spegnibili** sul mondo piccolo, a ogni commit;
-    - le **invarianti** (ognuno incontra ognuno, nessuno gioca due volte lo stesso giorno, i punti tornano, nessuno squalificato in campo, nessuna rosa vuota), a ogni commit;
-    - il **golden pieno** (dieci stagioni del mondo intero), di notte e prima di un merge del motore della stagione;
-    - un plugin d'esempio, creato dal **modello per i contributor**, passa i test senza toccare il nucleo (chiusura del passo 2).
+12. **The proofs** (`L1.md`, "Tests, golden and gates"):
+    - the **small golden**: a 4-team league (12 matches), the same hash, at every commit (C2) (2026-11-24: one match costs seconds, the 120 matches of 2 series of 6 teams for 2 seasons would be minutes at every commit; they go in the full golden);
+    - the **combinations of switch-off-able plugins** on the small world, at every commit;
+    - the **invariants** (everyone meets everyone, nobody plays twice on the same day, points add up, no suspended player on the pitch, no empty squad), at every commit;
+    - the **full golden** (ten seasons of the whole world), overnight and before a merge of the season engine;
+    - an example plugin, created from the **template for contributors**, passes the tests without touching the core (closing step 2).
 
-## Con LUNA
+## With LUNA
 
-Dito: un giorno, cinque momenti, una scheda. Luna: la stagione è la partita vista da lontano. Lo stesso disegno (un nucleo che non sa il calcio, plugin che lo sanno, una porta sola per i dati e per il motore) rende la stagione componibile da chi gioca e da chi contribuisce, e riproducibile bit per bit come la partita.
+Finger: a day, five moments, a card. LUNA: the season is the match seen from afar. The same design (a core that knows no football, plugins that do, one door for data and for the engine) makes the season composable by players and by contributors, and bit-for-bit reproducible like the match.
 
-## Alternative scartate
+## Rejected alternatives
 
-- **Un nucleo che conosce il calendario e le classifiche:** più semplice all'inizio, ma ogni formato nuovo (play-off, gironi, coppe) cambierebbe il nucleo; il formato è dati (ADR-060).
-- **Due schede, una per la partita e una per la stagione:** due validatori che divergono (decisione AQ).
-- **Giocare le partite di un giorno in sequenza, ognuna sullo stato lasciato dalla precedente:** il risultato dipenderebbe dall'ordine e non si potrebbe giocare in parallelo e in anticipo (decisione AC).
-- **Il risultato estratto dalla forza delle squadre per le partite degli altri:** contro "ogni partita giocata dallo stesso motore" (`L1.md`) e contro ADR-035.
+- **A core that knows the calendar and the standings:** simpler at first, but every new format (play-offs, groups, cups) would change the core; the format is data (ADR-060).
+- **Two cards, one for the match and one for the season:** two validators that diverge (decision AQ).
+- **Playing a day's matches in sequence, each on the state left by the previous one:** the result would depend on order and they could not be played in parallel and ahead (decision AC).
+- **Extracting results from team strengths for others' matches:** against "every match played by the same engine" (`L1.md`) and against ADR-035.
 
-## Conseguenze
+## Consequences
 
-- Il passo 2 di `L1.md` parte da qui: `ds-plugin-api` (la scheda e il validatore, spostati da `ds-match-api` a golden identico), `ds-season-api`, `ds-season` con una stagione vuota che avanza giorno per giorno e si salva, il plugin d'esempio e il modello.
-- `Weight` della partita diventa la fascia di decisione X; le schede dei plugin di L0 dichiarano la loro (`Core` o `Recommended`) senza cambiare il comportamento.
-- `ds-db` prende `rusqlite` con SQLite compilato dentro: una dipendenza nuova, da verificare su Android e WebAssembly prima del passo 3.
+- Step 2 of `L1.md` starts here: `ds-plugin-api` (the card and the validator, moved from `ds-match-api` with identical golden), `ds-season-api`, `ds-season` with an empty season that advances day by day and saves, the example plugin and the template.
+- The match's `Weight` becomes decision X's tier; L0 plugins' cards declare theirs (`Core` or `Recommended`) without changing behaviour.
+- `ds-db` takes `rusqlite` with SQLite compiled in: a new dependency, to be verified on Android and WebAssembly before step 3.

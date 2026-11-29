@@ -1,57 +1,57 @@
-# ADR-079 — Le linee avversarie e lo spazio fra esse (ADR-052 §3 e §5)
+# ADR-079 — The opponents' lines and the space between them (ADR-052 §3 and §5)
 
 - **Status:** Accepted (delegated, 2026-11-19) — to be reviewed by the maintainer
 - **Date:** 2026-11-19
-- **Decision:** DD-20, dal linguaggio del calcio moderno di ADR-052, `BEHAVIOURS.md` strato 2
+- **Decision:** DD-20, from the language of modern football of ADR-052, `BEHAVIOURS.md` layer 2
 - **Depends on:** ADR-039, ADR-040, ADR-051, ADR-052, ADR-071, ADR-075
 
-## Contesto
+## Context
 
-Il giocatore leggeva una sola linea avversaria: l'ultima, e solo per
-non farsi trovare in fuorigioco. Il linguaggio di ADR-052 e del glossario
-(`GLOSSARY.md` §0) dice che gli uomini professionali leggono la prima linea
-di pressione, quella di centrocampo e l'ultima, e gli spazi fra esse: là si
-riceve girati, rompendo una linea. Il passaggio avanti era quindi valutato
-solo per la distanza e la qualità dell'occasione dello spazio raggiunto, non
-per quello che lasciava alle spalle.
+The player read only one opponent line: the last one, and only so as not to
+be caught offside. The language of ADR-052 and of the glossary
+(`GLOSSARY.md` §0) says that professional men read the first pressing
+line, the midfield line and the last, and the spaces between them: that is
+where one receives turning, breaking a line. A forward pass was therefore valued
+only for the distance and the chance quality of the space reached, not
+for what it left behind.
 
-## Decisione
+## Decision
 
-1. `ds_orchestrator::read::lines` legge le linee avversarie dalla profondità
-   degli uomini che il giocatore vede (il portiere escluso): entro
-   `same_line_cm` (`thought.json`) sono una linea; se i reparti sono più di
-   tre, i due più vicini diventano uno. L'ordine, nella direzione
-   d'attacco, è prima pressione, centrocampo, ultima.
-2. `lines_broken` conta le linee che un passaggio supera **verso la porta
-   avversaria**: un passaggio indietro non rompe niente. `line_break` ne fa
-   un fattore del valore dello spazio raggiunto (`line_break_milli`). È la
-   misura di ADR-052 §3: una linea passata è una linea che gli avversari
-   devono recuperare. Nessun dado, nessun peso per kind di opzione.
-3. Lo stesso fattore vale per il posto che si prende senza palla:
-   `TeamView::mate_ball` lo applica a `hold`, `offer` e `run`, e
-   `choose_place` lo applica agli spazi della propria zona. Fra le profondità
-   che considera ci sono ora anche i punti medi fra le linee avversarie,
-   purché dentro la zona del ruolo: la disciplina di ADR-071 §4 resta.
-4. Il mezzo spazio non ha un bonus fisso per corridoio: è il corridoio
-   dove chi ha il ruolo (mezzala, seconda punta) prende lo spazio fra le
-   linee. Un bonus a tutti darebbe al difensore centrale la voglia di
-   uscire dalla colonna vertebrale, che non è calcio.
+1. `ds_orchestrator::read::lines` reads the opponents' lines from the depth
+   of the men the player sees (the goalkeeper excluded): within
+   `same_line_cm` (`thought.json`) they are one line; if there are more than
+   three units, the two closest become one. The order, in the attacking
+   direction, is first pressing, midfield, last.
+2. `lines_broken` counts the lines a pass crosses **towards the opponents'
+   goal**: a backward pass breaks nothing. `line_break` makes
+   it a factor of the value of the space reached (`line_break_milli`). It is the
+   measure of ADR-052 §3: a line passed is a line the opponents
+   must recover. No die, no weight per option kind.
+3. The same factor applies to the place taken without the ball:
+   `TeamView::mate_ball` applies it to `hold`, `offer` and `run`, and
+   `choose_place` applies it to the spaces of his own zone. Among the depths
+   it considers there are now also the midpoints between the opponents' lines,
+   provided they are inside the role's zone: the discipline of ADR-071 §4 stays.
+4. The half-space has no fixed bonus per corridor: it is the corridor
+   where whoever has the role (mezzala, second striker) takes the space between the
+   lines. A bonus for everyone would make the centre-back want to
+   come out of the spinal column, which is not football.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 162. Golden rigenerato.
-- I numeri di `thought.json` sono dichiarati, da tarare a L3; cambia la
-  causa, non una scorciatoia per kind di giocata. `line_break_milli` è 60:
-  a 70 il singolo pressatore della scena di ADR-050 diventava una linea da
-  rompere e la progressione sotto pressione pesava più, non meno, rompendo
-  quel gemello più vecchio. Con 60 valgono entrambe le cause: la pressione
-  costa, la linea rotta paga.
-- Le linee si leggono una volta per scena, non una per candidato di
-  passaggio: lo stesso dato, senza lavoro ripetuto.
-- Misura su 60 semi con i filtri della partita vera: passaggi
-  avanti/laterali/indietro 24/53/23 % -> 27/50/23 % (reali 31/53/16 %);
-  palla nella propria metà 73.8 % -> 71.0 % (reali 52.9 %). I salti più
-  lunghi delle gambe sono 0.0 a partita (prima 0.1).
-- Test gemelli in `ds-orchestrator::read` e in `ds-match::state`: lo stesso
-  passo vale di più se rompe una linea; lo stesso uomo prende lo spazio fra
-  le linee solo se le linee ci sono.
+- `SIM_VERSION` 162. Golden regenerated.
+- The numbers in `thought.json` are declared, to be tuned at L3; what changes is the
+  cause, not a shortcut per kind of play. `line_break_milli` is 60:
+  at 70 the lone presser in ADR-050's scene became a line to
+  break and progression under pressure weighed more, not less, breaking
+  that older twin. At 60 both causes hold: pressure
+  costs, the broken line pays.
+- The lines are read once per scene, not once per pass candidate:
+  the same datum, without repeated work.
+- Measure over 60 seeds with the real-match filters: forward/lateral/backward
+  passes 24/53/23% -> 27/50/23% (real 31/53/16%);
+  ball in its own half 73.8% -> 71.0% (real 52.9%). The longest
+  jumps of the legs are 0.0 per match (before 0.1).
+- Twin tests in `ds-orchestrator::read` and in `ds-match::state`: the same
+  step is worth more if it breaks a line; the same man takes the space between
+  the lines only if the lines are there.

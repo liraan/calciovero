@@ -1,35 +1,24 @@
-# ADR-106 — Il colpo di testa in area è letto come un tiro (DD-48)
+# ADR-106 — A header in the box is read like a shot (DD-48)
 
-- **Status:** Accepted (delegated, 2026-11-22) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-22) — to be reviewed by the maintainer
 - **Date:** 2026-11-22
 - **Decision:** DD-48
-- **Attua:** fase 2 di `PITCH-AUDIT.md`: testata in area, tiro sotto pressione
-- **Depends on:** ADR-042 (duello aereo), ADR-046 (frase del tiro), ADR-052 (valore delle opzioni), ADR-054 (contatto), ADR-057 (composure), ADR-087 (distanza minima di errore)
+- **Implements:** phase 2 of `PITCH-AUDIT.md`: header in the box, shot under pressure
+- **Depends on:** ADR-042 (aerial duel), ADR-046 (shot phrase), ADR-052 (option value), ADR-054 (contact), ADR-057 (composure), ADR-087 (minimum error distance)
 
-## Decisione
+## Decision
 
-Quando il vincitore di un duello aereo è nell'area avversaria, sceglie il colpo
-di testa leggendo la stessa scena del tiro: palo, portiere, pressione del
-contatto, propria composure. La fisica del colpo usa `resolve_shot` con
-`is_header=true`: l'errore deriva da `heading` (non dal piede), non c'è corsa,
-attraversamento del corpo o fase del passo; potenza e altezza restano scelte
-del giocatore. Nessun numero nuovo, nessun clamp, nessuna opzione rimossa.
+When the winner of an aerial duel is in the opposing box, he chooses the header by reading the same scene as a shot: post, keeper, contact pressure, own composure. The physics of the header uses `resolve_shot` with `is_header=true`: the error derives from `heading` (not from the foot), there is no run, body crossover or stride phase; power and height remain the player's choices. No new number, no clamp, no option removed.
 
-Con LUNA: il dito è la palla alta, il contatto, la posizione del portiere, la
-distanza e il tick; la luna è lo stesso giocatore che legge la porta e sceglie
-dove e come colpire di testa, con le proprie abilità. La regola e l'evento
-restano gli stessi (`Shot`/`Header`).
+With LUNA: the finger is the high ball, the contact, the keeper's position, the distance and the tick; LUNA is the same player who reads the goal and chooses where and how to head it, with his own skills. The rule and the event stay the same (`Shot`/`Header`).
 
-## Conseguenze
+## Consequences
 
-- SIM_VERSION 187 → 188. Golden e semi rigenerati.
-- Gemello `a_header_in_front_of_goal_is_a_shot_choice`: il read restituisce un
-  candidato di testa mirato davanti alla porta.
-- `ShotContext.is_header` distingue il colpo di testa dal tiro di piede;
-  `ShotType::Header` resta derivato.
+- SIM_VERSION 187 → 188. Golden and seeds regenerated.
+- Twin `a_header_in_front_of_goal_is_a_shot_choice`: the read returns a header candidate aimed in front of the goal.
+- `ShotContext.is_header` distinguishes the header from the foot shot; `ShotType::Header` remains derived.
 
-## Scartate
+## Rejected
 
-- Lasciare il colpo di testa fisso al centro: ignora la lettura del giocatore.
-- Introdurre una formula di header separata: duplicherebbe il modello del tiro
-  senza causa nuova.
+- Leaving the header fixed at the centre: it ignores the player's reading.
+- Introducing a separate header formula: it would duplicate the shot model without a new cause.

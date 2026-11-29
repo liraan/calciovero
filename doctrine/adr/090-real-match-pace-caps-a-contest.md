@@ -1,79 +1,76 @@
-# ADR-090 — Chi contesta corre come nella partita vera, non a tutta velocità (DD-30)
+# ADR-090 — Whoever contests runs as in a real match, not at full speed (DD-30)
 
 - **Status:** Accepted (2026-11-21)
 - **Date:** 2026-11-21
 - **Decision:** DD-30
-- **Amends:** ADR-089 (DD-29, SIM 174: il freno vale anche per il portatore)
-- **Depends on:** ADR-035 (nessun dado), ADR-051 (la scena letta), ADR-054 (il contatto non è visibile)
+- **Amends:** ADR-089 (DD-29, SIM 174: braking also applies to the carrier)
+- **Depends on:** ADR-035 (no dice), ADR-051 (the scene read), ADR-054 (the contact is not visible)
 
-## Contesto
+## Context
 
-Il maintainer, guardando la partita vera alla 2.5D, osserva: «i giocatori non
-corrono quasi mai alla loro massima velocità», e chiede: «se ci sono statistiche
-in tal senso implementale». La statistica c'è, dichiarata:
-`L0-match/balance/fatigue.json` `match_profile` è una distribuzione
-velocità (cm/tick) → quota di tempo: 15 cm/tick per il 60%, 35 per il 25%, 50
-per il 13%, 75 per il 2%. Finora serviva solo a derivare la fatica; la velocità
-di chi contesta un pallone restava `top_s`, il massimo del giocatore.
+The maintainer, watching the real match in the 2.5D, observes: "players almost never run at their maximum speed", and asks: "if there are statistics to that effect, implement them". *[translated]* The statistic exists, declared:
+`L0-match/balance/fatigue.json` `match_profile` is a distribution
+of speed (cm/tick) → share of time: 15 cm/tick for 60%, 35 for 25%, 50
+for 13%, 75 for 2%. Until now it only served to derive fatigue; the speed
+of whoever contests a ball stayed `top_s`, the player's maximum.
 
-Sulla partita vera seed 42 (SIM 174), su 3775 campioni di pallone fermo e
-giocatore quasi fermo, 13 (0,3%) correvano oltre 60 cm/tick, con un picco di
-90 cm/tick: più del massimo dichiarato di 75 cm/tick. Il 90 era
-`effort_ref_cm_per_tick`, il riferimento dello sforzo pieno, non una velocità
-mai vista nella partita.
+On seed 42's real match (SIM 174), over 3775 samples of stationary ball and
+nearly stationary player, 13 (0.3%) ran beyond 60 cm/tick, with a peak of
+90 cm/tick: more than the declared maximum of 75 cm/tick. The 90 was
+`effort_ref_cm_per_tick`, the reference for full effort, not a speed ever seen in the match.
 
 ## LUNA
 
-Il dito: la distanza dal pallone, `top_s`, lo stride, il tick, il picco di
-75 cm/tick del profilo dichiarato e il riferimento di 90 cm/tick.
+The finger: the distance from the ball, `top_s`, the stride, the tick, the
+75 cm/tick peak of the declared profile and the 90 cm/tick reference.
 
-La luna: lo stesso giocatore, con la propria velocità massima, la propria
-reattività e la propria lettura della scena. Non gli viene cambiato l'atto
-(va ancora a prendere il pallone), né chi lo prende, né il modo in cui legge il
-contatto: gli viene solo tolta la velocità che in partita vera non tiene quasi
-mai. La quota è un rapporto, non un numero assoluto, quindi resta diversa per
-ogni giocatore: l'agency è nel come esegue, non nel quale gesto.
+LUNA: the same player, with his own maximum speed, his own
+reactivity and his own reading of the scene. His act is not changed
+(he still goes to take the ball), nor who takes it, nor the way he reads the
+contact: only the speed he almost never keeps in a real match is taken away. The
+share is a ratio, not an absolute number, so it stays different for
+every player: agency is in how he executes, not in which gesture.
 
-## Decisione
+## Decision
 
-1. **La quota deriva dal dato dichiarato.** `FatigueBalance::load()` calcola
+1. **The share is derived from the declared datum.** `FatigueBalance::load()` computes
    `contest_pace_share = max(match_profile speed) / effort_ref_cm_per_tick`,
-   limitato a `[0, 1]`. Con i numeri dichiarati è 75/90 = 0,833. Nessun numero
-   nuovo, nessun dato inventato.
-2. **Vale solo per le contese.** In `spatial::move_agents`, ramo `contests`,
-   `contest_top = top_s * contest_pace_share`. Sia il caso semplice sia la
-   frenata di ADR-088/089 (riprese e portatore con tocco scaduto) usano
-   `contest_top`. Chi occupa il proprio spazio (`in_time`) e chi porta il
-   pallone (`carrying`) resta invariato.
-3. **Il gemello del burattino regge.** A scena uguale il giocatore sceglie lo
-   stesso atto e lo stesso vincitore del pallone; cambia solo la velocità
-   dell'arrivo. Il guardiano `a_contest_runs_at_the_real_match_sprint_share`
-   misura lo spazio per tick e falliva prima del fix (95 cm/tick contro un
-   limite di 80 cm/tick).
+   clamped to `[0, 1]`. With the declared numbers it is 75/90 = 0.833. No new number,
+   no invented datum.
+2. **It applies only to contests.** In `spatial::move_agents`, `contests` branch,
+   `contest_top = top_s * contest_pace_share`. Both the simple case and the
+   braking of ADR-088/089 (restarts and carrier with expired touch) use
+   `contest_top`. Whoever occupies his own space (`in_time`) and whoever carries the
+   ball (`carrying`) stay unchanged.
+3. **The puppet twin holds.** At the same scene the player chooses the
+   same act and the same winner of the ball; only the speed of
+   arrival changes. The guard `a_contest_runs_at_the_real_match_sprint_share`
+   measures space per tick and failed before the fix (95 cm/tick against an
+   upper limit of 80 cm/tick).
 
-## Verifica sulla partita vera
+## Verification on the real match
 
-Confronto seed 42, SIM 174 → SIM 175, sugli stessi campioni: picco 90 → 74
-cm/tick (sotto il massimo dichiarato 75), casi oltre 60 cm/tick 13 → 7
-(0,3% → 0,1%). Il giocatore resta identificabile per slot e per atto; nessun
-evento di scelta cambia per il fatto della quota. Il cap esclude chi è `sent`
-al punto di una rimessa: si posiziona, non contende; applicarlo anche lì
-fermava il battitore a 97 cm dal punto (fuori dai 90 cm di `at_ball`), con il
-pallone morto 1510 tick su seed 42 contro la soglia di 1212. Golden rigenerati
-con `SIM_VERSION = 175`.
+Comparison of seed 42, SIM 174 → SIM 175, on the same samples: peak 90 → 74
+cm/tick (under the declared maximum 75), cases beyond 60 cm/tick 13 → 7
+(0.3% → 0.1%). The player stays identifiable by slot and by act; no
+choice event changes because of the share. The cap excludes whoever is `sent`
+to a throw-in spot: he positions himself, he does not contest; applying it there
+also stopped the kicker at 97 cm from the spot (outside the 90 cm of `at_ball`), with the
+ball dead for 1510 ticks on seed 42 against the threshold of 1212. Goldens regenerated
+with `SIM_VERSION = 175`.
 
-## Scartate
+## Rejected
 
-- **Media del profilo (25,75 cm/tick):** porterebbe tutti i contrasti a un
-  passo, cancellando la corsa che la partita vera mostra il 2% del tempo e la
-  differenza tra giocatori.
-- **Tetto assoluto di 75 cm/tick:** `top_s` è per sotto-passo e dipende dal
-  giocatore; un numero fisso appiattisce le identità.
-- **Abbassare `effort_ref_cm_per_tick`:** è il riferimento dichiarato dello
-  sforzo, non una misura della partita; cambiarlo altererebbe anche la fatica.
+- **The profile's mean (25.75 cm/tick):** it would bring all challenges to one
+  pace, cancelling the run the real match shows 2% of the time and the
+  difference between players.
+- **An absolute cap of 75 cm/tick:** `top_s` is per sub-step and depends on the
+  player; a fixed number flattens identities.
+- **Lowering `effort_ref_cm_per_tick`:** it is the declared reference of
+  effort, not a match measurement; changing it would alter fatigue too.
 
-## Conseguenze
+## Consequences
 
-`SIM_VERSION` 175, golden e semi dei test aggiornati; la struttura delle regole
-del gioco resta in `plugins/referee.rs` (vedi DD-31), senza cambio di
-comportamento da quel lato.
+`SIM_VERSION` 175, goldens and test seeds updated; the structure of the rules
+of the game stays in `plugins/referee.rs` (see DD-31), with no change of
+behaviour from that side.

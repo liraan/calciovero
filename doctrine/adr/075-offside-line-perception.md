@@ -5,25 +5,22 @@
 - **Decision:** DD-16, from OI-98
 - **Depends on:** ADR-062 (he sees what he looked at), ADR-071
 
-## Contesto
+## Context
 
-La linea del fuorigioco era letta perfettamente (OI-98): i giocatori sapevano
-esattamente dove stava l'ultimo difensore. Il vero non è così: un giocatore
-legge la linea con un errore che dipende dalla sua lettura del gioco, e il
-fuorigioco nasce da lì (1,13 contro 4,3 a partita).
+The offside line was read perfectly (OI-98): players knew exactly where the last defender was. The real thing is not like that: a player reads the line with an error that depends on his reading of the game, and offsides are born from there (1.13 against 4.3 per match).
 
-## Decisione
+## Decision
 
-1. Nel posto con la palla (ADR-071 §2-3), la linea del fuorigioco che il
-   giocatore usa per non oltrepassarla è letta con un errore: fino a ~2 m
-   per il lettore peggiore, zero per il migliore.
-2. Il controllo vero del fuorigioco (Legge 11) usa le posizioni reali:
-   l'errore è nella percezione, non nella legge.
-3. La soglia è una costante dichiarata in `state.rs`.
+1. In the place with the ball (ADR-071 §2-3), the offside line the
+   player uses not to overstep it is read with an error: up to ~2 m
+   for the worst reader, zero for the best.
+2. The real offside check (Law 11) uses the actual positions:
+   the error is in perception, not in the law.
+3. The threshold is a constant declared in `state.rs`.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 158. Golden rigenerato.
-- Il gemello è da aggiungere: due giocatori uguali tranne la lettura del
-  gioco, la stessa offerta in profondità: il migliore resta in linea, il
-  peggiore si fa prendere in fuorigioco.
+- `SIM_VERSION` 158. Golden regenerated.
+- The twin is to be added: two players identical except for reading of
+  the game, the same offer in depth: the best stays onside, the
+  worst is caught offside.

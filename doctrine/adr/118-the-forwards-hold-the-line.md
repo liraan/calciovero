@@ -6,82 +6,35 @@
 - **Depends on:** ADR-051, ADR-059 §4, ADR-070 §2, ADR-071, ADR-019, Rule 11, ADR-062
 - **Amends:** ADR-070 §2 (the onside place of a forward is no longer only for a man given the "attack the depth" task)
 
-## Il problema
+## The problem
 
-T23 dell'audit (`context/plans/CODE-AUDIT.md:187`): `shape.rs::place` mette
-le punte a `line + depth`, con `depth_in_possession_cm` = 45 m, quindi
-abitualmente oltre il penultimo avversario. ADR-070 §2 corregge quel posto,
-ma soltanto per chi ha il compito individuale `Task::Run`. La lavagna
-predefinita (4-4-2, `ds-model/src/squad.rs:349`) ha `Task::Free` in tutti gli
-slot: le punte di ogni squadra senza istruzioni restano oltre la linea e
-possono essere servite solo se il fischio dell'assistente le trova in
-fuorigioco. Il motore le mette in una posizione che la Regola 11 vieta.
+T23 of the audit (`context/plans/CODE-AUDIT.md:187`): `shape.rs::place` puts the strikers at `line + depth`, with `depth_in_possession_cm` = 45 m, thus usually beyond the penultimate opponent. ADR-070 §2 corrects that place, but only for whoever has the individual task `Task::Run`. The default board (4-4-2, `ds-model/src/squad.rs:349`) has `Task::Free` in every slot: the strikers of every team without instructions stay beyond the line and can only be served if the assistant's whistle finds them offside. The engine puts them in a position Rule 11 forbids.
 
-Non è una distanza da colmare scegliendo un margine guardando la banda
-(A5-bis): il margine esiste già (`offball.json`, `onside_margin_cm`) e la
-linea è già letta dallo stesso helper usato da ADR-070.
+This is not a distance to close by choosing a margin while looking at the band (A5-bis): the margin already exists (`offball.json`, `onside_margin_cm`) and the line is already read by the same helper used by ADR-070.
 
-## I filtri
+## The filters
 
-- **partita vera:** il dito è il ruolo sulla lavagna (la linea d'attacco,
-  `depth` 1000 in `shape.rs`) e il penultimo avversario (Regola 11); la luna
-  è lo stesso attaccante che aspetta sulla linea e poi sceglie COME giocare:
-  offre, parte, torna. Un attaccante vero aspetta sulla spalla del difensore,
-  non a 45 m oltre.
-- **LUNA:** la regola fissa *dove sta chi aspetta*, non *cosa fa*: non toglie
-  l'offerta, la corsa né alcuna opzione, e non impone l'esito del passaggio.
-  La scelta resta nel COME (ADR-049, ADR-051, ADR-070 §1). Il gate è la
-  Regola 11, non un veto sulla scelta (ADR-062).
+- **real match:** the finger is the role on the board (the attacking line, `depth` 1000 in `shape.rs`) and the penultimate opponent (Rule 11); LUNA is the same attacker waiting on the line and then choosing HOW to play: offers, sets off, comes back. A real striker waits on the defender's shoulder, not 45 m beyond.
+- **LUNA:** the rule fixes *where whoever waits stands*, not *what he does*: it takes away no offering, run or any option, and does not impose the pass's outcome. The choice remains in the HOW (ADR-049, ADR-051, ADR-070 §1). The gate is Rule 11, not a veto on the choice (ADR-062).
 
-## Decisione
+## Decision
 
-Con la palla, un uomo disegnato sulla linea delle punte
-(`role.depth == 1000`, estremo già dichiarato della lavagna) tiene il posto
-sulla linea del penultimo avversario, corta dello stesso
-`onside_margin_cm` che ADR-070 §2 e la corsa in profondità già usano. Vale
-anche per chi ha `Task::Run`: la regola di ADR-070 resta, ma non è più
-necessario un ordine perché valga per le punte.
+With the ball, a man drawn on the strikers' line (`role.depth == 1000`, an already declared extreme of the board) holds the position on the penultimate opponent's line, short by the same `onside_margin_cm` that ADR-070 §2 and the depth run already use. It also applies to whoever has `Task::Run`: ADR-070's rule remains, but an order is no longer necessary for it to apply to strikers.
 
-Nessun numero, opzione, stato o gesto nuovo. Il punto di arrivo di una corsa
-scelta resta quello di `offball.rs` e `state.rs::act_target`, già sulla
-stessa linea; cambia soltanto il posto di chi aspetta senza aver scelto
-ancora.
+No new number, option, state or gesture. The arrival point of a chosen run remains that of `offball.rs` and `state.rs::act_target`, already on the same line; only the place of whoever waits without having chosen yet changes.
 
-La linea è letta come oggi (`spatial.rs::second_last`, dalle posizioni dei
-corpi). Il difetto di percezione segnalato da OI-98 / ADR-062 (c) — la linea
-si legge in modo perfetto, senza errore funzione della vista — resta una
-domanda aperta e non viene risolta qui: non esiste una fonte per l'errore,
-e inventarne la grandezza per avvicinare una banda sarebbe A5-bis. Questa
-decisione non aggiunge una nuova lettura occulta: estende ai senza-istruzioni
-la stessa lettura che i con-istruzioni usano dal SIM 148.
+The line is read as today (`spatial.rs::second_last`, from bodies' positions). The perception defect reported by OI-98 / ADR-062 (c) — the line is read perfectly, without an error as a function of sight — remains an open question and is not resolved here: there is no source for the error, and inventing its magnitude to bring a band closer would be A5-bis. This decision adds no new hidden reading: it extends to the uninstructed the same reading that the instructed have used since SIM 148.
 
-## Conseguenze
+## Consequences
 
-- `block_target` applica la correzione a ogni punta in possesso, senza
-  guardare i compiti della lavagna; il ramo `Task::Run` resta per gli uomini
-  che la lavagna disegna più indietro.
-- Un gemello a scena identica cambia solo il ruolo del giocatore (punta contro
-  centrocampista) e mostra che la punta aspetta sulla linea, il centrocampista
-  no. Nessuna opzione di passaggio o di corsa viene tolta.
-- Il gemello storico di ADR-070 passa dalla punta a un centrocampista: con la
-  punta già sulla linea per questa regola, l'ordine di attaccare la profondità
-  non può più produrre il metro di differenza che misurava. ADR-070 resta
-  verificato per chi è disegnato sotto la linea delle punte.
-- `SIM_VERSION` +1, golden e semi rigenerati, voce in `CHANGELOG-SIM.md`,
-  misura `ds-reference 42..101` in `L0-CALIBRATION.md`. Il numero di fuorigioco
-  è un controllo, non un bersaglio: nessun valore viene scelto guardandolo.
+- `block_target` applies the correction to every striker in possession, without looking at the board's tasks; the `Task::Run` branch remains for men the board draws further back.
+- A same-scene twin changes only the player's role (striker against midfielder) and shows that the striker waits on the line, the midfielder does not. No passing or running option is taken away.
+- ADR-070's historical twin moves from a striker to a midfielder: with the striker already on the line by this rule, the "attack the depth" order can no longer produce the one-metre difference it measured. ADR-070 remains verified for whoever is drawn below the strikers' line.
+- `SIM_VERSION` +1, golden and seeds regenerated, entry in `CHANGELOG-SIM.md`, measure `ds-reference 42..101` in `L0-CALIBRATION.md`. The number of offsides is a check, not a target: no value is chosen by looking at it.
 
-## Scartate
+## Rejected
 
-- **Aggiungere un gate sul passaggio verso uomini oltre la linea.** Sarebbe
-  un clamp sul COME del portatore (preferences-010): la scelta resta sua e il
-  fuorigioco lo fischia l'arbitro (Regola 11).
-- **Arretrare l'offerta in `shape.rs` con un nuovo margine o peso.** Il
-  margine c'è già e nessun numero nuovo è giustificato da una fonte (A5-bis).
-- **Arretrare tutto il blocco.** Impone la posizione a chi non è punta e
-  distrugge la larghezza e le corsie lette da ADR-052; il compito del blocco
-  resta in `shape.rs`.
-- **Leggere la linea da posizioni percepite con soglia nuova.** La soglia
-  dell'occhio (ADR-062 (b)) riguarda il fischio del passatore, non il posto
-  che aspetta; una nuova freschezza o acuità resta senza produttore (DD-77,
-  A5-bis).
+- **Adding a gate on the pass towards men beyond the line.** It would be a clamp on the carrier's HOW (preferences-010): the choice remains his and offside is called by the referee (Rule 11).
+- **Moving the offer back in `shape.rs` with a new margin or weight.** The margin is already there and no new number is justified by a source (A5-bis).
+- **Moving the whole block back.** It imposes position on non-strikers and destroys the width and lanes read by ADR-052; the block's task remains in `shape.rs`.
+- **Reading the line from perceived positions with a new threshold.** The eye's threshold (ADR-062 (b)) concerns the passer's whistle, not the waiting position; a new freshness or acuity remains without a producer (DD-77, A5-bis).

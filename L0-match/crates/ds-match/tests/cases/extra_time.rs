@@ -23,7 +23,7 @@ const DECIDED_AT_90_SEED: u64 = 42;
 
 /// A SIM 236 shoot-out whose kicks are all shots (Law 10/14), found on real
 /// matches: the golden's first shoot-out seed is the same as its cup seed.
-const SHOOTOUT_KICKS_SEED: u64 = 67;
+const SHOOTOUT_KICKS_SEED: u64 = 43;
 
 /// The same fixture, as a cup tie: extra time is asked for.
 fn cup(seed: u64) -> Match {

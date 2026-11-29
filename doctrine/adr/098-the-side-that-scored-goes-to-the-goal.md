@@ -1,89 +1,42 @@
-# ADR-098 — La squadra che ha segnato va alla porta (DD-40)
+# ADR-098 — The side that scored goes to the goal (DD-40)
 
-- **Status:** Accepted (delegated, 2026-11-21) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-21) — to be reviewed by the maintainer
 - **Date:** 2026-11-21
 - **Decision:** DD-40
-- **Estende:** ADR-037 (DD-37: la festa è della squadra), ADR-094 (SIM 180 riservata al nodo della festa)
-- **Depends on:** ADR-035 (nessun dado), ADR-043 (l'attore decide), ADR-048 §4 (numeri dichiarati), ADR-065 §5 (il motore non si cambia per la vista), ADR-088 (uomini mandati a un punto, con frenata), SIM 150 (nessun teletrasporto)
+- **Extends:** ADR-037 (DD-37: the celebration belongs to the team), ADR-094 (SIM 180 reserved for the celebration node)
+- **Depends on:** ADR-035 (no dice), ADR-043 (the actor decides), ADR-048 §4 (declared numbers), ADR-065 §5 (the engine is not changed for the view), ADR-088 (men sent to a point, with braking), SIM 150 (no teleportation)
 
-## Contesto
+## Context
 
-Dopo SIM 181/182 il maintainer guarda la GUI e segnala: «i giocatori non vanno
-a festeggiare» e «sono molto disordinati tatticamente». Interrogato sul momento,
-indica la **sosta dopo il gol**, non il gioco aperto.
+After SIM 181/182 the maintainer watches the GUI and reports: "the players don't go to celebrate" and "they are very disjointed tactically". Asked about the moment, he indicates the **stoppage after the goal**, not open play.
 
-L'osservazione è vera sul setup esatto della GUI (`friendly::apply`, seed 42).
-DD-37 aveva dato `Gesture::Celebrate` a tutti gli uomini della squadra che ha
-segnato, ma solo come posa e salto: i frame registrati al tick 6137 mostrano i
-centroidi quasi fermi. Nella TUI, al minuto 11 (tick 6600, dopo il gol del
-tick 6137), la squadra che ha segnato è già sparsa verso le posizioni del calcio
-d'inizio: nessuno si avvicina al marcatore o alla porta. Il motore, appena il
-pallone varca la linea, manda tutti ai propri posti di ripartenza; la festa è
-solo un'animazione.
+The observation is true on the exact GUI setup (`friendly::apply`, seed 42). DD-37 had given `Gesture::Celebrate` to all the men of the team that scored, but only as a pose and a jump: the frames recorded at tick 6137 show the centroids almost still. In the TUI, at minute 11 (tick 6600, after the goal at tick 6137), the team that scored has already spread out towards the positions of the kick-off: nobody approaches the scorer or the goal. As soon as the ball crosses the line, the engine sends everyone to their restarting places; the celebration is only an animation.
 
-Qui il **dito** è l'evento `Goal`, il tick, il punto di varco della porta, la
-sosta dichiarata `goal_to_kick_off_s`, le posizioni e le destinazioni `sent`.
-La **luna** è la stessa squadra che ha segnato: legge il gol e sceglie di
-raggiungere insieme la porta, poi di rientrare nel blocco per il calcio
-d'inizio. Cambia il come esegue durante la sosta, non l'etichetta dell'evento,
-non la fisica e non la regola del calcio d'inizio.
+Here the **finger** is the `Goal` event, the tick, the goal-crossing point, the declared stoppage `goal_to_kick_off_s`, the positions and the `sent` destinations. **LUNA** is the same team that scored: it reads the goal and chooses to reach the goal together, then to return to the block for the kick-off. What changes is *how* it performs during the stoppage, not the event label, not the physics and not the kick-off rule.
 
-La correzione non può stare nella vista (ADR-065 §5): spostare i corpi solo
-nell'immagine inventerebbe posizioni che non esistono nel record della partita.
-Il movimento è calcio, quindi va nel motore, con un SIM bump. La riserva SIM
-180 dell'ADR-094 è così chiusa.
+The fix cannot live in the view (ADR-065 §5): moving bodies only in the image would invent positions that do not exist in the match record. Movement is football, so it belongs in the engine, with a SIM bump. The SIM 180 reservation of ADR-094 is thus closed.
 
-## Decisione
+## Decision
 
-1. Dopo un gol, `call_restart` riceve `GoalParty { side_home, point }` dal
-   punto reale del varco (`ball.rs`). La squadra che ha segnato è mandata a
-   correre verso quel punto con lo stesso `spatial.send` già usato per le
-   ripartenze (SIM 150): nessun teletrasporto, nessun punto inventato.
-   La squadra che ha concesso il gol va ai suoi posti di calcio d'inizio
-   esattamente come prima.
-2. Il portiere della squadra che ha segnato resta alla sua porta e il battitore
-   del calcio d'inizio (della squadra che ha concesso) va al pallone: nessun
-   uomo deve attraversare il campo per poi tornare.
-3. La festa dura metà della sosta già dichiarata da `goal_to_kick_off_s`:
-   a quel tick `resume_restart` rimanda la squadra che ha segnato nel proprio
-   blocco con lo stesso `block_target` e lo stesso andamento a piedi usato per
-   il calcio d'inizio. La seconda metà della sosta serve a rientrare; il
-   calcio d'inizio resta subordinato alla Law 8, non a un timer nuovo.
-4. Nessun numero nuovo, nessun dado, nessun behavioural latente: l'unica
-   divisione è a metà di un tempo già dichiarato nei balance e già letto dalla
-   vista per la posa di DD-37. SIM_VERSION 183.
+1. After a goal, `call_restart` receives `GoalParty { side_home, point }` from the real crossing point (`ball.rs`). The team that scored is sent running towards that point with the same `spatial.send` already used for restarts (SIM 150): no teleportation, no invented point. The team that conceded goes to its kick-off places exactly as before.
 
-## Verifica sulla partita vera
+2. The goalkeeper of the team that scored stays at his goal and the kick-off taker (of the conceding team) goes to the ball: no man has to cross the pitch and come back.
 
-- P1 `the_side_that_scores_goes_to_the_goal_before_the_kick_off` (gemello:
-  la squadra che segna è fuori casa, l'altra va ai posti): allo scattare della
-  sosta gli undici di chi ha segnato hanno come destinazione il punto del gol;
-  prima della metà della sosta la festa è ancora in corso; dopo, nessuno ha
-  più quel punto come destinazione. I portieri non partono.
-- TUI seed 42, gol al tick 1384 (ospiti in porta a `x = 0, y = 3657 cm`):
-  la distanza media degli otto uomini di movimento ospiti dal punto scende da
-  35,1 m (tick 1390) a 6,4 m (tick 1480) e resta tale fino alla fine della
-  festa; al tick 1720 sono già a 16,9 m e al tick 1785 a 61,9 m, diretti ai
-  posti del calcio d'inizio. Simmetria verificata sul gol di casa al tick
-  14426 (`x = 10500 cm`): 35,0 m → 2,5 m, poi rientro. La ripartenza dopo il
-  gol avviene al tick 2007, 623 tick dopo il gol (606 dichiarati più 17 per
-  la Law 8): nessun pallone morto aggiunto.
-- Golden e semi rigenerati: hashing SIM 183, coppa 81 → 117, pareggio al 90'
-  53 → 44, decisivo 42 → 42, shoot-out di soli tiri 81 → 117.
-- `ds-reference compare --seeds 42..51`: gol 11.90 → 11.30, tiri 49.30 →
-  47.60, in porta 23.70 → 21.50, passaggi 1374.70 → 1384.00. La variazione è
-  l'effetto atteso del cambio delle posizioni di ripartenza, non una taratura.
+3. The celebration lasts half of the stoppage already declared by `goal_to_kick_off_s`: at that tick `resume_restart` sends the team that scored back into its own block with the same `block_target` and the same on-foot progression used for the kick-off. The second half of the stoppage serves to return; the kick-off remains subordinate to Law 8, not to a new timer.
 
-## Scartate
+4. No new number, no dice, no behavioural latent: the only division is in half of a time already declared in the balance and already read by the view for the DD-37 pose. SIM_VERSION 183.
 
-- **Spostare i corpi solo nella vista:** ADR-065 §5 — il record della partita
-  direbbe una cosa e lo schermo un'altra.
-- **Mandare tutti dal marcatore:** il marcatore è un'etichetta dell'evento e il
-  suo corpo può essere lontano dal varco; il punto del gol è un fatto osservato
-  e serve a tutti.
-- **Festa per tutta la sosta:** toglierebbe il tempo per rientrare e sposterebbe
-  il calcio d'inizio, che deve restare quando tutti sono nella propria metà.
-- **Un nuovo numero in `balance` (`party_s`):** la sosta c'è già e la vista la
-  usa già; un secondo numero darebbe una seconda regola per lo stesso fatto.
-- **Far correre anche i portieri:** dovrebbero attraversare il campo e tornare
-  prima del fischio, senza alcun guadagno per la lettura della scena.
+## Verification on the real match
+
+- P1 `the_side_that_scores_goes_to_the_goal_before_the_kick_off` (twin: the scoring team is away, the other goes to its places): when the stoppage starts, the eleven of the team that scored have the goal point as destination; before half the stoppage the celebration is still underway; after, nobody has that point as destination any more. The goalkeepers do not set off.
+- TUI seed 42, goal at tick 1384 (away in goal at `x = 0, y = 3657 cm`): the average distance of the eight away outfield men from the point drops from 35,1 m (tick 1390) to 6,4 m (tick 1480) and stays there until the end of the celebration; at tick 1720 they are already at 16,9 m and at tick 1785 at 61,9 m, heading for the kick-off places. Symmetry verified on the home goal at tick 14426 (`x = 10500 cm`): 35,0 m → 2,5 m, then the return. The restart after the goal happens at tick 2007, 623 ticks after the goal (606 declared plus 17 for Law 8): no extra dead ball.
+- Golden and seeds regenerated: hashing SIM 183, cup 81 → 117, draw at 90' 53 → 44, decisive 42 → 42, shoot-out of shots only 81 → 117.
+- `ds-reference compare --seeds 42..51`: goals 11.90 → 11.30, shots 49.30 → 47.60, on target 23.70 → 21.50, passes 1374.70 → 1384.00. The change is the expected effect of the different restarting positions, not a tuning.
+
+## Rejected
+
+- **Moving bodies only in the view:** ADR-065 §5 — the match record would say one thing and the screen another.
+- **Sending everyone to the scorer:** the scorer is an event label and his body can be far from the crossing point; the goal point is an observed fact and serves everyone.
+- **Celebrating for the whole stoppage:** it would remove the time to return and shift the kick-off, which must remain when everyone is in their own half.
+- **A new number in `balance` (`party_s`):** the stoppage is already there and the view already uses it; a second number would give a second rule for the same fact.
+- **Making the goalkeepers run too:** they would have to cross the pitch and return before the whistle, with no gain for reading the scene.

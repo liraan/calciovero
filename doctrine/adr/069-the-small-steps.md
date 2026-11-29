@@ -7,45 +7,45 @@
 
 *Written in Italian as the project's working language; the decision is binding as written.*
 
-## Contesto
+## Context
 
-Il motore pensa e si muove 10 volte al secondo. La decisione BJ vuole che il movimento dei corpi e la fisica del pallone girino a 50 passi al secondo in tutte le partite, mentre le decisioni restano a 10. Serve perché un giorno un umano guiderà un calciatore con il pad, e la risposta deve arrivare in qualche centesimo di secondo. Senza un umano in campo, i passi piccoli muovono solo corpi e pallone.
+The engine thinks and moves 10 times a second. Decision BJ wants the movement of the bodies and the ball's physics to run at 50 steps a second in every match, while decisions stay at 10. It is needed because one day a human will drive a footballer with a pad, and the response must arrive in a few hundredths of a second. Without a human on the pitch, the small steps only move bodies and ball.
 
-Il motore lavorava in centimetri interi e velocità intere per tick. In un passo di 0,02 s la gravità vale 0,4 cm e un'accelerazione da 0,1 a 0,24 cm/passo: in centimetri interi si arrotondano a zero. Il maintainer ha approvato la proposta di un'unità interna più fine.
+The engine worked in whole centimetres and whole velocities per tick. In a step of 0.02 s gravity is 0.4 cm and an acceleration goes from 0.1 to 0.24 cm/step: in whole centimetres they round to zero. The maintainer approved the proposal of a finer internal unit.
 
 ## LUNA
 
-Il calcio è continuo: un corpo accelera e un pallone cade in ogni istante, non a scatti di un decimo di secondo.
+Football is continuous: a body accelerates and a ball falls at every instant, not in jumps of a tenth of a second.
 
-## Partita vera
+## Real match
 
-- **Come lo riconoscono gli attori:** il pallone che rimbalza all'altezza giusta, il difensore che arriva un passo prima, il pallone che esce o resta in campo di un soffio.
-- **Da cosa dipende:** dal tempo fine del corpo e del pallone.
-- **Chi lo produce:** i giocatori e la fisica; il passo di calcolo non decide nulla.
+- **How the actors recognise it:** the ball bouncing at the right height, the defender arriving a step earlier, the ball going out or staying in by a hair.
+- **What it depends on:** the fine time of the body and of the ball.
+- **Who produces it:** the players and physics; the calculation step decides nothing.
 
-## Decisione
+## Decision
 
-1. **Cinque passi piccoli per tick** (`SUBSTEPS`): 50 al secondo con i 10 tick al secondo della partita. Le decisioni, la percezione, il pensiero, la fatica e le regole restano per tick.
-2. **L'unità interna è il centesimo di centimetro** (`FINE`). Il pallone e ogni corpo tengono la loro posizione e la velocità dell'ultimo passo in quest'unità tra un tick e l'altro. Tutto il resto del motore, e la registrazione (ADR-065, formato invariato), continua a leggere centimetri e centimetri per tick, arrotondati.
-3. **Nessun numero nuovo:** ogni costante per passo si ricava da quella per tick.
-   - **Velocità e accelerazioni:** le velocità per passo valgono un quinto di quelle per tick, le accelerazioni un venticinquesimo. Per la gravità: 10 cm/tick² sono 40 centesimi per passo², esatti.
-   - **Attriti:** la quota che l'aria e l'erba lasciano per passo è la radice quinta di quella per tick, in milionesimi, calcolata una volta con `dmath`.
-   - **Soglia di arresto:** 20 centesimi per passo.
-   - **Rimbalzo:** la restituzione non dipende dal passo. Un rimbalzo più basso di un passo di gravità è un rotolare.
-4. **Il bersaglio di un corpo si sceglie per tick, il corpo lo raggiunge per passi.** La frenata, la velocità voluta e la svolta si ricalcolano a ogni passo, dalla posizione di quel passo.
-5. **Lo stato fine riparte dai centimetri** quando qualcuno ha messo il corpo o il pallone altrove (una ripresa, un calcio, una deviazione, la separazione dei corpi).
-6. **Chi immagina il volo del pallone** (`ball_at_line`) usa gli stessi passi piccoli: quello che si prevede è quello che succede.
+1. **Five small steps per tick** (`SUBSTEPS`): 50 a second with the match's 10 ticks a second. Decisions, perception, thinking, fatigue and the rules stay per tick.
+2. **The internal unit is the hundredth of a centimetre** (`FINE`). The ball and every body keep their position and the velocity of the last step in this unit between one tick and the next. The rest of the engine, and the record (ADR-065, format unchanged), keeps reading centimetres and centimetres per tick, rounded.
+3. **No new numbers:** every constant per step is derived from the one per tick.
+   - **Velocities and accelerations:** velocities per step are one fifth of those per tick, accelerations one twenty-fifth. For gravity: 10 cm/tick² are exactly 40 hundredths per step².
+   - **Friction:** the share the air and the grass leave per step is the fifth root of the one per tick, in millionths, computed once with `dmath`.
+   - **Stop threshold:** 20 hundredths per step.
+   - **Bounce:** restitution does not depend on the step. A bounce lower than one step of gravity is a roll.
+4. **A body's target is chosen per tick, the body reaches it in steps.** Braking, the wanted velocity and the turn are recalculated at every step, from that step's position.
+5. **The fine state restarts from centimetres** when someone has put the body or the ball elsewhere (a restart, a kick, a deflection, the separation of bodies).
+6. **Whoever imagines the ball's flight** (`ball_at_line`) uses the same small steps: what is predicted is what happens.
 
-## Conseguenze
+## Consequences
 
-- **I golden sono rigenerati,** e restano uguali su glibc e su musl: l'aritmetica è intera o `dmath`.
-- **Il rimbalzo da 2 m** ora risale dentro la banda FIFA del buon campo naturale (0,60-1,00 m). Con il tick di 0,1 s il passo tagliava parte della caduta.
-- **Il costo:** circa 3 secondi a partita in release, con la percezione e il pensiero ancora a 10 al secondo.
-- **La misura** (60 partite) è in `L0-CALIBRATION.md`: le rimesse salgono da 16,8 a 25,9 (vere 42,7) e gli angoli e i rossi si avvicinano al vero.
-- **Non ancora (al 147):** il contatto con il pallone in aria (`meet_ball_in_air`) e la ricezione si controllavano ancora una volta per tick. Fatto al 148: vedi la nota datata.
+- **The goldens are regenerated,** and stay the same on glibc and on musl: the arithmetic is integer or `dmath`.
+- **The bounce from 2 m** now rises back inside the FIFA band for a good natural pitch (0.60-1.00 m). With the 0.1 s tick the step cut off part of the fall.
+- **The cost:** about 3 seconds per match in release, with perception and thinking still at 10 a second.
+- **The measure** (60 matches) is in `L0-CALIBRATION.md`: throw-ins rise from 16.8 to 25.9 (real 42.7), and corners and red cards get closer to the real values.
+- **Not yet (at 147):** contact with the ball in the air (`meet_ball_in_air`) and reception were still checked once per tick. Done at 148: see the dated note.
 
-## Note datate
+## Dated notes
 
-- **2026-11-17 — i contatti a ogni passo piccolo (`SIM_VERSION` 148).** Il volo del pallone e la corsa di ogni corpo tengono dove sono alla fine di ognuno dei cinque passi del tick. Il contatto in aria si giudica al primo passo in cui il pallone passa alla portata di qualcuno, con ognuno dove era in quel passo. La ricezione si giudica tratto per tratto del cammino del pallone, contro dove era l'uomo alla fine del tratto. Con questo, una regola dello stesso tipo di "nessuno riceve il proprio passaggio": nessuno incontra in aria il pallone che ha appena giocato, finché un altro non lo tocca. Senza, il pallone colpito di testa era ancora alla testa di chi l'aveva colpito al passo dopo, e lui lo colpiva ancora. Nessun numero nuovo. I duelli aerei non cambiano (6,1 contro 38): OI-102 non viene dal tempo del contatto, resta il secondo uomo sul pallone alto, per la taratura.
+- **2026-11-17 — contacts at every small step (`SIM_VERSION` 148).** The ball's flight and each body's run keep where they are at the end of each of the tick's five steps. The aerial contact is judged at the first step in which the ball passes within someone's reach, with everyone where he was in that step. Reception is judged segment by segment of the ball's path, against where the man was at the end of the segment. With this, a rule of the same kind as "nobody receives his own pass": nobody meets in the air the ball he has just played, until someone else touches it. Without it, a headed ball was still at the head of the man who hit it at the next step, and he hit it again. No new numbers. Aerial duels do not change (6.1 against 38): OI-102 does not come from contact timing, it stays the second man on the high ball, for tuning.
 - **2026-11-17 — the foresight in small steps (`SIM_VERSION` 149).** Where a high ball comes down (`drop_point`) and where a man meets a moving ball (`intercept`) are read in the same small steps the ball flies in. Before, they were read tick by tick, and where it came down was not quite where it was read to come down.
-- **2026-11-17 — no faster than his legs, and round the man in his way (`SIM_VERSION` 150; the maintainer, 17 November: "girare intorno a chi gli sta davanti è come ci va, cioè movimento del corpo, come camminare").** A push of the separation of the bodies no longer moves a man faster than his top speed: pushed beyond it, he moves only as far as it lets him. A man whose straight way to where he goes crosses the body of another, before he gets there and unless it is the man he goes to, goes round him, two bodies' width to the side, by the side that makes his way shorter; on equal ways by his right (a fixed rule, declared, no die). How well he does it is his acceleration, his braking and his turn (`movement.json`), not a number of its own; the man standing does not move for him. Before, the separation pushed both back on the line between them, and a man walking to his half for a kick-off stood behind an opponent on the halfway line for the rest of the half (seed 47). Scene test: `a_man_goes_round_a_man_standing_on_his_way`.
+- **2026-11-17 — no faster than his legs, and round the man in his way (`SIM_VERSION` 150; the maintainer, 17 November: "going round whoever is in front of him is how he gets there, i.e. body movement, like walking"). *[translated]* A push of the separation of the bodies no longer moves a man faster than his top speed: pushed beyond it, he moves only as far as it lets him. A man whose straight way to where he goes crosses the body of another, before he gets there and unless it is the man he goes to, goes round him, two bodies' width to the side, by the side that makes his way shorter; on equal ways by his right (a fixed rule, declared, no die). How well he does it is his acceleration, his braking and his turn (`movement.json`), not a number of its own; the man standing does not move for him. Before, the separation pushed both back on the line between them, and a man walking to his half for a kick-off stood behind an opponent on the halfway line for the rest of the half (seed 47). Scene test: `a_man_goes_round_a_man_standing_on_his_way`.

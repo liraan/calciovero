@@ -1,59 +1,29 @@
-# ADR-101 — Il passaggio vale la scelta che il compagno avrà (DD-43)
+# ADR-101 — A pass is worth the choice the mate will have (DD-43)
 
-- **Status:** Accepted (delegated, 2026-11-22) — da rivedere da parte del maintainer
+- **Status:** Accepted (delegated, 2026-11-22) — to be reviewed by the maintainer
 - **Date:** 2026-11-22
 - **Decision:** DD-43
-- **Attua:** OI-116 (A), scelta dal maintainer il 2026-11-16 e confermata il 2026-11-22
-- **Depends on:** ADR-035 (nessun dado), ADR-039 (read/choose/contact/band), ADR-040 (salienza del passaggio), ADR-050 (il portatore legge cosa porta un'opzione), ADR-052 (ogni giocatore pensa), ADR-064 (il primo tocco del ricevitore)
+- **Implements:** OI-116 (A), chosen by the maintainer on 2026-11-16 and confirmed on 2026-11-22
+- **Depends on:** ADR-035 (no dice), ADR-039 (read/choose/contact/band), ADR-040 (salience of the pass), ADR-050 (the carrier reads what an option brings), ADR-052 (every player thinks), ADR-064 (the receiver's first touch)
 
-## Decisione
+## Decision
 
-Il valore di un passaggio non è solo lo spazio del punto dove arriva: è anche
-la migliore scelta che il ricevente avrà *in quel punto*, letta con lo stesso
-pensiero di chi passa, un passo più in là. Il passatore mette il compagno al
-punto d'arrivo nella scena che già vede, gli dà la palla ai piedi e legge le
-sue opzioni; il passaggio vale almeno quanto la migliore di quelle. Nessun
-peso nuovo, nessuna moltiplicazione aggiuntiva, nessuna scelta imposta al
-compagno: tutte le sue opzioni restano disponibili e la sceglie lui quando
-ci arriva.
+A pass's worth is not only the space of the point where it arrives: it is also the best choice the receiver will have *at that point*, read with the same thought as the passer, one step further on. The passer places the mate at the arrival point in the scene he already sees, gives him the ball at his feet and reads his options; the pass is worth at least the best of those. No new weight, no additional multiplication, no choice imposed on the mate: all his options remain available and he chooses when he gets there.
 
-Con i due filtri: il **dito** è il punto d'arrivo del pallone, le posizioni
-viste dei compagni e degli avversari, la linea di sfondo e il tick; la
-**luna** è lo stesso passatore che immagina un passo del pensiero del
-compagno, e il compagno che, arrivato lì, sceglie come giocare. Cambia cosa
-il passatore *legge* del futuro, non l'etichetta del gesto, non la Legge, non
-la fisica del pallone e non la libertà di scelta del ricevente.
+With the two filters: the **finger** is the ball's arrival point, the seen positions of mates and opponents, the background line and the tick; **LUNA** is the same passer imagining one step of the mate's thought, and the mate who, having arrived there, chooses how to play. What changes is *what the passer reads* of the future, not the gesture's label, not the Law, not the ball's physics and not the receiver's freedom to choose.
 
-## Conseguenze
+## Consequences
 
-- `worth` resta la misura dell'ADR-052; `worth_of` pesa la stessa quantità
-  quando il guadagno è già noto. Il ramo ground di `pass_candidates` legge
-  `receiver_best_pass`, che rimanda a un solo livello di `pass_candidates`
-  dalla posizione del ricevente: il pensiero resta limitato alla decisione
-  successiva, come tenere la palla (ADR-052 §4). I rami loftato e filtrante
-  non cambiano in questa decisione.
-- Nessun numero nuovo in `balance/`. Il gemello
-  `a_pass_to_a_man_with_a_free_pass_is_worth_more` ha lo stesso primo passo
-  nelle due scene: cambia solo l'opzione successiva del ricevente (compagno
-  libero contro compagno marcato). Prima della modifica i due valori sono
-  uguali; dopo, il passo in più li distingue.
-- La misura `ds-reference 42..101` si rilegge senza adattare numeri: il
-  conteggio delle metriche in banda è un effetto della forma del modello,
-  non un obiettivo di taratura (A5-bis).
+- `worth` remains ADR-052's measure; `worth_of` weighs the same quantity when the gain is already known. The ground branch of `pass_candidates` reads `receiver_best_pass`, which recurses one level of `pass_candidates` from the receiver's position: thought remains limited to the next decision, like keeping the ball (ADR-052 §4). The lofted and through branches do not change in this decision.
+- No new number in `balance/`. The twin `a_pass_to_a_man_with_a_free_pass_is_worth_more` has the same first step in both scenes: only the receiver's next option changes (free mate against marked mate). Before the change the two values are equal; after, the extra step distinguishes them.
+- The measure `ds-reference 42..101` is re-read without adapting numbers: the count of metrics in band is an effect of the model's shape, not a tuning goal (A5-bis).
 
-## Scartate
+## Rejected
 
-- Valutare il passaggio con le cinque conduzioni del ricevente (la prova
-  sopra SIM 134): premia lo spazio in avanti, non quello largo; ampiezza
-  quasi invariata e spazzate, autogol, fuorigioco e angoli fuori banda.
-  Tolta.
-- Un numero nuovo per il "tempo sulla palla" del ricevente: servirebbe una
-  fonte e sarebbe un peso, non una lettura (opzione B di OI-116).
-- Seguire più di un passo di fila: il pensiero non è più limitato e il costo
-  cresce senza una misura che lo giustifichi.
+- Valuing the pass with the receiver's five dribbles (the trial above SIM 134): it rewards forward space, not wide space; width almost unchanged and clearances, own goals, offsides and corners out of band. Removed.
+- A new number for the receiver's "time on the ball": it would need a source and would be a weight, not a reading (option B of OI-116).
+- Following more than one step in a row: thought is no longer limited and cost grows without a measure to justify it.
 
-## Note datate
+## Dated notes
 
-- **2026-11-22 — Status: accepted (delegated, DD-43).** Il maintainer ha
-  scelto (A) il 2026-11-16 e ha confermato "oi-116 (a) ok procedi" il
-  2026-11-22. Attuazione con SIM 186.
+- **2026-11-22 — Status: accepted (delegated, DD-43).** The maintainer chose (A) on 2026-11-16 and confirmed "oi-116 (a) ok proceed" on 2026-11-22. Implemented with SIM 186.

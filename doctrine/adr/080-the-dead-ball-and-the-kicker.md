@@ -1,65 +1,64 @@
-# ADR-080 — La palla morta e il battitore (ADR-052, `BEHAVIOURS.md` 25-26)
+# ADR-080 — The dead ball and the kicker (ADR-052, `BEHAVIOURS.md` 25-26)
 
 - **Status:** Accepted (delegated, 2026-11-19) — to be reviewed by the maintainer
 - **Date:** 2026-11-19
-- **Decision:** DD-21, dal linguaggio del calcio moderno di ADR-052 e dal catalogo `BEHAVIOURS.md`
+- **Decision:** DD-21, from the language of modern football of ADR-052 and from the `BEHAVIOURS.md` catalogue
 - **Depends on:** ADR-039, ADR-051, ADR-052, ADR-063, ADR-071, ADR-079
 
-## Contesto
+## Context
 
-Nelle ripartenze il giocatore si comportava come se la palla fosse ancora in
-gioco: gli avversari pressavano il battitore e correvano sulla palla ferma,
-e il battitore era semplicemente l'uomo più vicino. Le Leggi 13-17 dicono
-l'opposto: finché il calcio non è battuto la palla è morta, gli avversari
-devono rispettare la distanza e la squadra che riprende sceglie chi ha il
-piede adatto. Il piano `BEHAVIOURS.md` 25-26 dice che il battitore ci va e
-gli altri prendono posto. Non era una tattica di squadra mancante: mancava
-un fatto nella percezione del singolo e una scelta sua.
+At restarts the player behaved as if the ball were still live: opponents pressed
+the kicker and ran at the stationary ball, and the kicker was simply the nearest
+man. Laws 13-17 say the opposite: until the kick is taken the ball is dead, opponents
+must respect the distance and the side taking it chooses who has the
+right foot. The `BEHAVIOURS.md` 25-26 plan says the kicker goes to it and
+the others take their places. This was not a missing team tactic: what was missing
+was a fact in each individual's perception and a choice of his own.
 
-## Decisione
+## Decision
 
-1. `OffBallScene` ha `dead_ball: bool`. `thought.rs` lo deriva da
-   `self.restart_pass.is_some()`: è ciò che il giocatore vede — il pallone
-   tenuto per il calcio — non un ordine dell'allenatore né una regola che
-   muove i corpi.
-2. Con `dead_ball`, `choose_off_ball` non offre più `Press`, `Challenge`,
-   `Intercept` o `GoToBall`. Restano `Mark`, `Cover` e `Hold`, con le salienze
-   di sempre: ognuno interpreta la palla morta con la propria lettura, la
-   propria disciplina e il proprio intesa, non con uno schema comune. Il fatto
-   è di tutti; la decisione resta del singolo, come vuole ADR-052.
-3. `restart_taker` sceglie per ruolo e per piede: rinvio dal fondo al
-   portiere; rimessa laterale all'ala o al terzino dalla parte giusta (il più
-   vicino dei due); angolo e punizione al miglior piede fra gli uomini di
-   movimento entro il raggio già dichiarato; rigore al miglior finalizzatore;
-   calcio d'inizio al più vicino. La scelta passa da `set_piece_taker`, quindi
-   dalle qualità del candidato e dal suo piede migliore, non dal caso e non
-   da una lista di squadra. Il shootout resta com'era. Nessun nuovo numero.
-4. Un colpo di testa che allontana la palla dalla propria porta ha lo stesso
-   `retry_ticks` di una liberazione al piede: dopo il rimbalzo sul corpo di
-   chi ha crossato, lo stesso difensore non può colpire di testa due tick di
-   fila. È la stessa regola che valeva per il primo tocco (SIM 135), applicata
-   al gesto che l'aveva aggirata.
+1. `OffBallScene` has `dead_ball: bool`. `thought.rs` derives it from
+   `self.restart_pass.is_some()`: it is what the player sees — the ball
+   held for the kick — not a coach's order nor a rule that
+   moves bodies.
+2. With `dead_ball`, `choose_off_ball` no longer offers `Press`, `Challenge`,
+   `Intercept` or `GoToBall`. `Mark`, `Cover` and `Hold` remain, with the usual saliences:
+   each reads the dead ball with his own reading,
+   his own discipline and his own understanding, not a common scheme. The fact
+   is everyone's; the decision stays the individual's, as ADR-052 wants.
+3. `restart_taker` chooses by role and by foot: goal kicks to the
+   goalkeeper; throw-ins to the winger or full-back on the right side (the nearer
+   of the two); corners and free kicks to the best foot among the outfield men
+   within the declared radius; penalties to the best finisher;
+   kick-off to the nearest. The choice goes through `set_piece_taker`, therefore
+   through the candidate's qualities and his best foot, not chance and not
+   a team list. The shootout stays as it was. No new numbers.
+4. A header that sends the ball away from one's own goal has the same
+   `retry_ticks` as a foot clearance: after the rebound off the body of
+   whoever crossed it, the same defender cannot head it twice in
+   a row. It is the same rule that applied to the first touch (SIM 135), applied
+   to the gesture that had got round it.
 
-## Conseguenze
+## Consequences
 
-- `SIM_VERSION` 163. I tre golden sono rigenerati.
-- Il gemello in `ds-orchestrator::offball` mette lo stesso uomo davanti alla
-  stessa palla: pressa e contrasta a palla viva, tiene il posto a palla morta
-  anche se l'allenatore chiede pressione; lo vale anche per la palla libera.
-  Il test in `set_pieces` controlla portiere, rimesse dalle due parti, e
-  angolo/punizione dati al piede migliore anziché al più vicino.
-- Misura su 60 semi con i filtri della partita vera (42-101): passaggi
-  1282,9 -> 1250,1 a partita (reali 887,7); duelli a terra 179,5 -> 172,1
-  (reali 182,6); rigori 0,00 -> 0,02 (reali 0,33); pallone libero preso subito
-  69,3 % -> 69,1 %. I gol salgono 4,82 -> 5,20 (reali 2,68): ripartenze senza
-  contrasto e un piede migliore creano più conclusioni. È un effetto da
-  tarare a L3, non un motivo per far pressare il battitore.
-- Il giocatore non diventa un esecutore di copioni: anche la scelta del
-  battitore nasce dalle sue qualità e dal suo piede, e il resto della squadra
-  continua a decidere con le proprie salienze cognitive.
-- **2026-11-27 — SIM 226 (ADR-119):** T17 emenda la prima azione del solo
-  battitore di rimessa: è un lancio con le mani a un compagno (Law 15), non un
-  calcio e non un tiro in porta. La lettura del ricevitore e la scelta del
-  battitore restano quelle qui sopra; il gol diretto da lancio diventa uscita
-  di fondo per `out_of_play`. Le altre riprese e la punizione indiretta non
-  cambiano.
+- `SIM_VERSION` 163. The three goldens are regenerated.
+- The twin in `ds-orchestrator::offball` puts the same man in front of the
+  same ball: he presses and challenges with the ball live, holds his position with the ball dead
+  even if the coach asks for pressure; it also holds for the loose ball.
+  The test in `set_pieces` checks the goalkeeper, throw-ins from both sides, and
+  corners/free kicks given to the best foot instead of the nearest.
+- Measure over 60 seeds with the real-match filters (42-101): passes
+  1282.9 -> 1250.1 per match (real 887.7); ground duels 179.5 -> 172.1
+  (real 182.6); penalties 0.00 -> 0.02 (real 0.33); loose ball taken at once
+  69.3% -> 69.1%. Goals rise 4.82 -> 5.20 (real 2.68): restarts without
+  a challenge and a better foot create more attempts. This is an effect
+  to tune at L3, not a reason to make the kicker press.
+- The player does not become a script executor: even the choice of the
+  kicker is born from his qualities and his foot, and the rest of the side
+  keeps deciding with their own cognitive saliences.
+- **2026-11-27 — SIM 226 (ADR-119):** T17 amends the first action of the
+  throw-in kicker alone: it is a throw with the hands to a team-mate (Law 15), not a
+  kick and not a shot at goal. The receiver's read and the kicker's choice
+  stay those above; the direct goal from a throw becomes a goal-line exit
+  for `out_of_play`. The other restarts and the indirect free kick do
+  not change.
