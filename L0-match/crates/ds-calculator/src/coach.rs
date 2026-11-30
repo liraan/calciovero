@@ -47,9 +47,32 @@ pub fn adapted(idea: f64, adaptability: f64, pressure: f64) -> f64 {
         .clamp(0.0, 0.999_999)
 }
 
+/// A man's fatigue as his coach reads it (ADR-127 §2).
+///
+/// The true value rounded to the steps his eye tells apart, of width
+/// `1 - reading`: with no reading two steps (fresh, spent), the true value
+/// as the reading tends to one. The eye-threshold form of ADR-062: no die,
+/// the same coach reads the same man the same way.
+#[must_use]
+pub fn read_fatigue(fatigue: f64, reading: f64) -> f64 {
+    let step = (1.0 - reading.clamp(0.0, 1.0)).max(1e-9);
+    ((fatigue.clamp(0.0, 1.0) / step).round() * step).min(1.0)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{adapted, role_fit, third};
+    use super::{adapted, read_fatigue, role_fit, third};
+
+    /// ADR-127 §2: with no reading he tells only fresh from spent; a sharp
+    /// coach tells apart two men a poor one reads the same.
+    #[test]
+    fn a_poor_reader_sees_two_tired_men_alike() {
+        assert!((read_fatigue(0.3, 0.0) - 0.0).abs() < 1e-12);
+        assert!((read_fatigue(0.7, 0.0) - 1.0).abs() < 1e-12);
+        let (a, b) = (0.62, 0.71);
+        assert!((read_fatigue(a, 0.5) - read_fatigue(b, 0.5)).abs() < 1e-12);
+        assert!(read_fatigue(a, 0.99) < read_fatigue(b, 0.99));
+    }
 
     /// Twin: the same idea against a stronger and a weaker side; the more
     /// adaptable he is, the more his block moves; with none, it stays.

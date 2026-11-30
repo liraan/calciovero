@@ -190,9 +190,10 @@ fn coach_reads(
         ),
         _ => (&[], &[]),
     };
-    // The most tired outfield man on the pitch, sparing those the score
-    // wants on it.
-    let mut off: Option<(f64, PlayerKey)> = None;
+    // The most tired outfield man on the pitch as the coach reads him
+    // (ADR-127 §2), sparing those the score wants on it; between two he
+    // reads the same, the one on a yellow (§3).
+    let mut off: Option<(f64, bool, PlayerKey)> = None;
     for &p in &lineup {
         if keeper(world, p)
             || !world.on_pitch(p)
@@ -201,14 +202,17 @@ fn coach_reads(
         {
             continue;
         }
-        let Some(f) = world.fatigue(p) else { continue };
-        if off
-            .is_none_or(|(bf, bk)| f.total_cmp(&bf).then(bk.cmp(&p)) == std::cmp::Ordering::Greater)
-        {
-            off = Some((f, p));
+        let Some(f) = world.read_fatigue(home, p) else {
+            continue;
+        };
+        let booked = world.booked(p);
+        if off.is_none_or(|(bf, bb, bk)| {
+            f.total_cmp(&bf).then(booked.cmp(&bb)).then(bk.cmp(&p)) == std::cmp::Ordering::Greater
+        }) {
+            off = Some((f, booked, p));
         }
     }
-    let (_, off) = off?;
+    let (_, _, off) = off?;
     let fresh: Vec<PlayerKey> = world
         .bench(home)
         .into_iter()
@@ -607,6 +611,12 @@ mod tests {
         knocked: Vec<PlayerKey>,
         planned: Vec<(u16, PlayerKey, PlayerKey)>,
         calls: Vec<(PlayerKey, PlayerKey)>,
+        /// ADR-127: each man's fatigue, the coach's reading (none: no
+        /// coach), the men on a yellow, and whether he reacts.
+        tired: std::collections::BTreeMap<PlayerKey, f64>,
+        reading: Option<f64>,
+        booked: BTreeSet<PlayerKey>,
+        reacts: bool,
     }
 
     impl BenchWorld {
@@ -623,6 +633,10 @@ mod tests {
                 knocked: Vec::new(),
                 planned: Vec::new(),
                 calls: Vec::new(),
+                tired: std::collections::BTreeMap::new(),
+                reading: None,
+                booked: BTreeSet::new(),
+                reacts: false,
             }
         }
     }
@@ -644,8 +658,21 @@ mod tests {
         fn velocity(&self, _: PlayerKey) -> Option<(f64, f64)> {
             Some((0.0, 0.0))
         }
-        fn fatigue(&self, _: PlayerKey) -> Option<f64> {
-            Some(0.0)
+        fn fatigue(&self, p: PlayerKey) -> Option<f64> {
+            Some(self.tired.get(&p).copied().unwrap_or(0.0))
+        }
+        fn read_fatigue(&self, _: bool, p: PlayerKey) -> Option<f64> {
+            let f = self.fatigue(p)?;
+            Some(
+                self.reading
+                    .map_or(f, |r| ds_calculator::coach::read_fatigue(f, r)),
+            )
+        }
+        fn booked(&self, p: PlayerKey) -> bool {
+            self.booked.contains(&p)
+        }
+        fn coach_reacts(&self, home: bool) -> bool {
+            home && self.reacts
         }
         fn set_fatigue(&mut self, _: PlayerKey, _: f64) {}
         fn characteristic(&mut self, _: PlayerKey, _: &str) -> Option<f64> {
@@ -702,6 +729,39 @@ mod tests {
             self.calls.push((off, on));
             made
         }
+    }
+
+    /// ADR-127 at the bench: the man the coach takes off at the last
+    /// minute, with men 2 and 3 tired (3 truly more) and the rest fresh.
+    fn coach_takes_off(reading: Option<f64>, booked: &[u64]) -> u64 {
+        let mut w = BenchWorld::new();
+        w.minute = 89;
+        w.reacts = true;
+        w.reading = reading;
+        w.tired.insert(PlayerKey(2), 0.62);
+        w.tired.insert(PlayerKey(3), 0.71);
+        w.booked = booked.iter().map(|k| PlayerKey(*k)).collect();
+        super::Bench.run(Phase::Referee, &mut w);
+        w.calls.first().expect("the coach changes a man").0.0
+    }
+
+    /// Twin (ADR-127 §2): the same eleven, minute and score; two coaches
+    /// differing only in reading. The sharp one takes off the truly most
+    /// tired man; the poor one reads the two alike and takes off the other.
+    /// A squad with no coach reads the true values, as before.
+    #[test]
+    fn the_coach_takes_off_the_man_he_sees_tired() {
+        assert_eq!(coach_takes_off(Some(0.99), &[]), 3);
+        assert_eq!(coach_takes_off(Some(0.5), &[]), 2);
+        assert_eq!(coach_takes_off(None, &[]), 3);
+    }
+
+    /// Twin (ADR-127 §3): two men he reads as equally tired; only the
+    /// yellow card changes. The booked man goes off.
+    #[test]
+    fn between_two_men_he_reads_alike_the_booked_one_goes_off() {
+        assert_eq!(coach_takes_off(Some(0.5), &[]), 2);
+        assert_eq!(coach_takes_off(Some(0.5), &[3]), 3);
     }
 
     /// Finding #2: the knock's forced change and the plan naming the same

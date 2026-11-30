@@ -6,6 +6,10 @@ This file records every bump of `SEASON_VERSION` (`L1-season/crates/ds-season/sr
 
 ---
 
+## 12 — the coach sits on the bench (ADR-127, DD-126)
+
+`ds-matchday` puts the club's coach on its squad (`Squad.coach`, his identity `COACH_KEY_BASE + club`): during the match he reads his men's fatigue rounded by his `coach_reading` root and, between two he reads the same, takes off the one on a yellow (SIM 250). The small golden regenerated.
+
 ## 11 — the fixed role fixes the body, and every match has its seed
 
 Two code findings of `research_notes/.../audit_bug_repo_2.md`. `ds-roster` now resolves an override from `players.json` before deriving `height_cm`/`weight_kg`, so a role fixed by the pack gives the body of that role instead of the generated one. `ds-matchday` derives each match's `MatchSeed` from `world_seed + match_id` (wrapping), as the entity contract declares; no consumer reads the field yet, so this is a contract fix with no change to results. Twins: `a_fixed_role_gets_the_body_of_that_role`, and the two-fixture seed test. The small golden is unchanged.

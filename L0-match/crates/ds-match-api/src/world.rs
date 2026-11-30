@@ -99,6 +99,17 @@ pub trait World {
     fn carry_off(&mut self, player: PlayerKey) {
         let _ = player;
     }
+    /// How tired `player` looks to his side's coach (ADR-127 §2); with no
+    /// coach, how tired he is.
+    fn read_fatigue(&self, home: bool, player: PlayerKey) -> Option<f64> {
+        let _ = home;
+        self.fatigue(player)
+    }
+    /// Whether `player` is on a yellow card (Law 12), as the bench sees it.
+    fn booked(&self, player: PlayerKey) -> bool {
+        let _ = player;
+        false
+    }
     /// Whether a side's coach changes players from what he sees.
     fn coach_reacts(&self, home: bool) -> bool {
         let _ = home;

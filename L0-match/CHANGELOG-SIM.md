@@ -42,6 +42,19 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 250 — the coach changes what he sees (ADR-127, DD-126)
+
+A squad may carry its coach (`Squad.coach`); his substitutions read each
+man's fatigue rounded by his `coach_reading` root in the vault (the
+eye-threshold form of ADR-062, no die: two steps with no reading, the true
+value as it tends to 1), and between two men he reads the same the one on
+a yellow goes off. A squad with no coach reads the true fatigue as before:
+golden L0 and seeds are unchanged; the season's golden changes
+(SEASON_VERSION 12). Twins `the_coach_takes_off_the_man_he_sees_tired`,
+`between_two_men_he_reads_alike_the_booked_one_goes_off` and
+`a_poor_reader_sees_two_tired_men_alike`. No measure: the L0 window
+plays friendlies without a coach, so 42..101 is unchanged.
+
 ## 249 — the tackle moves the ball (ADR-126, DD-125)
 
 A ground tackle won handed the defender the ball at his feet in the same

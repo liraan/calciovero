@@ -440,6 +440,10 @@ pub struct Squad {
     /// fatigue. Off for the side the manager plays himself.
     #[serde(default = "on")]
     pub coach_reacts: bool,
+    /// Who the coach is (ADR-127 §1), his identity in the vault: set by
+    /// the season; a squad without one reads its men's true fatigue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coach: Option<ds_core::ids::PlayerId>,
     /// The coach's board (decision AL): where each slot stands in the
     /// block, with the ball and without. The default is the 4-4-2.
     #[serde(default)]
@@ -484,6 +488,7 @@ impl Squad {
             intention: Intention::default(),
             substitutions: Vec::new(),
             coach_reacts: true,
+            coach: None,
             board: Board::default(),
             instructions: Vec::new(),
         })
@@ -494,6 +499,13 @@ impl Squad {
     #[must_use]
     pub const fn with_coach_reacting(mut self, on: bool) -> Self {
         self.coach_reacts = on;
+        self
+    }
+
+    /// The same squad with its coach (ADR-127 §1).
+    #[must_use]
+    pub const fn with_coach(mut self, coach: ds_core::ids::PlayerId) -> Self {
+        self.coach = Some(coach);
         self
     }
 

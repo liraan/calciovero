@@ -255,6 +255,13 @@ impl GroundTruth {
         self.vault.person_root(coach, name)
     }
 
+    /// A man's fatigue as `coach` reads it from the bench (ADR-127 §2): the
+    /// true value rounded by his reading root, which stays in the vault.
+    #[must_use]
+    pub fn coach_reads_fatigue(&self, coach: ds_core::ids::PlayerId, fatigue: f64) -> f64 {
+        ds_calculator::coach::read_fatigue(fatigue, self.vault.person_root(coach, "coach_reading"))
+    }
+
     /// The coach's plan (ADR-114 §4): the block (0 low, 1 middle, 2 high) and
     /// the width (0 narrow, 1 normal, 2 wide), from his game idea, the block
     /// moved by his adaptability against the opponent's strength (ADR-114,

@@ -104,6 +104,8 @@ fn side(
         FormationId::new("4-4-2").map_err(|e| PluginError(e.to_string()))?,
     )
     .map_err(|e| PluginError(e.to_string()))?
+    // The club's coach on the bench (ADR-127 §1).
+    .with_coach(PlayerId::new(ds_coach::COACH_KEY_BASE + lineup.club, 0))
     // The coach's plan from the kick-off (ADR-059, ADR-114 §4).
     .with_instructions(vec![Instruction {
         tick: 0,

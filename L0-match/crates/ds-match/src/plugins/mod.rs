@@ -237,6 +237,20 @@ impl World for StateWorld<'_> {
         self.squad(home).coach_reacts
     }
 
+    fn read_fatigue(&self, home: bool, p: PlayerKey) -> Option<f64> {
+        let f = self.fatigue(p)?;
+        Some(
+            self.squad(home)
+                .coach
+                .map_or(f, |coach| self.hidden.coach_reads_fatigue(coach, f)),
+        )
+    }
+
+    fn booked(&self, p: PlayerKey) -> bool {
+        self.id(p)
+            .is_some_and(|id| self.state.cautioned.contains(&id))
+    }
+
     fn goals(&self, home: bool) -> u8 {
         if home {
             self.state.score.home
