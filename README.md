@@ -11,7 +11,7 @@
 *No star ratings. No hidden dice. No secrets you are not allowed to read.*
 
 [![Status](https://img.shields.io/badge/status-early_prototype-orange)](#where-we-are-honestly)
-[![Tests](https://img.shields.io/badge/tests-743_passing-brightgreen)](https://github.com/liraan/calciovero)
+[![Tests](https://img.shields.io/badge/tests-744_passing-brightgreen)](https://github.com/liraan/calciovero)
 [![License](https://img.shields.io/badge/license-MIT_OR_Apache--2.0-blue)](LICENSE-MIT)
 [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen)](#build-it-with-us)
 [![Built with](https://img.shields.io/badge/docs-AI--assisted-purple)](#ai-disclosure)
@@ -146,7 +146,7 @@ classic Italian ones. The longer version is in
 the first season is being built: twenty invented clubs (real cities and
 colours, invented names), their squads, a calendar, every match played by
 the engine, the standings, a coach who picks his eleven and his plan, the
-body carried from one match to the next, cautions and bans. Engine version **248**; **743
+body carried from one match to the next, cautions and bans. Engine version **248**; **744
 tests** and a health check run on every commit.
 
 ### The road, level by level
@@ -194,14 +194,14 @@ We measure the engine against real football; we do not tune it to a target.
   uncovered metric means investigate the behaviour of the players with
   partita vera and LUNA, never move a number.
 
-**Today: 16 of 20 comparable metrics are covered.** Four metrics remain:
+**Today (SIM 248, 42..101): 16 of 20 comparable metrics are covered with the tactic envelope, 13 of 20 with Mid/Normal alone.** Four metrics remain uncovered even with the envelope:
 
 | Uncovered | Real range | Engine (Mid/Normal) | Engine tactic envelope |
 |---|---|---|---|
-| aerial duels | 25.16–78.50 | 4.90 | 4.33–9.85 |
-| ground duels | 24.71–210.17 | 186.35 | 123.08–284.10 |
-| throw-ins | 33.80–51.70 | 18.87 | 13.30–27.02 |
-| clearances | 20.88–61.58 | 16.62 | 13.92–25.50 |
+| aerial duels | 25.16–78.50 | 5.32 | 4.22–10.43 |
+| ground duels | 24.71–210.17 | 186.23 | 123.30–285.60 |
+| throw-ins | 33.80–51.70 | 20.47 | 14.38–27.40 |
+| clearances | 20.88–61.58 | 16.88 | 14.05–25.12 |
 
 Crosses, interceptions and the two stoppage-time rows are excluded: their
 definitions differ too much for a direct comparison. The full table, the
