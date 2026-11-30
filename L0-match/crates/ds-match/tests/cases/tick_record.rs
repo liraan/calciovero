@@ -111,6 +111,22 @@ fn the_shooter_waits_after_a_block() {
                 if claimed_with_hands {
                     continue;
                 }
+                // SIM 251: a block that sends the ball out gives a new
+                // restart, which he may take (Law 15 forbids only the
+                // second touch of the same throw): the wait is for the
+                // rebound in play.
+                let restarted = (next.events.start..next.events.end).any(|k| {
+                    matches!(
+                        result.events.events()[k].event_type,
+                        EventType::ThrowIn
+                            | EventType::Corner
+                            | EventType::FreeKick
+                            | EventType::GoalKick
+                    )
+                });
+                if restarted {
+                    break;
+                }
                 assert_ne!(
                     next.carrier,
                     Some(shooter),

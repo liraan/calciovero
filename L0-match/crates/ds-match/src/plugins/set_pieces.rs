@@ -766,7 +766,8 @@ mod tests {
     /// ADR-080: the taker follows his role and the quality of his foot, not
     /// simply who happens to stand nearest. The keeper takes his goal kick,
     /// the man of the wide side takes the throw-in, and the best deliverer
-    /// among the near men takes the corner or the free kick.
+    /// among the near men takes the corner or the free kick. The home
+    /// side's left, its full back's touchline, is the high y (SIM 251).
     #[test]
     fn restarts_go_to_the_man_whose_role_and_foot_fit() {
         assert_eq!(
@@ -776,7 +777,7 @@ mod tests {
         );
         assert!(
             matches!(
-                taker(RestartKind::ThrowIn, (3000, 0), Side::Home)
+                taker(RestartKind::ThrowIn, (3000, 6800), Side::Home)
                     .map(ds_core::ids::EntityId::slot),
                 Some(1 | 5)
             ),
@@ -784,7 +785,7 @@ mod tests {
         );
         assert!(
             matches!(
-                taker(RestartKind::ThrowIn, (3000, 6800), Side::Home)
+                taker(RestartKind::ThrowIn, (3000, 0), Side::Home)
                     .map(ds_core::ids::EntityId::slot),
                 Some(4 | 8)
             ),

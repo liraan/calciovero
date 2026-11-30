@@ -42,6 +42,27 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 251 — each side stands in its own frame (the away side's advantage)
+
+`shape::place` read the width of the board on the absolute y for both
+sides. The away side, attacking -x, stood right; the home side, attacking
++x, stood mirrored: its left men on its right touchline, against every
+reading of the foot, the flank and the side that the engine makes in the
+side's own frame. In 200 home-and-away friendlies the away side won 104
+against 59 (goals 382 against 256); with two identical squads (clones)
+the away side still won 23 against 13. Now the width, the ball-side slide
+and the clamp are read in the side's own frame (`v = 0` on its left as it
+attacks) and turned back to the pitch. No number added or moved (A5-bis).
+Twin `each_side_stands_in_its_own_frame` (the away spot is the home spot
+rotated by 180 degrees), red before, green after; the shape, block-slide,
+throw-in taker and board-change tests now read the home side's left as the
+high y. The SIM 211 rebound wait is for the ball in play: a block that
+sends the ball out gives a new restart, which the same man may take
+(Law 15). Golden L0/L1 and seeds regenerated (cup 58 -> 52, level 45 -> 52,
+kicks 58 -> 52, header 42 -> 59, decided 42). The measurement is in
+`L0-CALIBRATION.md` §251. The rest of the away advantage (corners 2.23
+home against 4.53 away after the fix) is still open.
+
 ## 250 — the coach changes what he sees (ADR-127, DD-126)
 
 A squad may carry its coach (`Squad.coach`); his substitutions read each

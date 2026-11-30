@@ -2672,7 +2672,13 @@ mod tests {
         let width = s.pitch_cm.1;
         let (left_back, right_back) = (PlayerId::new(1, 0), PlayerId::new(4, 0));
         let ball_y = 200;
-        let y = |id: PlayerId, b: i32| s.block_target(id, (6_000, b), true, false).unwrap().1;
+        // In the home side's own frame (SIM 251): its left is the high y.
+        let y = |id: PlayerId, b: i32| {
+            width
+                - s.block_target(id, (6_000, width - b), true, false)
+                    .unwrap()
+                    .1
+        };
         let near_left = y(left_back, ball_y);
         let near_right = y(right_back, width - ball_y);
         assert_eq!(
@@ -2695,10 +2701,10 @@ mod tests {
         let blk = crate::balance::BlockBalance::load();
         let middle = width / 2;
         let in_pos = y(left_back, middle);
-        let out_pos = s
-            .block_target(left_back, (6_000, middle), false, false)
-            .unwrap()
-            .1;
+        let out_pos = width
+            - s.block_target(left_back, (6_000, width - middle), false, false)
+                .unwrap()
+                .1;
         assert_eq!(
             out_pos - in_pos,
             (blk.width_in_possession_cm - blk.width_out_of_possession_cm) / 2,
@@ -3091,11 +3097,13 @@ mod tests {
     }
 
     #[test]
-    fn away_is_mirrored_on_x() {
+    /// SIM 251: each side stands in its own frame, so the away side is the
+    /// home side turned round: its left back on the other touchline.
+    fn away_is_the_home_side_turned_round() {
         let s = make_state();
         let home_lb = s.agent(PlayerId::new(1, 0)).unwrap();
         let away_lb = s.agent(PlayerId::new(101, 0)).unwrap();
-        assert_eq!(home_lb.position.1, away_lb.position.1);
+        assert_eq!(home_lb.position.1 + away_lb.position.1, s.pitch_cm.1);
         assert_eq!(home_lb.position.0 + away_lb.position.0, 10500);
     }
 

@@ -1787,6 +1787,10 @@ After a ground defending duel won (raw Wyscout, 30,7 a match) the next man on th
 
 **What is not a cause:** the shape's width (`block.json`, 47,3 m with the ball, measured) and the count. **Next:** (1) why the ball does not go to the wide man — the pass value toward the flank against the inside, a choice question, read in `read.rs` with a twin, never a weight; (2) the contact that knocks the ball away is a doctrine question (DD?-F in `STATE.md`). Nothing is tuned (A5-bis).
 
+## The measurement of 251
+
+Each side stands in its own frame (`shape::place`): the home side no longer plays mirrored, its left men on its right touchline. Measured on 42..101 against the flattened bundle, two columns (DD-123): **16 of 20 comparable covered with the envelope** (as 249), **12 of 20 with Mid/Normal alone** (as 249). What moved: `goals` 3,53 -> 3,10 (nearer the union's 2,68), `own_goals` 0,32 -> 0,17, `red_cards` 0,37 -> 0,23, `corners` 6,62 -> 6,22, `goal_kicks` 14,43 -> 13,32, `passes_accurate` 920,27 -> 935,23 (cop 1/2 -> 0/2), `take_ons_won` cop 0/2 -> 1/2. Uncovered as before: `aerial_duels`, `ground_duels`, `throw_ins`, `clearances`. Nothing tuned (A5-bis). The side split on 40 friendlies (seeds 42..81, `side_split_probe`): goals home 1,35 against away 1,70, corners 2,23 against 4,53, shots on target 4,35 against 6,45 — the away side's advantage is smaller but not gone; the corners say where to read next (the home build-up under pressure near its own goal line, `corner_origin_probe`). Not a bug after reading: `ctx.match_` is the live squad (`simulate.rs`, `on_live`), so a home substitute is read as home. Golden L0/L1 and seeds regenerated (cup 52, level 52, kicks 52, header 59, decided 42).
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.

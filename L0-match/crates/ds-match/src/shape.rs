@@ -166,10 +166,17 @@ pub fn place(role: Role, s: Situation, blk: &BlockBalance) -> (i32, i32) {
     if s.kick_off {
         u = u.min(length / 2 - 100);
     }
-    let shift = (s.ball.1 - width / 2) * blk.ball_side_shift_milli / 1000;
-    let cy = (width / 2 + shift).clamp(span / 2, width - span / 2);
-    let y = (cy + span * (role.width - 500) / 1000).clamp(100, width - 100);
-    (if s.home { u } else { length - u }, y)
+    // Across, in the side's own frame too: `v = 0` on its left touchline as
+    // it attacks (the home side attacks +x, its left is the high y; the
+    // away side's left is the low y). Before, the width was read on the
+    // absolute y for both sides: the away side stood right, the home side
+    // mirrored, its left men on its right, against every reading of the
+    // foot and the side that is made in the side's own frame.
+    let own = |y: i32| if s.home { width - y } else { y };
+    let shift = (own(s.ball.1) - width / 2) * blk.ball_side_shift_milli / 1000;
+    let cv = (width / 2 + shift).clamp(span / 2, width - span / 2);
+    let v = (cv + span * (role.width - 500) / 1000).clamp(100, width - 100);
+    (if s.home { u } else { length - u }, own(v))
 }
 
 #[cfg(test)]
@@ -211,10 +218,11 @@ mod tests {
             depth: 500,
             width: 0,
         };
-        let near = place(wing, at((6000, 200), true), &blk).1;
-        let far = place(wing, at((6000, PITCH.1 - 200), true), &blk).1;
-        assert!(near < PITCH.1 / 10, "near the ball {near}");
-        assert!(far > near + 1000, "near {near} far {far}");
+        // The home side attacks +x: its left touchline is the high y.
+        let near = place(wing, at((6000, PITCH.1 - 200), true), &blk).1;
+        let far = place(wing, at((6000, 200), true), &blk).1;
+        assert!(near > PITCH.1 - PITCH.1 / 10, "near the ball {near}");
+        assert!(far < near - 1000, "near {near} far {far}");
     }
 
     /// Twin test (OI-27): two teams identical but for the coach's
@@ -240,8 +248,10 @@ mod tests {
             depth: 500,
             width: 1000,
         };
-        let y = |w| place(wing, with(ds_model::BlockHeight::Mid, w, true), &blk).1;
-        assert!(y(ds_model::Width::Wide) > y(ds_model::Width::Narrow));
+        let off = |w| {
+            (place(wing, with(ds_model::BlockHeight::Mid, w, true), &blk).1 - PITCH.1 / 2).abs()
+        };
+        assert!(off(ds_model::Width::Wide) > off(ds_model::Width::Narrow));
     }
 
     /// Twin tests (ADR-059 step 3): two teams identical but for one quick
@@ -285,6 +295,35 @@ mod tests {
         let counter = line(won(OnWin::Counter), true, true);
         let keep = line(won(OnWin::Keep), true, true);
         assert!(counter > line(plain, true, true) && line(plain, true, true) > keep);
+    }
+
+    /// Twin (the away side's advantage, 2026-11-30): the same place on the
+    /// board for the two sides, the ball at a point and at its rotation by
+    /// 180 degrees. Each side stands in its own frame, so the away man's
+    /// spot is the home man's rotated: his left is his own left. Before,
+    /// the width was read on the absolute y, and the home side played
+    /// mirrored (in 200 friendlies the away side won 104 against 59).
+    #[test]
+    fn each_side_stands_in_its_own_frame() {
+        let blk = BlockBalance::load();
+        let left_wing = Role {
+            depth: 600,
+            width: 100,
+        };
+        for (ball, with) in [((7_000, 1_500), true), ((3_000, 5_000), false)] {
+            let home = place(left_wing, at(ball, with), &blk);
+            let away = place(
+                left_wing,
+                Situation {
+                    home: false,
+                    ..at((PITCH.0 - ball.0, PITCH.1 - ball.1), with)
+                },
+                &blk,
+            );
+            assert_eq!(home, (PITCH.0 - away.0, PITCH.1 - away.1), "ball {ball:?}");
+        }
+        // The home side's left winger stands on the high y, its left.
+        assert!(place(left_wing, at((6_000, 3_400), true), &blk).1 > PITCH.1 / 2);
     }
 
     #[test]

@@ -311,7 +311,9 @@ fn the_board_changes_from_its_tick() {
         mean_y(&after[upto - 6_000..upto]),
         mean_y(&after[upto + 600..upto + 6_600]),
     );
-    assert!(now > was + 1_500.0, "he moved across: {was:.0} -> {now:.0}");
+    // SIM 251: the home side's left is the high y, so the left place he
+    // leaves for the right one is a fall in y.
+    assert!(now < was - 1_500.0, "he moved across: {was:.0} -> {now:.0}");
 }
 
 /// P1 (ADR-059 step 4, ADR-070): an individual instruction is a
