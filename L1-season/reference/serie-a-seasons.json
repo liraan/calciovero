@@ -1,0 +1,143 @@
+{
+  "source": "openfootball/football.json, Serie A (it.1), CC0 1.0",
+  "url": "https://github.com/openfootball/football.json",
+  "note": "Points from results only (no penalty deductions), as the engine table.",
+  "seasons": [
+    {
+      "name": "Italian Serie A 2013/14",
+      "matches": 380,
+      "first_points": 102,
+      "last_points": 25,
+      "home_win_share": 0.4763157894736842,
+      "draw_share": 0.23684210526315788,
+      "away_win_share": 0.2868421052631579,
+      "goals_per_match": 2.723684210526316
+    },
+    {
+      "name": "Italian Serie A 2014/15",
+      "matches": 380,
+      "first_points": 87,
+      "last_points": 24,
+      "home_win_share": 0.4,
+      "draw_share": 0.3157894736842105,
+      "away_win_share": 0.28421052631578947,
+      "goals_per_match": 2.694736842105263
+    },
+    {
+      "name": "Italian Serie A 2015/16",
+      "matches": 380,
+      "first_points": 91,
+      "last_points": 28,
+      "home_win_share": 0.4605263157894737,
+      "draw_share": 0.25,
+      "away_win_share": 0.2894736842105263,
+      "goals_per_match": 2.5763157894736843
+    },
+    {
+      "name": "Italian Serie A 2016/17",
+      "matches": 380,
+      "first_points": 91,
+      "last_points": 18,
+      "home_win_share": 0.4842105263157895,
+      "draw_share": 0.21052631578947367,
+      "away_win_share": 0.30526315789473685,
+      "goals_per_match": 2.955263157894737
+    },
+    {
+      "name": "Italian Serie A 2017/18",
+      "matches": 380,
+      "first_points": 95,
+      "last_points": 21,
+      "home_win_share": 0.43157894736842106,
+      "draw_share": 0.21842105263157896,
+      "away_win_share": 0.35,
+      "goals_per_match": 2.6763157894736844
+    },
+    {
+      "name": "Italian Serie A 2018/19",
+      "matches": 380,
+      "first_points": 90,
+      "last_points": 20,
+      "home_win_share": 0.4368421052631579,
+      "draw_share": 0.28421052631578947,
+      "away_win_share": 0.2789473684210526,
+      "goals_per_match": 2.681578947368421
+    },
+    {
+      "name": "Italian Serie A 2019/20",
+      "matches": 380,
+      "first_points": 83,
+      "last_points": 20,
+      "home_win_share": 0.41578947368421054,
+      "draw_share": 0.2236842105263158,
+      "away_win_share": 0.3605263157894737,
+      "goals_per_match": 3.036842105263158
+    },
+    {
+      "name": "Italian Serie A 2020/21",
+      "matches": 380,
+      "first_points": 91,
+      "last_points": 20,
+      "home_win_share": 0.4105263157894737,
+      "draw_share": 0.25263157894736843,
+      "away_win_share": 0.3368421052631579,
+      "goals_per_match": 3.0605263157894735
+    },
+    {
+      "name": "Italian Serie A 2021/22",
+      "matches": 380,
+      "first_points": 86,
+      "last_points": 27,
+      "home_win_share": 0.3894736842105263,
+      "draw_share": 0.2578947368421053,
+      "away_win_share": 0.3526315789473684,
+      "goals_per_match": 2.8657894736842104
+    },
+    {
+      "name": "Italian Serie A 2022/23",
+      "matches": 380,
+      "first_points": 90,
+      "last_points": 19,
+      "home_win_share": 0.4236842105263158,
+      "draw_share": 0.2631578947368421,
+      "away_win_share": 0.3131578947368421,
+      "goals_per_match": 2.5631578947368423
+    },
+    {
+      "name": "Italian Serie A 2023/24",
+      "matches": 380,
+      "first_points": 94,
+      "last_points": 17,
+      "home_win_share": 0.41842105263157897,
+      "draw_share": 0.29473684210526313,
+      "away_win_share": 0.2868421052631579,
+      "goals_per_match": 2.610526315789474
+    }
+  ],
+  "summary": {
+    "first_points": {
+      "mean": 90.9090909090909,
+      "sd": 5.029006769821362
+    },
+    "last_points": {
+      "mean": 21.727272727272727,
+      "sd": 3.6902820784029258
+    },
+    "home_win_share": {
+      "mean": 0.43157894736842106,
+      "sd": 0.03055352689199998
+    },
+    "draw_share": {
+      "mean": 0.25526315789473686,
+      "sd": 0.03295258072104953
+    },
+    "away_win_share": {
+      "mean": 0.3131578947368421,
+      "sd": 0.031203913384803446
+    },
+    "goals_per_match": {
+      "mean": 2.767703349282297,
+      "sd": 0.18143430894223042
+    }
+  }
+}
