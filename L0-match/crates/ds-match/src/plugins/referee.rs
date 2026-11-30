@@ -981,6 +981,33 @@ mod tests {
         );
     }
 
+    /// Law 9 does not state which line wins when the ball crosses a touchline
+    /// and a goal line in the same tick. We keep the declared touchline
+    /// precedence; only the side and the spot on the line are guaranteed
+    /// (opencode, `throwins-analysis`).
+    #[test]
+    fn at_the_corner_the_side_is_right_and_the_spot_stays_on_the_line() {
+        let home_corner = out_of_play((-30, -30), Side::Home, PITCH).expect("out");
+        assert_eq!(
+            home_corner,
+            Restart {
+                side: Side::Away,
+                spot: (100, 0),
+                kind: RestartKind::ThrowIn
+            }
+        );
+        let away_corner =
+            out_of_play((PITCH.0 + 30, PITCH.1 + 30), Side::Away, PITCH).expect("out");
+        assert_eq!(
+            away_corner,
+            Restart {
+                side: Side::Home,
+                spot: (PITCH.0 - 100, PITCH.1),
+                kind: RestartKind::ThrowIn
+            }
+        );
+    }
+
     #[test]
     fn over_his_own_goal_line_the_defender_gives_a_corner() {
         let r = out_of_play((-20, 2000), Side::Home, PITCH).expect("out");
