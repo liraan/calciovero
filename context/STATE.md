@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `fec4af9` - "docs: archive the STATE diary up to SIM 248"
+**Last commit verified:** `23bef0d` - "feat(l1): the season realism instrument (decision Y), first measure"
 
 ## Active mandate (2026-11-16)
 
@@ -21,7 +21,7 @@ L2 no. First item executed: the merge of `docs/l1-europe-and-breaks` (the L1 pla
 
 - **Engine SIM 250, season SEASON 12, 748 tests.** The history of every bump is in `L0-match/CHANGELOG-SIM.md` and `L1-season/CHANGELOG-SEASON.md`; the measures in `context/plans/L0-CALIBRATION.md`.
 - **L0 closes at 24 of 24 metrics** (maintainer, 30/11). At SIM 249 on 42..101: 16 of the 20 comparable covered with the envelope, 12 with Mid/Normal; uncovered `aerial_duels`, `ground_duels`, `throw_ins`, `clearances`; crosses, interceptions and the two stoppage times still to be made comparable with the source's definition. The largest single cause found: the play does not go wide (from inside, passes to the flank 2,3-5 times rarer than real), which thins crosses, aerial duels, throw-ins, clearances and corners together (DD?-G, OI-116; `L0-CALIBRATION.md` "throw_ins ... where the ball goes out").
-- **L1, the coach's rings** (`plans/L1-COACH-STUDY.md` §7): 1-3 done; 4 the injury mechanism (ADR-125, off until `muscle_limit` has its verified source); 5 the coach changes what he sees (ADR-127, SIM 250); 6 the named takers (ADR-128) to implement; 7 the agenda next. **L1 closes on season realism (decision Y)**, and the instrument to measure it against real seasons (openfootball) does not exist yet: to build (`ds-reference season`).
+- **L1, the coach's rings** (`plans/L1-COACH-STUDY.md` §7): 1-3 done; 4 the injury mechanism (ADR-125, off until `muscle_limit` has its verified source); 5 the coach changes what he sees (ADR-127, SIM 250); 6 the named takers (ADR-128) to implement; 7 the agenda next. **L1 closes on season realism (decision Y)**, measured by `ds-standings --example season_realism` against 11 real Serie A seasons (openfootball): **1 of 6** at seeds 42..44; the away side wins half the matches (real 31%), draws 14%, 4,17 goals a match: an asymmetry to find first (`plans/L1.md`, "Season realism, the first measure").
 - **Open for the maintainer:** DD?-A..E and DD?-G, under "For the maintainer".
 - **The operator loop:** opencode works only in its worktree (`C:/Users/liraan/calciovero-oc`); orders and outcomes in `target/opencode-orders.md`, reports in `target/opencode-log.md` (last handled: RUN 107).
 - **The two remotes** (maintainer, 2026-11-14): we push to GitHub; the `Mirror` workflow copies `main` to Codeberg with the `CODEBERG_TOKEN` secret (RULES C1). An agent may push to `main` while the maintainer is away, only with C2 green in its session.
