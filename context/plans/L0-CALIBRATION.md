@@ -1752,6 +1752,17 @@ ADR-071's amendment (off-ball place read by the player, not imposed)
 makes the ADR-070 pressure twin green again without touching seeds or assertions,
 and the count stays 6/22: the two causes are coupled in golden 165. In SIM 166 ADR-083 gives rolling back to the loose ball without new numbers; golden and count stay 6/22, and the maintainer in 2.5D sees the same scene: the defect is not that the ball is still, but that gaining possession is not yet a player's action with his abilities.
 
+## The away side's advantage (2026-11-30, SIM 250, bug hunt open)
+
+Found by the season instrument (`plans/L1.md`, "Season realism"): the away side wins half the season's matches. The engine's, not the season's: in 200 friendlies (seeds 42..241, `examples/home_away_probe.rs`) the away side wins 104 against 59 (37 draws) and scores 382 goals against 256. With no home advantage in the model, and squads drawn alike, the sides should be level. Read-only so far:
+
+- **By side, 40 friendlies** (`examples/side_split_probe.rs`, the `compare` counting rules): possession home 53,8%; shots home 12,05 / away 15,82; on target 3,92 / 7,15; corners 2,33 / 4,45; passes, duels, fouls, cards, offsides about level.
+- **The shots themselves are alike** (`examples/side_shots_probe.rs`): mean distance 15,5 / 15,1 m and the same on-target share by distance band (under 11 m 79,3% / 79,5%; 11-16,5 m 63,7% / 61,1%; 16,5-25 m 42,2% / 46,2%). The away side shoots 31% more often, not better.
+- **Where the ball is** (`examples/side_zones_probe.rs`, 20 friendlies): both sides keep about 62% of their possession in their own third, but the away side reaches its attacking third 13,6% of its ticks on the ball against 9,7%; the defending last man stands 32,1 m (home) / 33,8 m (away) from its own goal.
+- **Read and found symmetric:** `resolve_shot` (the miss in the shooter's own frame), `check_shot_crossing`, `out_of_play`, `goal_cone`, `scene_lines`/`lines`, `natural_foot_at`, `move_agents`' snapshot, `ds-matchday::build`.
+
+**Next:** the advance from the middle to the attacking third, by side (the carrier's and the passer's choices; the block's shift), then a mirrored match (the same identities on the two sides, keyed) to find the first decision that differs. Nothing tuned (A5-bis).
+
 ## The measurement of 249
 
 ADR-126 (DD-125): the ground tackle won strikes the ball instead of handing it to the winner. Measured on 42..101 against the flattened bundle, two columns (DD-123): **16 of 20 comparable covered with the envelope** (as 248), **12 of 20 with Mid/Normal alone** (13 at 248: `corners` 6,92 → 6,62 falls under the union's 6,73 and is not tuned, A5-bis). What moved: `clearances` 16,88 → 21,70 (now inside one source's interval, cop 1/2, still uncovered for the envelope rule), `throw_ins` 20,47 → 22,42, `passes` 1087,00 → 1014,00 and `passes_accurate` 987,65 → 920,27 (both nearer the union), `goals` 3,63 → 3,53, `aerial_duels` 5,32 → 4,83, `ground_duels` 186,23 → 186,47. Uncovered: `aerial_duels`, `ground_duels`, `throw_ins`, `clearances`. The throw-ins move little, as the reading of order 9 foresaw: the larger cause is where the play lives (DD?-G), not the contact. Golden L0/L1 and seeds regenerated (cup 58, level 45, kicks 58, header 42, decided 42).
