@@ -49,6 +49,7 @@ pub struct Palette {
 }
 
 /// One recorded match, narrated, with its playback and camera.
+#[allow(clippy::struct_excessive_bools, reason = "independent view switches")]
 pub struct MatchView {
     records: Vec<TickRecord>,
     narrated: Vec<NarratedTick>,
@@ -64,6 +65,10 @@ pub struct MatchView {
     follow: bool,
     /// Whether the view draws its own clock and score over the pitch.
     overlay: bool,
+    /// The smallest token radius, px (a phone asks for more).
+    min_token: f32,
+    /// Whether the whole pitch is fitted inside the rectangle at zoom 0.
+    fit_whole: bool,
     /// The statistics counted so far, one per record.
     stats: Vec<crate::stats::LiveStats>,
 }
@@ -114,6 +119,8 @@ impl MatchView {
             focus,
             follow: true,
             overlay: true,
+            min_token: scene::MIN_TOKEN_PX,
+            fit_whole: false,
             stats,
         }
     }
@@ -193,10 +200,23 @@ impl MatchView {
     /// still gives the camera to the ball.
     pub fn hold_whole_pitch(&mut self) {
         self.follow = false;
+        self.fit_whole = true;
         self.zoom = 0.0;
         #[allow(clippy::cast_precision_loss)]
         let centre = (self.pitch_cm.0 as f32 / 2.0, self.pitch_cm.1 as f32 / 2.0);
         self.focus = centre;
+    }
+
+    /// The smallest token radius, px: on a phone the far tokens stay
+    /// readable.
+    pub fn set_min_token_px(&mut self, px: f32) {
+        self.min_token = px.max(scene::MIN_TOKEN_PX);
+    }
+
+    /// Whether the playhead has reached the last tick.
+    #[must_use]
+    pub fn is_finished(&self) -> bool {
+        self.tick() + 1 >= self.len()
     }
 
     /// Leaves the clock and the score to the host, which shows them in its
@@ -327,13 +347,17 @@ impl MatchView {
         }
         let whole = Geometry::whole_span(self.pitch_cm);
         let span = whole * (NEAREST_SPAN_CM / whole).powf(self.zoom);
-        let geom = Geometry::view(
-            (r.min.x, r.min.y),
-            (r.width(), r.height()),
-            self.pitch_cm,
-            self.tilt,
-            (self.focus, span),
-        );
+        let geom = if self.fit_whole && !self.follow && self.zoom <= 0.0 {
+            self.fitted(r)
+        } else {
+            Geometry::view(
+                (r.min.x, r.min.y),
+                (r.width(), r.height()),
+                self.pitch_cm,
+                self.tilt,
+                (self.focus, span),
+            )
+        };
         self.focus = geom.looks_at();
         self.markings(&painter, &geom, palette);
         let frame = scene::frame(&live, &geom);
@@ -352,7 +376,7 @@ impl MatchView {
                     let ground = pos(&tk.ground);
                     let radius = geom
                         .len_at(scene::TOKEN_CM, (tk.at.0, tk.at.1, 0.0))
-                        .max(scene::MIN_TOKEN_PX);
+                        .max(self.min_token);
                     let (lift, shift) = self.gesture_at(tk.id, radius, ground, referee, ball);
                     let at = ground + shift - Vec2::UP * lift;
                     let fill = if referee {
@@ -393,6 +417,46 @@ impl MatchView {
         if self.overlay {
             self.overlay(&painter, r, palette);
         }
+    }
+
+    /// The whole pitch inside `r`, centred: at any tilt nothing of the grass
+    /// is cut, and no strip of the rectangle is left to the stands alone.
+    fn fitted(&self, r: Rect) -> Geometry {
+        let whole = Geometry::whole_span(self.pitch_cm);
+        let centre = (self.pitch_cm.0 as f32 / 2.0, self.pitch_cm.1 as f32 / 2.0);
+        let build = |origin: (f32, f32), size: (f32, f32)| {
+            Geometry::view(origin, size, self.pitch_cm, self.tilt, (centre, whole))
+        };
+        let bbox = |g: &Geometry| {
+            let (l, w) = (self.pitch_cm.0, self.pitch_cm.1);
+            let pts: Vec<(f32, f32)> = [(0, 0), (l, 0), (0, w), (l, w)]
+                .iter()
+                .filter_map(|&(x, y)| g.project((x as f32, y as f32, 0.0)))
+                .map(|s| (s.x, s.y))
+                .collect();
+            let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+            for (x, y) in pts {
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x);
+                y1 = y1.max(y);
+            }
+            (x0, y0, x1, y1)
+        };
+        let g0 = build((r.min.x, r.min.y), (r.width(), r.height()));
+        let (x0, y0, x1, y1) = bbox(&g0);
+        let f = (r.height() / (y1 - y0).max(1.0))
+            .min(r.width() / (x1 - x0).max(1.0))
+            .min(1.0)
+            * 0.97;
+        let size = (r.width() * f, r.height() * f);
+        let g1 = build((r.min.x, r.min.y), size);
+        let (x0, y0, x1, y1) = bbox(&g1);
+        let shift = (
+            r.center().x - f32::midpoint(x0, x1),
+            r.center().y - f32::midpoint(y0, y1),
+        );
+        build((r.min.x + shift.0, r.min.y + shift.1), size)
     }
 
     /// The hand on the board (DESIGN.md, "Una partita, molte viste").

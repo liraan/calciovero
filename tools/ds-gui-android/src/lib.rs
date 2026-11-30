@@ -78,11 +78,11 @@ impl Room {
     }
     const fn label(self) -> &'static str {
         match self {
-            Self::Tattica => "Tattica",
-            Self::Oggi => "Oggi",
-            Self::Squadra => "Squadra",
-            Self::Competizioni => "Gare",
-            Self::Partita => "Partita",
+            Self::Tattica => "Tactics",
+            Self::Oggi => "Today",
+            Self::Squadra => "Squad",
+            Self::Competizioni => "League",
+            Self::Partita => "Match",
         }
     }
     const fn icon(self) -> RailIcon {
@@ -122,16 +122,16 @@ impl Page {
     }
     const fn label(self) -> &'static str {
         match self {
-            Self::Campo => "Campo",
-            Self::Statistiche => "Statistiche",
-            Self::Cronaca => "Cronaca",
-            Self::Istruzioni => "Istruzioni",
-            Self::Giornata => "Giornata",
-            Self::Posta => "Posta",
-            Self::Rosa => "Rosa",
-            Self::Lavagna => "Lavagna",
-            Self::Classifica => "Classifica",
-            Self::Calendario => "Calendario",
+            Self::Campo => "Pitch",
+            Self::Statistiche => "Stats",
+            Self::Cronaca => "Commentary",
+            Self::Istruzioni => "Instructions",
+            Self::Giornata => "Day",
+            Self::Posta => "Inbox",
+            Self::Rosa => "Squad",
+            Self::Lavagna => "Board",
+            Self::Classifica => "Table",
+            Self::Calendario => "Fixtures",
         }
     }
 }
@@ -332,15 +332,15 @@ fn fit_text(p: &egui::Painter, pos: Pos2, text: &str, font: FontId, color: Color
     p.galley(pos, galley, color);
 }
 
-/// The role as an Italian coach writes it.
-fn role_it(role: &str) -> &str {
+/// The role in words.
+fn role_name(role: &str) -> &str {
     match role {
-        "goalkeeper" => "portiere",
-        "full_back" => "terzino",
-        "centre_back" => "centrale",
-        "wide_midfielder" => "esterno",
-        "central_midfielder" => "centrocampista",
-        "striker" => "attaccante",
+        "goalkeeper" => "goalkeeper",
+        "full_back" => "full back",
+        "centre_back" => "centre back",
+        "wide_midfielder" => "wide midfielder",
+        "central_midfielder" => "central midfielder",
+        "striker" => "striker",
         other => other,
     }
 }
@@ -397,6 +397,7 @@ impl Default for AndroidApp {
                 // in the top bar only.
                 v.hold_whole_pitch();
                 v.hide_overlay();
+                v.set_min_token_px(9.0);
                 v
             },
             quick: [true, false, false, false, false, false],
@@ -716,12 +717,12 @@ impl AndroidApp {
 
     fn quick_bar(&mut self, ui: &egui::Ui, rect: Rect) {
         let labels = [
-            "Più pressione",
-            "Linea più alta",
-            "Allarga il gioco",
-            "Palla lunga",
-            "Perdi tempo",
-            "Tutti avanti",
+            "More pressing",
+            "Higher line",
+            "Play wider",
+            "Go long",
+            "Waste time",
+            "All forward",
         ];
         let mut x = rect.min.x + 8.0;
         for (i, lab) in labels.iter().enumerate() {
@@ -865,12 +866,12 @@ impl AndroidApp {
             }
             ATab::Istruzioni => {
                 let labels = [
-                    "Più pressione",
-                    "Linea più alta",
-                    "Allarga il gioco",
-                    "Palla lunga",
-                    "Perdi tempo",
-                    "Tutti avanti",
+                    "More pressing",
+                    "Higher line",
+                    "Play wider",
+                    "Go long",
+                    "Waste time",
+                    "All forward",
                 ];
                 for (i, lab) in labels.iter().enumerate() {
                     let r = Rect::from_min_size(
@@ -898,9 +899,9 @@ impl AndroidApp {
             }
             ATab::Statistiche => {
                 let stats = [
-                    ("Possesso", "52%", "48%"),
-                    ("Tiri", "7", "5"),
-                    ("In porta", "3", "2"),
+                    ("Possession", "52%", "48%"),
+                    ("Shots", "7", "5"),
+                    ("On target", "3", "2"),
                     ("xG", "0.8", "1.1"),
                     ("Falli", "9", "11"),
                 ];
@@ -1063,9 +1064,9 @@ impl AndroidApp {
             Vec2::new(full.width(), 44.0),
         );
         let phases = [
-            (Phase::Con, "Con palla"),
-            (Phase::Trans, "Transizione"),
-            (Phase::Senza, "Senza palla"),
+            (Phase::Con, "In possession"),
+            (Phase::Trans, "Transition"),
+            (Phase::Senza, "Out of possession"),
         ];
         let pw = phase_bar.width() / 3.0;
         for (i, (ph, lab)) in phases.iter().enumerate() {
@@ -1198,10 +1199,10 @@ impl AndroidApp {
             ),
             (
                 "11:00",
-                "Allenamento · senza palla",
+                "Training · out of possession",
                 "Pressione sul loro terzino.",
             ),
-            ("15:00", "Staff medico", "Home 6 è stanco."),
+            ("15:00", "Medical staff", "Home 6 è stanco."),
         ];
         let mut y = body.min.y + 44.0;
         for (h, t, d) in rows {
@@ -1241,29 +1242,18 @@ impl AndroidApp {
         let mx = self.m;
         let k = mx.text;
         let bar_ink = Colors::CLUB_FG;
-        let out = Rect::from_min_size(
-            Pos2::new(top.min.x + 4.0, top.min.y + (mx.bar - TOUCH) / 2.0),
-            Vec2::new(mx.rail - 8.0, TOUCH),
-        );
-        if ui
-            .interact(out, ui.id().with("cout"), Sense::click())
-            .clicked()
-        {
-            self.scenario = Scenario::Settimana;
-            self.match_view.toggle_to(false);
-            self.open_room(Room::Tattica);
-        }
         ui.painter().text(
-            out.center(),
-            Align2::CENTER_CENTER,
-            "‹ Esci",
-            fp(k, 12.0),
-            bar_ink,
-        );
-        ui.painter().text(
-            Pos2::new(top.min.x + mx.rail + 8.0, top.center().y),
+            Pos2::new(top.min.x + 16.0, top.center().y),
             Align2::LEFT_CENTER,
-            half_title(self.minute(), self.match_view.is_second_half()),
+            format!(
+                "{}' · {}",
+                self.minute(),
+                if self.match_view.is_second_half() {
+                    "second half"
+                } else {
+                    "first half"
+                }
+            ),
             fp(k, 14.0),
             bar_ink,
         );
@@ -1277,8 +1267,8 @@ impl AndroidApp {
             bar_ink,
         );
         for (x, name, colour, right) in [
-            (cx - 60.0, self.club_name(), Colors::HOME, true),
-            (cx + 60.0, "Valcastello".to_string(), Colors::AWAY, false),
+            (cx - 60.0, "Home".to_string(), Colors::HOME, true),
+            (cx + 60.0, "Away".to_string(), Colors::AWAY, false),
         ] {
             let align = if right {
                 Align2::RIGHT_CENTER
@@ -1307,6 +1297,28 @@ impl AndroidApp {
             Pos2::new(play.min.x - 64.0, play.min.y),
             Vec2::new(58.0, TOUCH),
         );
+        // At the final whistle the bench is left: the only way out of a
+        // match is its end, as for a coach.
+        if self.match_view.is_finished() {
+            let done = Rect::from_min_max(Pos2::new(speed.min.x, play.min.y), play.max);
+            if ui
+                .interact(done, ui.id().with("cdone"), Sense::click())
+                .clicked()
+            {
+                self.scenario = Scenario::Settimana;
+                self.open_room(Room::Tattica);
+            }
+            ui.painter()
+                .rect_filled(done, CornerRadius::same(12), Colors::ACCENT);
+            ui.painter().text(
+                done.center(),
+                Align2::CENTER_CENTER,
+                "Full time ›",
+                fp(k, 14.0),
+                Colors::HOME_TXT,
+            );
+            return;
+        }
         if ui
             .interact(play, ui.id().with("cplay"), Sense::click())
             .clicked()
@@ -1375,7 +1387,7 @@ impl AndroidApp {
             CornerRadius::same(12),
             Color32::from_rgba_unmultiplied(14, 17, 20, 210),
         );
-        for (i, (on25, lab)) in [(true, "2.5D"), (false, "Dall'alto")].iter().enumerate() {
+        for (i, (on25, lab)) in [(true, "2.5D"), (false, "From above")].iter().enumerate() {
             let r = Rect::from_min_size(
                 Pos2::new(seg.min.x + i as f32 * 81.0, seg.min.y),
                 Vec2::new(81.0, TOUCH),
@@ -1410,7 +1422,7 @@ impl AndroidApp {
     /// reading of them in words: the numbers are facts (plane B), the
     /// reading is his.
     #[allow(clippy::many_single_char_names)]
-    fn page_statistiche(&self, ui: &egui::Ui, page: Rect) {
+    fn page_statistiche(&mut self, ui: &egui::Ui, page: Rect) {
         let k = self.m.text;
         let st = self.match_view.stats();
         let (h, a) = (st.home, st.away);
@@ -1429,43 +1441,43 @@ impl AndroidApp {
         };
         let rows: [(&str, String, String, f32); 7] = [
             (
-                "Possesso",
+                "Possession",
                 format!("{poss}%"),
                 format!("{}%", 100 - poss),
                 poss as f32 / 100.0,
             ),
             (
-                "Tiri",
+                "Shots",
                 h.shots.to_string(),
                 a.shots.to_string(),
                 share(h.shots, a.shots),
             ),
             (
-                "In porta",
+                "On target",
                 h.on_target.to_string(),
                 a.on_target.to_string(),
                 share(h.on_target, a.on_target),
             ),
             (
-                "Passaggi riusciti",
+                "Passes completed",
                 acc(&h),
                 acc(&a),
                 share(h.passes_complete, a.passes_complete),
             ),
             (
-                "Contrasti",
+                "Tackles",
                 h.tackles.to_string(),
                 a.tackles.to_string(),
                 share(h.tackles, a.tackles),
             ),
             (
-                "Intercetti",
+                "Interceptions",
                 h.interceptions.to_string(),
                 a.interceptions.to_string(),
                 share(h.interceptions, a.interceptions),
             ),
             (
-                "Angoli",
+                "Corners",
                 h.corners.to_string(),
                 a.corners.to_string(),
                 share(h.corners, a.corners),
@@ -1475,26 +1487,35 @@ impl AndroidApp {
         let row_h = (inner.height() / rows.len() as f32).min(44.0);
         for (i, (label, hv, av, frac)) in rows.iter().enumerate() {
             let y = inner.min.y + i as f32 * row_h;
+            // The side ahead in a count stands out; the other steps back.
+            let (hs, as_) = if *frac > 0.5 {
+                (17.0, 13.5)
+            } else if *frac < 0.5 {
+                (13.5, 17.0)
+            } else {
+                (15.0, 15.0)
+            };
+            let dim = |c: Color32, lead: bool| if lead { c } else { c.gamma_multiply(0.6) };
             p.text(
-                Pos2::new(inner.min.x, y + 2.0),
+                Pos2::new(inner.min.x, y),
                 Align2::LEFT_TOP,
                 hv,
-                fm(k, 15.0),
-                Colors::HOME,
+                fm(k, hs),
+                dim(Colors::HOME, *frac >= 0.5),
             );
             p.text(
                 Pos2::new(inner.center().x, y + 4.0),
                 Align2::CENTER_TOP,
                 *label,
-                fp(k, 11.0),
+                fp(k, 11.5),
                 Colors::MUTED,
             );
             p.text(
-                Pos2::new(inner.max.x, y + 2.0),
+                Pos2::new(inner.max.x, y),
                 Align2::RIGHT_TOP,
                 av,
-                fm(k, 15.0),
-                Colors::AWAY,
+                fm(k, as_),
+                dim(Colors::AWAY, *frac <= 0.5),
             );
             let bar = Rect::from_min_size(
                 Pos2::new(inner.min.x, y + 24.0),
@@ -1515,24 +1536,44 @@ impl AndroidApp {
             );
         }
 
-        // The vice's reading.
+        // The assistant's reading, and what it suggests: a tap opens the
+        // page where it can be done.
         let r = right.shrink(14.0);
         p.text(
             r.min,
             Align2::LEFT_TOP,
-            "LA LETTURA DEL VICE",
+            "THE ASSISTANT'S READING",
             fp(k, 10.5),
             Colors::MUTED,
         );
         let mut y = r.min.y + 24.0;
-        for line in reading(self.minute(), &h, &a) {
-            let galley = p.layout(line, fp(k, 13.5), Colors::TEXT, r.width());
+        let mut go = None;
+        for (line, to) in reading(self.minute(), &h, &a) {
+            let colour = if to.is_some() {
+                Colors::ACCENT
+            } else {
+                Colors::TEXT
+            };
+            let galley = p.layout(line, fp(k, 13.5), colour, r.width());
             let height = galley.size().y;
             if y + height > r.max.y {
                 break;
             }
-            p.galley(Pos2::new(r.min.x, y), galley, Colors::TEXT);
+            let at = Rect::from_min_size(Pos2::new(r.min.x, y), galley.size());
+            p.galley(at.min, galley, colour);
+            if let Some(page) = to {
+                let hit = at.expand2(Vec2::new(0.0, (48.0 - height).max(0.0) / 2.0));
+                if ui
+                    .interact(hit, ui.id().with(("cread", y as i32)), Sense::click())
+                    .clicked()
+                {
+                    go = Some(page);
+                }
+            }
             y += height + 10.0;
+        }
+        if let Some(page) = go {
+            self.open_page(page);
         }
     }
 
@@ -1569,24 +1610,24 @@ impl AndroidApp {
         ui.painter().text(
             inner.min,
             Align2::LEFT_TOP,
-            "ISTRUZIONI RAPIDE",
+            "QUICK INSTRUCTIONS",
             fp(k, 10.5),
             Colors::MUTED,
         );
         ui.painter().text(
             Pos2::new(inner.max.x, inner.min.y),
             Align2::RIGHT_TOP,
-            "anteprima: non ancora date ai giocatori",
+            "preview: not yet given to the players",
             fp(k, 10.0),
             Colors::ACCENT.gamma_multiply(0.8),
         );
         let labels = [
-            "Più pressione",
-            "Linea più alta",
-            "Allarga il gioco",
-            "Palla lunga",
-            "Perdi tempo",
-            "Tutti avanti",
+            "More pressing",
+            "Higher line",
+            "Play wider",
+            "Go long",
+            "Waste time",
+            "All forward",
         ];
         let width = (inner.width() - 24.0) / 3.0;
         for (i, lab) in labels.iter().enumerate() {
@@ -1640,8 +1681,8 @@ impl AndroidApp {
             // 1. The bar: the week, today and the match day, and Continua.
             ui.painter().rect_filled(top, CornerRadius::ZERO, bar_bg);
             let week_title = next.as_ref().map_or_else(
-                || "Settimana".to_string(),
-                |f| format!("Giornata {}", f.matchday + 1),
+                || "Week".to_string(),
+                |f| format!("Matchday {}", f.matchday + 1),
             );
             ui.painter().text(
                 Pos2::new(top.min.x + 14.0, top.min.y + 16.0),
@@ -1654,10 +1695,10 @@ impl AndroidApp {
                 Pos2::new(top.min.x + 14.0, top.min.y + 35.0),
                 Align2::LEFT_CENTER,
                 match to_match {
-                    Some(0) => "oggi si gioca".to_string(),
-                    Some(1) => "domani la partita".to_string(),
-                    Some(n) => format!("{n} giorni alla partita"),
-                    None => "nessuna partita in calendario".to_string(),
+                    Some(0) => "match day".to_string(),
+                    Some(1) => "match tomorrow".to_string(),
+                    Some(n) => format!("{n} days to the match"),
+                    None => "no match scheduled".to_string(),
                 },
                 fp(k, 11.0),
                 bar_ink.gamma_multiply(0.8),
@@ -1681,9 +1722,9 @@ impl AndroidApp {
             for i in 0..shown {
                 let day = i64::from(today + i);
                 let name = match i {
-                    0 => "oggi".to_string(),
-                    1 => "domani".to_string(),
-                    n => format!("tra {n}"),
+                    0 => "today".to_string(),
+                    1 => "tomorrow".to_string(),
+                    n => format!("in {n}"),
                 };
                 let r = Rect::from_min_size(
                     Pos2::new(strip.min.x + i as f32 * dw + 2.0, strip.min.y),
@@ -1720,18 +1761,18 @@ impl AndroidApp {
                     Pos2::new(r.center().x, r.min.y + 13.0),
                     Align2::CENTER_CENTER,
                     name,
-                    fp(k, 11.0),
+                    fp(k, 12.5),
                     ink,
                 );
                 ui.painter().text(
                     Pos2::new(r.center().x, r.min.y + 30.0),
                     Align2::CENTER_CENTER,
                     if is_match {
-                        "partita".to_string()
+                        "match".to_string()
                     } else {
-                        format!("g. {day}")
+                        format!("day {day}")
                     },
-                    fp(k, 10.0),
+                    fp(k, 11.5),
                     if is_match && !is_today {
                         Colors::ACCENT
                     } else {
@@ -1762,9 +1803,9 @@ impl AndroidApp {
                 adv.center(),
                 Align2::CENTER_CENTER,
                 if match_today {
-                    "Alla partita ›"
+                    "To the match ›"
                 } else {
-                    "Continua ›"
+                    "Continue ›"
                 },
                 fp(k, 15.0),
                 Colors::HOME_TXT,
@@ -1827,7 +1868,7 @@ impl AndroidApp {
                 Pos2::new(r.center().x, r.max.y - 8.0),
                 Align2::CENTER_CENTER,
                 room.label(),
-                fp(k, 9.5),
+                fp(k, 11.0),
                 color,
             );
         }
@@ -1835,9 +1876,11 @@ impl AndroidApp {
         // 3. The rest: the room's pages as tabs, then the page.
         let area = Rect::from_min_max(Pos2::new(rail.max.x, body.min.y), body.max).shrink(10.0);
         let pages = self.room.pages();
-        let tabs = Rect::from_min_size(area.min, Vec2::new(area.width(), 40.0));
+        // A room with one page has no tab row: the rail already names it.
+        let tab_h = if pages.len() > 1 { 40.0 } else { 0.0 };
+        let tabs = Rect::from_min_size(area.min, Vec2::new(area.width(), tab_h));
         let mut x = tabs.min.x;
-        for (i, pg) in pages.iter().enumerate() {
+        for (i, pg) in pages.iter().enumerate().filter(|_| pages.len() > 1) {
             let font = fp(k, 14.0);
             let w = ui
                 .painter()
@@ -1881,7 +1924,10 @@ impl AndroidApp {
                 );
             }
         }
-        let page = Rect::from_min_max(Pos2::new(area.min.x, tabs.max.y + 8.0), area.max);
+        let page = Rect::from_min_max(
+            Pos2::new(area.min.x, tabs.max.y + if tab_h > 0.0 { 8.0 } else { 0.0 }),
+            area.max,
+        );
         match self.page {
             Page::Campo => self.page_campo(ui, page),
             Page::Statistiche => self.page_statistiche(ui, page),
@@ -1959,7 +2005,7 @@ impl AndroidApp {
                         out.push(Message {
                             day: e.day,
                             title: format!("{} {hg} – {ag} {}", club(h), club(a)),
-                            detail: "Il risultato e la classifica aggiornata.".to_string(),
+                            detail: "The result and the updated table.".to_string(),
                             to: Page::Calendario,
                         });
                     }
@@ -1971,8 +2017,8 @@ impl AndroidApp {
                     ) {
                         out.push(Message {
                             day: e.day,
-                            title: format!("Infortunio: {name}"),
-                            detail: format!("Lo staff medico lo tiene fuori {days} giorni."),
+                            title: format!("Injury: {name}"),
+                            detail: format!("The medical staff keep him out for {days} days."),
                             to: Page::Rosa,
                         });
                     }
@@ -1984,8 +2030,8 @@ impl AndroidApp {
                     ) {
                         out.push(Message {
                             day: e.day,
-                            title: format!("Squalifica: {name}"),
-                            detail: format!("Salta {n} partite."),
+                            title: format!("Suspension: {name}"),
+                            detail: format!("He misses {n} matches."),
                             to: Page::Rosa,
                         });
                     }
@@ -1996,15 +2042,15 @@ impl AndroidApp {
         out
     }
 
-    /// The tactics page: the board with the vice's eleven by shirt number,
-    /// the man tapped named above it, the phases as 48 px targets below.
+    /// The board: the pitch as large as the page's height allows, and in
+    /// the width the pitch leaves free, the phases and the man tapped (or
+    /// the vice's plan). No strip of the page is left empty.
     fn page_tattica(&mut self, ui: &egui::Ui, page: Rect) {
         const TOUCH: f32 = 48.0;
         let k = self.m.text;
-        let board = Rect::from_min_max(
-            Pos2::new(page.min.x, page.min.y + 30.0),
-            Pos2::new(page.max.x, page.max.y - TOUCH - 8.0),
-        );
+        let pitch_w = (page.height() * 105.0 / 68.0).min(page.width() - 200.0);
+        let board = Rect::from_min_size(page.min, Vec2::new(pitch_w, page.height()));
+        let side = Rect::from_min_max(Pos2::new(board.max.x + 10.0, page.min.y), page.max);
         let xi = self.proposal_shirts();
         if let Some(i) = Self::paint_board(ui, board, self.phase, &xi, self.picked, k) {
             self.picked = if self.picked == Some(i) {
@@ -2013,52 +2059,19 @@ impl AndroidApp {
                 Some(i)
             };
         }
-        let picked = self.picked.and_then(|i| xi.get(i)).and_then(|(id, _)| {
-            self.career
-                .as_ref()?
-                .squad()
-                .into_iter()
-                .find(|m| m.id == *id)
-        });
-        let p = ui.painter();
-        let head = picked.as_ref().map_or_else(
-            || "La proposta del vice per la prossima partita · tocca un giocatore".to_string(),
-            |m| {
-                format!(
-                    "{} {} · {} · {}",
-                    m.shirt,
-                    m.name,
-                    role_it(&m.role),
-                    condition(m).0
-                )
-            },
-        );
-        fit_text(
-            p,
-            Pos2::new(page.min.x + 2.0, page.min.y + 4.0),
-            &head,
-            fp(k, 13.0),
-            if picked.is_some() {
-                Colors::TEXT
-            } else {
-                Colors::MUTED
-            },
-            page.width(),
-        );
+
+        // The phases, one under the other: 48 px targets.
         let phases = [
-            (Phase::Con, "Con palla"),
-            (Phase::Trans, "Transizione"),
-            (Phase::Senza, "Senza palla"),
+            (Phase::Con, "In possession"),
+            (Phase::Trans, "Transition"),
+            (Phase::Senza, "Out of possession"),
         ];
-        let seg = Rect::from_min_max(Pos2::new(page.min.x, page.max.y - TOUCH), page.max);
-        p.rect_filled(seg, CornerRadius::same(12), Colors::PANEL);
-        let pw = seg.width() / 3.0;
+        let p = ui.painter();
         for (i, (ph, lab)) in phases.iter().enumerate() {
             let r = Rect::from_min_size(
-                Pos2::new(seg.min.x + i as f32 * pw, seg.min.y),
-                Vec2::new(pw, seg.height()),
-            )
-            .shrink(4.0);
+                Pos2::new(side.min.x, side.min.y + i as f32 * (TOUCH + 6.0)),
+                Vec2::new(side.width(), TOUCH),
+            );
             if ui
                 .interact(r, ui.id().with(("cph", i)), Sense::click())
                 .clicked()
@@ -2066,22 +2079,88 @@ impl AndroidApp {
                 self.phase = *ph;
             }
             let active = self.phase == *ph;
+            p.rect_filled(
+                r,
+                CornerRadius::same(10),
+                if active {
+                    Colors::PANEL2
+                } else {
+                    Colors::PANEL
+                },
+            );
             if active {
-                p.rect_filled(r, CornerRadius::same(9), Colors::PANEL2);
                 p.rect_stroke(
                     r,
-                    CornerRadius::same(9),
+                    CornerRadius::same(10),
                     Stroke::new(1.5_f32, Colors::ACCENT),
                     StrokeKind::Inside,
                 );
             }
             p.text(
-                r.center(),
-                Align2::CENTER_CENTER,
+                Pos2::new(r.min.x + 14.0, r.center().y),
+                Align2::LEFT_CENTER,
                 *lab,
-                fp(k, 13.0),
+                fp(k, 14.0),
                 if active { Colors::TEXT } else { Colors::MUTED },
             );
+        }
+
+        // Under them, the card of the man tapped, or the vice's plan.
+        let card = Rect::from_min_max(
+            Pos2::new(side.min.x, side.min.y + 3.0 * (TOUCH + 6.0) + 4.0),
+            side.max,
+        );
+        p.rect_filled(card, CornerRadius::same(10), Colors::PANEL);
+        let c = card.shrink(12.0);
+        let picked = self.picked.and_then(|i| xi.get(i)).and_then(|(id, _)| {
+            self.career
+                .as_ref()?
+                .squad()
+                .into_iter()
+                .find(|m| m.id == *id)
+        });
+        let lines: Vec<(String, f32, Color32)> = picked.map_or_else(
+            || {
+                vec![
+                    ("THE ASSISTANT'S PLAN".to_string(), 10.5, Colors::MUTED),
+                    ("4-4-2 · mid block".to_string(), 15.0, Colors::TEXT),
+                    (
+                        "His proposal for the next match.".to_string(),
+                        12.0,
+                        Colors::MUTED,
+                    ),
+                    (
+                        "Tap a player for his card.".to_string(),
+                        12.0,
+                        Colors::MUTED,
+                    ),
+                ]
+            },
+            |m| {
+                let (state, col) = condition(&m);
+                vec![
+                    (
+                        format!("{} · {}", m.shirt, role_name(&m.role).to_uppercase()),
+                        10.5,
+                        Colors::MUTED,
+                    ),
+                    (m.name.clone(), 16.0, Colors::TEXT),
+                    (
+                        format!("age {} · bookings {}", m.age, m.cautions),
+                        12.0,
+                        Colors::MUTED,
+                    ),
+                    (format!("This morning: {state}"), 13.0, col),
+                ]
+            },
+        );
+        let mut y = c.min.y;
+        for (text, size, col) in lines {
+            if y + size + 4.0 > c.max.y {
+                break;
+            }
+            fit_text(p, Pos2::new(c.min.x, y), &text, fp(k, size), col, c.width());
+            y += fs(k, size) + 8.0;
         }
     }
 
@@ -2201,15 +2280,15 @@ impl AndroidApp {
         let lc = left.shrink(14.0);
         let seen = u32::try_from(self.view_day.max(0)).unwrap_or(0);
         let title = match seen.saturating_sub(today) {
-            0 => "Oggi".to_string(),
-            1 => "Domani".to_string(),
-            n => format!("Tra {n} giorni"),
+            0 => "Today".to_string(),
+            1 => "Tomorrow".to_string(),
+            n => format!("In {n} days"),
         };
         p.text(lc.min, Align2::LEFT_TOP, title, fp(k, 17.0), Colors::TEXT);
         p.text(
             Pos2::new(lc.max.x, lc.min.y + 4.0),
             Align2::RIGHT_TOP,
-            "impegni: anteprima",
+            "schedule: preview",
             fp(k, 10.0),
             Colors::ACCENT.gamma_multiply(0.8),
         );
@@ -2217,26 +2296,26 @@ impl AndroidApp {
             (
                 "10:00",
                 Color32::from_rgb(0x5B, 0x8D, 0xEF),
-                "Video sull'avversario",
-                "Come si difendono e dove ripartono.",
+                "Opposition video",
+                "How they defend and where they break.",
             ),
             (
                 "11:00",
                 Color32::from_rgb(0x3E, 0x9B, 0x6B),
-                "Allenamento · senza palla",
-                "La seduta scelta per oggi.",
+                "Training · out of possession",
+                "The session chosen for today.",
             ),
             (
                 "15:00",
                 Color32::from_rgb(0x5B, 0x8D, 0xEF),
-                "Staff medico",
-                "Chi è stanco e chi può giocare.",
+                "Medical staff",
+                "Who is tired and who can play.",
             ),
             (
                 "17:00",
                 Color32::from_rgb(0xC9, 0x8B, 0x3E),
-                "Conferenza stampa",
-                "Le domande sulla prossima partita.",
+                "Press conference",
+                "Questions on the next match.",
             ),
         ];
         let mut y = lc.min.y + 34.0;
@@ -2275,7 +2354,7 @@ impl AndroidApp {
         p.text(
             rc.min,
             Align2::LEFT_TOP,
-            "PROSSIMA PARTITA",
+            "NEXT MATCH",
             fp(k, 10.5),
             Colors::MUTED,
         );
@@ -2313,20 +2392,16 @@ impl AndroidApp {
             );
             y += 26.0;
         }
-        let place = if fx.home == c.club() {
-            "in casa"
-        } else {
-            "in trasferta"
-        };
+        let place = if fx.home == c.club() { "home" } else { "away" };
         let when = match fx.day.saturating_sub(today) {
-            0 => "oggi".to_string(),
-            1 => "domani".to_string(),
-            n => format!("tra {n} giorni"),
+            0 => "today".to_string(),
+            1 => "tomorrow".to_string(),
+            n => format!("in {n} days"),
         };
         p.text(
             Pos2::new(rc.min.x, y + 4.0),
             Align2::LEFT_TOP,
-            format!("Giornata {} · {place} · {when}", fx.matchday + 1),
+            format!("Matchday {} · {place} · {when}", fx.matchday + 1),
             fp(k, 12.0),
             Colors::MUTED,
         );
@@ -2343,8 +2418,8 @@ impl AndroidApp {
         let tired = squad.iter().filter(|m| m.tired >= 0.6).count();
         let banned = squad.iter().filter(|m| m.banned).count();
         for line in [
-            format!("{} giocatori in rosa", squad.len()),
-            format!("{tired} stanchi · {banned} squalificati"),
+            format!("{} players in the squad", squad.len()),
+            format!("{tired} tired · {banned} suspended"),
         ] {
             p.text(
                 Pos2::new(rc.min.x, y),
@@ -2382,7 +2457,7 @@ impl AndroidApp {
                         .spacing([16.0, 9.0])
                         .striped(false)
                         .show(ui, |ui| {
-                            for h in ["#", "GIOCATORE", "RUOLO", "ETÀ", "CONDIZIONE", "AMMONIZ."] {
+                            for h in ["#", "PLAYER", "ROLE", "AGE", "CONDITION", "BOOKINGS"] {
                                 ui.label(
                                     egui::RichText::new(h)
                                         .size(fs(k, 10.0))
@@ -2405,7 +2480,7 @@ impl AndroidApp {
                                         .color(Colors::TEXT),
                                 );
                                 ui.label(
-                                    egui::RichText::new(role_it(&m.role))
+                                    egui::RichText::new(role_name(&m.role))
                                         .size(fs(k, 12.5))
                                         .color(Colors::MUTED),
                                 );
@@ -2445,7 +2520,7 @@ impl AndroidApp {
                     egui::Grid::new("ctable")
                         .spacing([18.0, 8.0])
                         .show(ui, |ui| {
-                            for h in ["", "SQUADRA", "G", "V", "N", "P", "GF", "GS", "PT"] {
+                            for h in ["", "CLUB", "P", "W", "D", "L", "GF", "GA", "PTS"] {
                                 ui.label(
                                     egui::RichText::new(h)
                                         .size(fs(k, 10.0))
@@ -2501,7 +2576,7 @@ impl AndroidApp {
             if post.is_empty() {
                 ui.label(
                     egui::RichText::new(
-                        "Nessun messaggio: la stagione non ha ancora detto niente del club.",
+                        "No messages: the season has said nothing about the club yet.",
                     )
                     .size(fs(k, 13.0))
                     .color(Colors::MUTED),
@@ -2518,7 +2593,7 @@ impl AndroidApp {
                                 ui.set_width(ui.available_width());
                                 ui.horizontal(|ui| {
                                     ui.label(
-                                        egui::RichText::new(format!("g. {}", m.day))
+                                        egui::RichText::new(format!("day {}", m.day))
                                             .monospace()
                                             .size(fs(k, 11.0))
                                             .color(Colors::MUTED),
@@ -2578,7 +2653,7 @@ impl AndroidApp {
                 .auto_shrink(false)
                 .show(ui, |ui| {
                     egui::Grid::new("ccal").spacing([18.0, 8.0]).show(ui, |ui| {
-                        for h in ["GIORNATA", "", "PARTITA", "RISULTATO"] {
+                        for h in ["MATCHDAY", "", "MATCH", "RESULT"] {
                             ui.label(
                                 egui::RichText::new(h)
                                     .size(fs(k, 10.0))
@@ -2595,13 +2670,9 @@ impl AndroidApp {
                                     .color(Colors::MUTED),
                             );
                             ui.label(
-                                egui::RichText::new(if f.home == mine {
-                                    "casa"
-                                } else {
-                                    "trasferta"
-                                })
-                                .size(fs(k, 11.5))
-                                .color(Colors::MUTED),
+                                egui::RichText::new(if f.home == mine { "home" } else { "away" })
+                                    .size(fs(k, 11.5))
+                                    .color(Colors::MUTED),
                             );
                             ui.label(
                                 egui::RichText::new(format!("{} – {}", club(f.home), club(f.away)))
@@ -2641,39 +2712,50 @@ fn share(home: u16, away: u16) -> f32 {
 
 /// What the vice reads in the numbers, in words (the facts are plane B, the
 /// reading is his). Home is the human club.
-fn reading(minute: u32, h: &ds_gui_view::SideStats, a: &ds_gui_view::SideStats) -> Vec<String> {
+fn reading(
+    minute: u32,
+    h: &ds_gui_view::SideStats,
+    a: &ds_gui_view::SideStats,
+) -> Vec<(String, Option<Page>)> {
     if minute < 5 {
-        return vec!["È presto: i numeri non dicono ancora niente.".to_string()];
+        return vec![("Too early: the numbers say nothing yet.".to_string(), None)];
     }
-    let mut out = Vec::new();
+    let mut out: Vec<(String, Option<Page>)> = Vec::new();
+    let mut say = |text: String| out.push((text, None));
     let poss = h.possession_share(a);
-    out.push(if poss >= 60 {
-        format!("Il pallone è nostro: {poss}% di possesso.")
+    say(if poss >= 60 {
+        format!("The ball is ours: {poss}% possession.")
     } else if poss <= 40 {
-        format!("Il pallone ce l'hanno loro: siamo al {poss}%.")
+        format!("They have the ball: we are at {poss}%.")
     } else {
-        "Il possesso è equilibrato.".to_string()
+        "Possession is even.".to_string()
     });
+    let mut suggest = None;
     if poss >= 55 && h.shots < a.shots {
-        out.push("Teniamo palla ma non arriviamo al tiro: serve verticalità.".to_string());
+        say("We keep the ball but do not get to shoot.".to_string());
+        suggest = Some("› Go forward sooner: Instructions, Go long");
     } else if h.shots >= a.shots + 3 {
-        out.push(format!("Tiriamo di più ({} contro {}).", h.shots, a.shots));
+        say(format!("We shoot more ({} to {}).", h.shots, a.shots));
     } else if a.shots >= h.shots + 3 {
-        out.push(format!(
-            "Loro tirano di più ({} contro {}): ci schiacciano.",
+        say(format!(
+            "They shoot more ({} to {}): they are pinning us back.",
             a.shots, h.shots
         ));
+        suggest = Some("› Win the ball higher: Instructions, More pressing");
     }
     if h.shots >= 3 && h.on_target * 3 < h.shots {
-        out.push("Tiriamo male: pochi tiri nello specchio.".to_string());
+        say("We shoot badly: few shots on target.".to_string());
     }
     match h.pass_accuracy() {
-        Some(v) if v >= 85 => out.push(format!("Il giro palla è pulito ({v}%).")),
-        Some(v) if v < 70 => out.push(format!("Sbagliamo troppi passaggi ({v}% riusciti).")),
+        Some(v) if v >= 85 => say(format!("Our passing is clean ({v}%).")),
+        Some(v) if v < 70 => say(format!("We give the ball away too often ({v}% completed).")),
         _ => {}
     }
     if a.on_target >= h.on_target + 3 {
-        out.push("Il loro portiere lavora poco, il nostro troppo.".to_string());
+        say("Their keeper has little to do, ours too much.".to_string());
+    }
+    if let Some(text) = suggest {
+        out.push((text.to_string(), Some(Page::Istruzioni)));
     }
     out
 }
@@ -2681,13 +2763,13 @@ fn reading(minute: u32, h: &ds_gui_view::SideStats, a: &ds_gui_view::SideStats) 
 /// How a man is this morning, in words (plane C), with its colour.
 fn condition(m: &ds_career::SquadMan) -> (&'static str, Color32) {
     if m.banned {
-        ("squalificato", Color32::from_rgb(0xE0, 0x6C, 0x6C))
+        ("suspended", Color32::from_rgb(0xE0, 0x6C, 0x6C))
     } else if m.tired >= 0.6 {
-        ("stanco", Colors::ACCENT)
+        ("tired", Colors::ACCENT)
     } else if m.tired >= 0.3 {
-        ("affaticato", Colors::MUTED)
+        ("weary", Colors::MUTED)
     } else {
-        ("fresco", Color32::from_rgb(0x6F, 0xC2, 0x8F))
+        ("fresh", Color32::from_rgb(0x6F, 0xC2, 0x8F))
     }
 }
 
