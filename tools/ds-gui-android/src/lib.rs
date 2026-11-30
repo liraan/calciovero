@@ -119,6 +119,86 @@ struct Message {
     to: Page,
 }
 
+/// The screen presets (decision BP): the same shell, measured for the
+/// phone in the hand. Chosen by the short side, in dp.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Preset {
+    /// An older or smaller phone: about 640 x 360.
+    Piccolo,
+    /// Most phones: about 844 x 390.
+    Medio,
+    /// A tablet: 600 dp and more on the short side.
+    Grande,
+}
+
+impl Preset {
+    /// The preset for a screen of `size` dp.
+    #[must_use]
+    pub fn of(size: Vec2) -> Self {
+        let short = size.x.min(size.y);
+        if short < 380.0 {
+            Self::Piccolo
+        } else if short < 600.0 {
+            Self::Medio
+        } else {
+            Self::Grande
+        }
+    }
+}
+
+/// The measures of a preset. Every touch target stays at least 48 px.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Metrics {
+    preset: Preset,
+    bar: f32,
+    rail: f32,
+    item_max: f32,
+    days: u32,
+    text: f32,
+}
+
+impl Metrics {
+    const fn of(preset: Preset) -> Self {
+        match preset {
+            Preset::Piccolo => Self {
+                preset,
+                bar: 48.0,
+                rail: 64.0,
+                item_max: 52.0,
+                days: 5,
+                text: 1.0,
+            },
+            Preset::Medio => Self {
+                preset,
+                bar: 52.0,
+                rail: 72.0,
+                item_max: 56.0,
+                days: 7,
+                text: 1.0,
+            },
+            Preset::Grande => Self {
+                preset,
+                bar: 56.0,
+                rail: 80.0,
+                item_max: 60.0,
+                days: 7,
+                text: 1.0,
+            },
+        }
+    }
+}
+
+/// A text size scaled for the preset, never under 10 px.
+fn fs(k: f32, size: f32) -> f32 {
+    (size * k).max(10.0)
+}
+fn fp(k: f32, size: f32) -> FontId {
+    FontId::proportional(fs(k, size))
+}
+fn fm(k: f32, size: f32) -> FontId {
+    FontId::monospace(fs(k, size))
+}
+
 /// The count of unread messages, on an icon or a tab.
 fn badge(p: &egui::Painter, at: Pos2, n: usize) {
     p.circle_filled(at, 8.0, Colors::ACCENT);
@@ -266,6 +346,7 @@ pub struct AndroidApp {
     page: Page,
     last_page: [Page; 4],
     post_read: usize,
+    m: Metrics,
     picked: Option<usize>,
 }
 
@@ -288,6 +369,7 @@ impl Default for AndroidApp {
             page: Page::Giornata,
             last_page: [Page::Giornata, Page::Rosa, Page::Lavagna, Page::Classifica],
             post_read: 0,
+            m: Metrics::of(Preset::Medio),
             picked: None,
         }
     }
@@ -1257,16 +1339,16 @@ impl AndroidApp {
     /// Continua, a rail of three real panels, the board with the vice's
     /// eleven by shirt number, the phases as 48 px targets.
     fn paint_c_settimana(&mut self, ui: &mut egui::Ui, full: Rect) {
-        const BAR: f32 = 52.0;
-        const RAIL: f32 = 72.0;
         const TOUCH: f32 = 48.0;
+        let mx = self.m;
+        let (k, bar_h, rail_w) = (mx.text, mx.bar, mx.rail);
         let (bar_bg, bar_ink) = (Colors::CLUB_BG, Colors::CLUB_FG);
         let today = self.career.as_ref().map_or(0, Career::day);
         let next = self.career.as_ref().and_then(Career::next_fixture);
         let to_match = next.as_ref().map(|f| f.day.saturating_sub(today));
 
         // 1. The bar: the week, today and the match day, and Continua.
-        let top = Rect::from_min_size(full.min, Vec2::new(full.width(), BAR));
+        let top = Rect::from_min_size(full.min, Vec2::new(full.width(), bar_h));
         ui.painter().rect_filled(top, CornerRadius::ZERO, bar_bg);
         let week_title = next.as_ref().map_or_else(
             || "Settimana".to_string(),
@@ -1276,7 +1358,7 @@ impl AndroidApp {
             Pos2::new(top.min.x + 14.0, top.min.y + 16.0),
             Align2::LEFT_CENTER,
             week_title,
-            FontId::proportional(14.0),
+            fp(k, 14.0),
             bar_ink,
         );
         ui.painter().text(
@@ -1288,7 +1370,7 @@ impl AndroidApp {
                 Some(n) => format!("{n} giorni alla partita"),
                 None => "nessuna partita in calendario".to_string(),
             },
-            FontId::proportional(11.0),
+            fp(k, 11.0),
             bar_ink.gamma_multiply(0.8),
         );
         // The strip is the next seven days of the career, from today: the
@@ -1301,7 +1383,11 @@ impl AndroidApp {
         );
         // A small screen (an older phone, 640 dp wide) shows five days, so
         // every chip stays a 48 px target.
-        let shown: u32 = if strip.width() / 7.0 < 56.0 { 5 } else { 7 };
+        let shown: u32 = if strip.width() / 7.0 < 56.0 {
+            5
+        } else {
+            mx.days
+        };
         let dw = strip.width() / shown as f32;
         for i in 0..shown {
             let day = i64::from(today + i);
@@ -1345,7 +1431,7 @@ impl AndroidApp {
                 Pos2::new(r.center().x, r.min.y + 13.0),
                 Align2::CENTER_CENTER,
                 name,
-                FontId::proportional(11.0),
+                fp(k, 11.0),
                 ink,
             );
             ui.painter().text(
@@ -1356,7 +1442,7 @@ impl AndroidApp {
                 } else {
                     format!("g. {day}")
                 },
-                FontId::proportional(10.0),
+                fp(k, 10.0),
                 if is_match && !is_today {
                     Colors::ACCENT
                 } else {
@@ -1389,24 +1475,24 @@ impl AndroidApp {
             } else {
                 "Continua ›"
             },
-            FontId::proportional(15.0),
+            fp(k, 15.0),
             Colors::HOME_TXT,
         );
 
         // 2. The rail: black, fixed, the rooms the seat may enter.
         let body = Rect::from_min_max(Pos2::new(full.min.x, top.max.y), full.max);
-        let rail = Rect::from_min_max(body.min, Pos2::new(body.min.x + RAIL, body.max.y));
+        let rail = Rect::from_min_max(body.min, Pos2::new(body.min.x + rail_w, body.max.y));
         ui.painter()
             .rect_filled(rail, CornerRadius::ZERO, Colors::RAIL);
         let unread = self.unread();
         // Six rooms must fit 360 dp of height: the items shrink to 48 px,
         // never below.
         let rooms = Room::of_seat(Seat::Allenatore);
-        let item = ((rail.height() - 8.0) / 6.0 - 6.0).clamp(48.0, 56.0);
+        let item = ((rail.height() - 8.0) / 6.0 - 6.0).clamp(48.0, mx.item_max);
         for (i, room) in rooms.iter().enumerate() {
             let r = Rect::from_min_size(
                 Pos2::new(rail.min.x + 6.0, rail.min.y + 8.0 + i as f32 * (item + 6.0)),
-                Vec2::new(RAIL - 12.0, item),
+                Vec2::new(rail_w - 12.0, item),
             );
             if ui
                 .interact(r, ui.id().with(("croom", i)), Sense::click())
@@ -1449,7 +1535,7 @@ impl AndroidApp {
                 Pos2::new(r.center().x, r.max.y - 8.0),
                 Align2::CENTER_CENTER,
                 room.label(),
-                FontId::proportional(9.5),
+                fp(k, 9.5),
                 color,
             );
         }
@@ -1460,7 +1546,7 @@ impl AndroidApp {
         let tabs = Rect::from_min_size(area.min, Vec2::new(area.width(), 40.0));
         let mut x = tabs.min.x;
         for (i, pg) in pages.iter().enumerate() {
-            let font = FontId::proportional(14.0);
+            let font = fp(k, 14.0);
             let w = ui
                 .painter()
                 .layout_no_wrap(pg.label().to_string(), font.clone(), Colors::TEXT)
@@ -1613,12 +1699,13 @@ impl AndroidApp {
     /// the man tapped named above it, the phases as 48 px targets below.
     fn page_tattica(&mut self, ui: &egui::Ui, page: Rect) {
         const TOUCH: f32 = 48.0;
+        let k = self.m.text;
         let board = Rect::from_min_max(
             Pos2::new(page.min.x, page.min.y + 30.0),
             Pos2::new(page.max.x, page.max.y - TOUCH - 8.0),
         );
         let xi = self.proposal_shirts();
-        if let Some(i) = Self::paint_board(ui, board, self.phase, &xi, self.picked) {
+        if let Some(i) = Self::paint_board(ui, board, self.phase, &xi, self.picked, k) {
             self.picked = if self.picked == Some(i) {
                 None
             } else {
@@ -1649,7 +1736,7 @@ impl AndroidApp {
             p,
             Pos2::new(page.min.x + 2.0, page.min.y + 4.0),
             &head,
-            FontId::proportional(13.0),
+            fp(k, 13.0),
             if picked.is_some() {
                 Colors::TEXT
             } else {
@@ -1691,7 +1778,7 @@ impl AndroidApp {
                 r.center(),
                 Align2::CENTER_CENTER,
                 *lab,
-                FontId::proportional(13.0),
+                fp(k, 13.0),
                 if active { Colors::TEXT } else { Colors::MUTED },
             );
         }
@@ -1719,6 +1806,7 @@ impl AndroidApp {
         phase: Phase,
         xi: &[(u32, u32)],
         picked: Option<usize>,
+        k: f32,
     ) -> Option<usize> {
         // The pitch keeps its proportions (105 x 68), centred in the area.
         let ratio = 105.0 / 68.0;
@@ -1779,7 +1867,7 @@ impl AndroidApp {
                 dot,
                 Align2::CENTER_CENTER,
                 label,
-                FontId::proportional(13.0),
+                fp(k, 13.0),
                 Colors::HOME_TXT,
             );
         }
@@ -1788,11 +1876,24 @@ impl AndroidApp {
 
     /// The day page: the day's appointments on the left (still the
     /// prototype's, and it says so), the next match on the right.
+    #[allow(clippy::many_single_char_names)]
     fn page_giornata(&self, ui: &egui::Ui, page: Rect, today: u32) {
+        let k = self.m.text;
         let p = ui.painter();
-        let split = page.min.x + page.width() * 0.56;
-        let left = Rect::from_min_max(page.min, Pos2::new(split - 6.0, page.max.y));
-        let right = Rect::from_min_max(Pos2::new(split + 6.0, page.min.y), page.max);
+        // Piccolo: one column, the match on top and the day under it.
+        let (left, right) = if self.m.preset == Preset::Piccolo {
+            let cut = page.min.y + 126.0;
+            (
+                Rect::from_min_max(Pos2::new(page.min.x, cut + 6.0), page.max),
+                Rect::from_min_max(page.min, Pos2::new(page.max.x, cut - 6.0)),
+            )
+        } else {
+            let split = page.min.x + page.width() * 0.56;
+            (
+                Rect::from_min_max(page.min, Pos2::new(split - 6.0, page.max.y)),
+                Rect::from_min_max(Pos2::new(split + 6.0, page.min.y), page.max),
+            )
+        };
         for r in [left, right] {
             p.rect_filled(r, CornerRadius::same(12), Colors::PANEL);
         }
@@ -1803,18 +1904,12 @@ impl AndroidApp {
             1 => "Domani".to_string(),
             n => format!("Tra {n} giorni"),
         };
-        p.text(
-            lc.min,
-            Align2::LEFT_TOP,
-            title,
-            FontId::proportional(17.0),
-            Colors::TEXT,
-        );
+        p.text(lc.min, Align2::LEFT_TOP, title, fp(k, 17.0), Colors::TEXT);
         p.text(
             Pos2::new(lc.max.x, lc.min.y + 4.0),
             Align2::RIGHT_TOP,
             "impegni: anteprima",
-            FontId::proportional(10.0),
+            fp(k, 10.0),
             Colors::ACCENT.gamma_multiply(0.8),
         );
         let appointments = [
@@ -1852,7 +1947,7 @@ impl AndroidApp {
                 Pos2::new(lc.min.x, y + 2.0),
                 Align2::LEFT_TOP,
                 time,
-                FontId::monospace(12.0),
+                fm(k, 12.0),
                 Colors::MUTED,
             );
             p.circle_filled(Pos2::new(lc.min.x + 54.0, y + 9.0), 4.5, dot);
@@ -1860,7 +1955,7 @@ impl AndroidApp {
                 p,
                 Pos2::new(lc.min.x + 68.0, y),
                 title,
-                FontId::proportional(14.0),
+                fp(k, 14.0),
                 Colors::TEXT,
                 lc.width() - 68.0,
             );
@@ -1868,7 +1963,7 @@ impl AndroidApp {
                 p,
                 Pos2::new(lc.min.x + 68.0, y + 19.0),
                 detail,
-                FontId::proportional(11.5),
+                fp(k, 11.5),
                 Colors::MUTED,
                 lc.width() - 68.0,
             );
@@ -1880,7 +1975,7 @@ impl AndroidApp {
             rc.min,
             Align2::LEFT_TOP,
             "PROSSIMA PARTITA",
-            FontId::proportional(10.5),
+            fp(k, 10.5),
             Colors::MUTED,
         );
         let (Some(c), Some(fx)) = (
@@ -1911,7 +2006,7 @@ impl AndroidApp {
                 p,
                 Pos2::new(rc.min.x + 16.0, y),
                 &name(club),
-                FontId::proportional(17.0),
+                fp(k, 17.0),
                 Colors::TEXT,
                 rc.width() - 16.0,
             );
@@ -1931,10 +2026,13 @@ impl AndroidApp {
             Pos2::new(rc.min.x, y + 4.0),
             Align2::LEFT_TOP,
             format!("Giornata {} · {place} · {when}", fx.matchday + 1),
-            FontId::proportional(12.0),
+            fp(k, 12.0),
             Colors::MUTED,
         );
         y += 34.0;
+        if y + 40.0 > rc.max.y {
+            return;
+        }
         p.line_segment(
             [Pos2::new(rc.min.x, y), Pos2::new(rc.max.x, y)],
             Stroke::new(1.0_f32, Colors::LINE),
@@ -1951,7 +2049,7 @@ impl AndroidApp {
                 Pos2::new(rc.min.x, y),
                 Align2::LEFT_TOP,
                 line,
-                FontId::proportional(12.5),
+                fp(k, 12.5),
                 Colors::TEXT,
             );
             y += 20.0;
@@ -1961,6 +2059,7 @@ impl AndroidApp {
     /// The squad page: every man as the coach sees him (plane C words for
     /// the body), the vice's eleven first.
     fn page_rosa(&self, ui: &mut egui::Ui, page: Rect) {
+        let k = self.m.text;
         let Some(c) = self.career.as_ref() else {
             return;
         };
@@ -1983,7 +2082,11 @@ impl AndroidApp {
                         .striped(false)
                         .show(ui, |ui| {
                             for h in ["#", "GIOCATORE", "RUOLO", "ETÀ", "CONDIZIONE", "AMMONIZ."] {
-                                ui.label(egui::RichText::new(h).size(10.0).color(Colors::MUTED));
+                                ui.label(
+                                    egui::RichText::new(h)
+                                        .size(fs(k, 10.0))
+                                        .color(Colors::MUTED),
+                                );
                             }
                             ui.end_row();
                             for (n, m) in squad.iter().enumerate() {
@@ -1992,26 +2095,28 @@ impl AndroidApp {
                                 ui.label(
                                     egui::RichText::new(m.shirt.to_string())
                                         .monospace()
-                                        .size(13.0)
+                                        .size(fs(k, 13.0))
                                         .color(if first { Colors::ACCENT } else { Colors::MUTED }),
                                 );
                                 ui.label(
-                                    egui::RichText::new(&m.name).size(13.5).color(Colors::TEXT),
+                                    egui::RichText::new(&m.name)
+                                        .size(fs(k, 13.5))
+                                        .color(Colors::TEXT),
                                 );
                                 ui.label(
                                     egui::RichText::new(role_it(&m.role))
-                                        .size(12.5)
+                                        .size(fs(k, 12.5))
                                         .color(Colors::MUTED),
                                 );
                                 ui.label(
                                     egui::RichText::new(m.age.to_string())
-                                        .size(12.5)
+                                        .size(fs(k, 12.5))
                                         .color(Colors::MUTED),
                                 );
-                                ui.label(egui::RichText::new(state).size(12.5).color(col));
+                                ui.label(egui::RichText::new(state).size(fs(k, 12.5)).color(col));
                                 ui.label(
                                     egui::RichText::new(m.cautions.to_string())
-                                        .size(12.5)
+                                        .size(fs(k, 12.5))
                                         .color(Colors::MUTED),
                                 );
                                 ui.end_row();
@@ -2023,6 +2128,7 @@ impl AndroidApp {
 
     /// The table page (plane B), the human club marked.
     fn page_classifica(&self, ui: &mut egui::Ui, page: Rect) {
+        let k = self.m.text;
         let Some(c) = self.career.as_ref() else {
             return;
         };
@@ -2039,7 +2145,11 @@ impl AndroidApp {
                         .spacing([18.0, 8.0])
                         .show(ui, |ui| {
                             for h in ["", "SQUADRA", "G", "V", "N", "P", "GF", "GS", "PT"] {
-                                ui.label(egui::RichText::new(h).size(10.0).color(Colors::MUTED));
+                                ui.label(
+                                    egui::RichText::new(h)
+                                        .size(fs(k, 10.0))
+                                        .color(Colors::MUTED),
+                                );
                             }
                             ui.end_row();
                             for (pos, line) in table.iter().enumerate() {
@@ -2055,18 +2165,20 @@ impl AndroidApp {
                                 ui.label(
                                     egui::RichText::new((pos + 1).to_string())
                                         .monospace()
-                                        .size(12.0)
+                                        .size(fs(k, 12.0))
                                         .color(Colors::MUTED),
                                 );
-                                ui.label(egui::RichText::new(name).size(13.0).color(col));
+                                ui.label(egui::RichText::new(name).size(fs(k, 13.0)).color(col));
                                 for v in [r.played, r.won, r.drawn, r.lost, r.scored, r.conceded] {
                                     ui.label(
-                                        egui::RichText::new(v.to_string()).size(12.5).color(col),
+                                        egui::RichText::new(v.to_string())
+                                            .size(fs(k, 12.5))
+                                            .color(col),
                                     );
                                 }
                                 ui.label(
                                     egui::RichText::new(r.points.to_string())
-                                        .size(13.0)
+                                        .size(fs(k, 13.0))
                                         .strong()
                                         .color(col),
                                 );
@@ -2079,6 +2191,7 @@ impl AndroidApp {
 
     /// The post: newest first; a tap opens the page the message is about.
     fn page_posta(&mut self, ui: &mut egui::Ui, page: Rect) {
+        let k = self.m.text;
         let post = self.post();
         ui.painter()
             .rect_filled(page, CornerRadius::same(12), Colors::PANEL);
@@ -2089,7 +2202,7 @@ impl AndroidApp {
                     egui::RichText::new(
                         "Nessun messaggio: la stagione non ha ancora detto niente del club.",
                     )
-                    .size(13.0)
+                    .size(fs(k, 13.0))
                     .color(Colors::MUTED),
                 );
             }
@@ -2106,18 +2219,18 @@ impl AndroidApp {
                                     ui.label(
                                         egui::RichText::new(format!("g. {}", m.day))
                                             .monospace()
-                                            .size(11.0)
+                                            .size(fs(k, 11.0))
                                             .color(Colors::MUTED),
                                     );
                                     ui.vertical(|ui| {
                                         ui.label(
                                             egui::RichText::new(&m.title)
-                                                .size(14.0)
+                                                .size(fs(k, 14.0))
                                                 .color(Colors::TEXT),
                                         );
                                         ui.label(
                                             egui::RichText::new(&m.detail)
-                                                .size(11.5)
+                                                .size(fs(k, 11.5))
                                                 .color(Colors::MUTED),
                                         );
                                     });
@@ -2140,6 +2253,7 @@ impl AndroidApp {
     /// The club's calendar: every match, played with its score, to come
     /// with how far it is.
     fn page_calendario(&self, ui: &mut egui::Ui, page: Rect, today: u32) {
+        let k = self.m.text;
         let Some(c) = self.career.as_ref() else {
             return;
         };
@@ -2164,7 +2278,11 @@ impl AndroidApp {
                 .show(ui, |ui| {
                     egui::Grid::new("ccal").spacing([18.0, 8.0]).show(ui, |ui| {
                         for h in ["GIORNATA", "", "PARTITA", "RISULTATO"] {
-                            ui.label(egui::RichText::new(h).size(10.0).color(Colors::MUTED));
+                            ui.label(
+                                egui::RichText::new(h)
+                                    .size(fs(k, 10.0))
+                                    .color(Colors::MUTED),
+                            );
                         }
                         ui.end_row();
                         for f in &fixtures {
@@ -2172,7 +2290,7 @@ impl AndroidApp {
                             ui.label(
                                 egui::RichText::new((f.matchday + 1).to_string())
                                     .monospace()
-                                    .size(12.0)
+                                    .size(fs(k, 12.0))
                                     .color(Colors::MUTED),
                             );
                             ui.label(
@@ -2181,12 +2299,12 @@ impl AndroidApp {
                                 } else {
                                     "trasferta"
                                 })
-                                .size(11.5)
+                                .size(fs(k, 11.5))
                                 .color(Colors::MUTED),
                             );
                             ui.label(
                                 egui::RichText::new(format!("{} – {}", club(f.home), club(f.away)))
-                                    .size(13.0)
+                                    .size(fs(k, 13.0))
                                     .color(Colors::TEXT),
                             );
                             let res = f.score.map_or_else(
@@ -2197,7 +2315,7 @@ impl AndroidApp {
                                 },
                                 |(h, a)| format!("{h} – {a}"),
                             );
-                            ui.label(egui::RichText::new(res).size(13.0).color(if next {
+                            ui.label(egui::RichText::new(res).size(fs(k, 13.0)).color(if next {
                                 Colors::ACCENT
                             } else {
                                 Colors::TEXT
@@ -2229,7 +2347,18 @@ impl eframe::App for AndroidApp {
             self.match_view.advance(ctx.input(|i| i.stable_dt));
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         }
-        let size = ctx.screen_rect().size();
+        // The preset reads the screen as it is (before the zoom); a tablet
+        // is the same shell drawn larger, spacing and icons included.
+        let size = ctx.screen_rect().size() * ctx.zoom_factor();
+        self.m = Metrics::of(Preset::of(size));
+        let zoom = if self.m.preset == Preset::Grande {
+            1.25
+        } else {
+            1.0
+        };
+        if (ctx.zoom_factor() - zoom).abs() > f32::EPSILON {
+            ctx.set_zoom_factor(zoom);
+        }
         self.view = if size.x > size.y {
             ViewMode::C
         } else {
@@ -2300,6 +2429,19 @@ mod tests {
         shirts.sort_unstable();
         shirts.dedup();
         assert_eq!(shirts.len(), 11);
+    }
+
+    /// The preset follows the short side: an older phone, most phones, a
+    /// tablet; turning the screen does not change it.
+    #[test]
+    fn the_preset_follows_the_short_side() {
+        assert_eq!(Preset::of(Vec2::new(640.0, 360.0)), Preset::Piccolo);
+        assert_eq!(Preset::of(Vec2::new(844.0, 390.0)), Preset::Medio);
+        assert_eq!(Preset::of(Vec2::new(390.0, 844.0)), Preset::Medio);
+        assert_eq!(Preset::of(Vec2::new(1280.0, 800.0)), Preset::Grande);
+        for p in [Preset::Piccolo, Preset::Medio, Preset::Grande] {
+            assert!(Metrics::of(p).item_max >= 48.0, "{p:?}");
+        }
     }
 
     #[test]
