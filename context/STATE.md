@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `cd60a71` - "test: lock the side and the spot of a ball out at the corner"
+**Last commit verified:** `17763e1` - "chore: the repo audit's first fixes (dead code, stale docs)"
 
 ## Active mandate (2026-11-16)
 
@@ -19,7 +19,7 @@ L2 no. First item executed: the merge of `docs/l1-europe-and-breaks` (the L1 pla
 
 ## Where we are (2026-11-30)
 
-- **Engine SIM 252, season SEASON 13, 752 tests; the Android rooms merged (decision BP).** The history of every bump is in `L0-match/CHANGELOG-SIM.md` and `L1-season/CHANGELOG-SEASON.md`; the measures in `context/plans/L0-CALIBRATION.md`.
+- **Engine SIM 252, season SEASON 13, 751 tests; the Android rooms merged (decision BP).** The history of every bump is in `L0-match/CHANGELOG-SIM.md` and `L1-season/CHANGELOG-SEASON.md`; the measures in `context/plans/L0-CALIBRATION.md`.
 - **L0 closes at 24 of 24 metrics** (maintainer, 30/11). At SIM 252 on 42..101: 16 of the 20 comparable covered with the envelope, 13 with Mid/Normal (corners now in; goals 3,23); uncovered `aerial_duels`, `ground_duels`, `throw_ins`, `clearances`; crosses, interceptions and the two stoppage times still to be made comparable with the source's definition. The largest single cause found: the play does not go wide (from inside, passes to the flank 2,3-5 times rarer than real), which thins crosses, aerial duels, throw-ins, clearances and corners together (DD?-G, OI-116; `L0-CALIBRATION.md` "throw_ins ... where the ball goes out").
 - **L1, the coach's rings** (`plans/L1-COACH-STUDY.md` §7): 1-3 done; 4 the injury mechanism (ADR-125, off until `muscle_limit` has its verified source); 5 the coach changes what he sees (ADR-127, SIM 250); 6 the named takers (ADR-128, SEASON 13); 7 the agenda next. **L1 closes on season realism (decision Y)**, measured by `ds-standings --example season_realism` against 11 real Serie A seasons (openfootball): **1 of 6** at seeds 42..44; the away side wins half the matches (real 31%), draws 14%, 4,17 goals a match. The asymmetry is the engine's: in 200 friendlies (42..241) the away side won 104 against 59 (goals 382 against 256). Fixed at SIM 251 (the home side stood mirrored, `shape::place`) and SIM 252 (the offer's ties went to the smaller pitch coordinate, `TeamView::act_target`): two identical squads now win 14 against 14, goals 67 against 66 (seeds 42..81). Next: the season realism measured again, then the goals a match (4,17 in the season against 2,77) (`L0-CALIBRATION.md` §251, §252).
 - **Open for the maintainer:** DD?-A..E and DD?-G, under "For the maintainer".
