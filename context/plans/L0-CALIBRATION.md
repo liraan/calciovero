@@ -1752,6 +1752,18 @@ ADR-071's amendment (off-ball place read by the player, not imposed)
 makes the ADR-070 pressure twin green again without touching seeds or assertions,
 and the count stays 6/22: the two causes are coupled in golden 165. In SIM 166 ADR-083 gives rolling back to the loose ball without new numbers; golden and count stay 6/22, and the maintainer in 2.5D sees the same scene: the defect is not that the ball is still, but that gaining possession is not yet a player's action with his abilities.
 
+## `throw_ins` 20,47 against 42,75: where the ball goes out (2026-11-30, SIM 248, operator order 9)
+
+Read-only, no model change. Real side: the raw Wyscout soccer-logs Serie A 2017-18 (380 matches, CC BY 4.0), `tools/ds-reference/probes/wyscout_touchline.py`; engine side: SIM 248, seeds 42..61, `examples/throw_in_origin_probe.rs`, `duel_touchline_probe.rs`, `ball_lane_probe.rs`. The count is not the gap: the raw gives 42,72 throw-ins a match (the band's 42,75) and every engine exit over the touchline has its `ThrowIn` (`referee.rs:158-206`).
+
+**The act before the throw-in, per match (real / engine):** passes of every kind 10,25 / 10,95; clearances 9,33 / 7,25; **ground and aerial duels 13,39 / ~0,10**; **`Touch` (deflections, failed controls) 8,41 / 0**. Passes and clearances are already real; the missing ~21 a match are the contact and the touch.
+
+**Two causes on the pitch, both measured:**
+1. **The play lives away from the touchline.** On-ball open-play events within 5 m of a touchline: real 13,66%, engine (ticks with a carrier) 3,39%; within 10 m: 30,53% against 10,65%. Ground duels within 10 m: real 37,5% of the rows, engine 7,9%. The wide man is there (with the ball, the side's man nearest a touchline: engine median 5,6 m, Metrica 4 m, §"The width of the game"): what is missing is the ball going to him and staying on the flank — the same finding of 15/11 ("missing is the pass to the line"), still true at 248.
+2. **The contact never sends the ball out.** After an engine ground duel the next act is a throw-in 0,05% of the time (0,10 a match; of 57,6 loose balls a match, none); the real rate is 10,1% of the rows within 5 m of the line, 4,8% at 5-10 m, 1,2% at 10-20 m, 0,3% beyond. The engine's tackle won gives the defender the ball at his feet in the same tick (`duels.rs` `challenge_carrier`: `winner == challenger` → `set_carrier`), the declared distance of ADR-042 ("no body control, maximal force, posture or point of impact yet"); the loose ball always runs away from the defender at 5 m/s (`loose_from_contact`, Metrica median). With the engine's own duel positions and the real exit rates (per contest, twice the per-row rate) the contact alone would give about 3,6 throw-ins a match; with the real positions too, about 6,6.
+
+**What is not a cause:** the shape's width (`block.json`, 47,3 m with the ball, measured) and the count. **Next:** (1) why the ball does not go to the wide man — the pass value toward the flank against the inside, a choice question, read in `read.rs` with a twin, never a weight; (2) the contact that knocks the ball away is a doctrine question (DD?-F in `STATE.md`). Nothing is tuned (A5-bis).
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.
