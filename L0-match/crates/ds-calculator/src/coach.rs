@@ -55,13 +55,45 @@ pub fn adapted(idea: f64, adaptability: f64, pressure: f64) -> f64 {
 /// the same coach reads the same man the same way.
 #[must_use]
 pub fn read_fatigue(fatigue: f64, reading: f64) -> f64 {
+    read(fatigue, reading)
+}
+
+/// A quality in `[0, 1]` as the coach reads it: the same rounding as
+/// [`read_fatigue`] (ADR-127 §2, ADR-128 §2).
+#[must_use]
+pub fn read(value: f64, reading: f64) -> f64 {
     let step = (1.0 - reading.clamp(0.0, 1.0)).max(1e-9);
-    ((fatigue.clamp(0.0, 1.0) / step).round() * step).min(1.0)
+    ((value.clamp(0.0, 1.0) / step).round() * step).min(1.0)
+}
+
+/// How a coach ranks his men by a quality, as he reads it (ADR-128 §2).
+///
+/// The best first; between two he reads the same, the one earlier in the
+/// list (the lower identity). Indices into `qualities`.
+#[must_use]
+pub fn rank_read(qualities: &[f64], reading: f64) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..qualities.len()).collect();
+    order.sort_by(|a, b| {
+        read(qualities[*b], reading)
+            .total_cmp(&read(qualities[*a], reading))
+            .then(a.cmp(b))
+    });
+    order
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{adapted, read_fatigue, role_fit, third};
+    use super::{adapted, rank_read, read_fatigue, role_fit, third};
+
+    /// Twin (ADR-128 §2): the same two men, two coaches differing only in
+    /// reading. The sharp one names the truly better taker; the poor one
+    /// reads them alike and names the first of the list.
+    #[test]
+    fn a_poor_reader_names_the_first_of_two_he_reads_alike() {
+        let quality = [0.62, 0.71];
+        assert_eq!(rank_read(&quality, 0.99), vec![1, 0]);
+        assert_eq!(rank_read(&quality, 0.5), vec![0, 1]);
+    }
 
     /// ADR-127 §2: with no reading he tells only fresh from spent; a sharp
     /// coach tells apart two men a poor one reads the same.

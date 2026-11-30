@@ -409,6 +409,17 @@ impl Board {
     }
 }
 
+/// The set-piece takers a coach names before the match (ADR-128 §1).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Takers {
+    /// The penalty order: the match's taker first, then the shoot-out's.
+    pub penalty: Vec<ds_core::ids::PlayerId>,
+    /// Who takes the corners.
+    pub corner: Option<ds_core::ids::PlayerId>,
+    /// Who takes the free kicks in shooting range.
+    pub free_kick: Option<ds_core::ids::PlayerId>,
+}
+
 /// The most substitutions a side may make (Law 3).
 pub const MAX_SUBSTITUTIONS: usize = 5;
 
@@ -444,6 +455,10 @@ pub struct Squad {
     /// the season; a squad without one reads its men's true fatigue.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub coach: Option<ds_core::ids::PlayerId>,
+    /// The set-piece takers the coach named before the match (ADR-128);
+    /// none: the engine reads the taker at the restart, as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub takers: Option<Takers>,
     /// The coach's board (decision AL): where each slot stands in the
     /// block, with the ball and without. The default is the 4-4-2.
     #[serde(default)]
@@ -489,6 +504,7 @@ impl Squad {
             substitutions: Vec::new(),
             coach_reacts: true,
             coach: None,
+            takers: None,
             board: Board::default(),
             instructions: Vec::new(),
         })
@@ -499,6 +515,13 @@ impl Squad {
     #[must_use]
     pub const fn with_coach_reacting(mut self, on: bool) -> Self {
         self.coach_reacts = on;
+        self
+    }
+
+    /// The same squad with the takers its coach named (ADR-128 §1).
+    #[must_use]
+    pub fn with_takers(mut self, takers: Takers) -> Self {
+        self.takers = Some(takers);
         self
     }
 

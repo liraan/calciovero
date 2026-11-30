@@ -6,6 +6,10 @@ This file records every bump of `SEASON_VERSION` (`L1-season/crates/ds-season/sr
 
 ---
 
+## 13 — the coach names the takers (ADR-128, DD-127)
+
+`ds-matchday` gives each squad the takers its coach named before the match (`ds_coach::takers`): among the outfield men of the eleven, the penalty order by finishing and the corner and free-kick taker by passing, each by the quality of his better foot as his `coach_reading` reads it (the lower identity between two he reads the same). In the match the named man takes the penalty, the corner and the free kick in shooting range if he is on the pitch; the shoot-out follows the named order. A squad without takers reads the taker at the restart as before: golden L0 unchanged. The small golden regenerated.
+
 ## 12 — the coach sits on the bench (ADR-127, DD-126)
 
 `ds-matchday` puts the club's coach on its squad (`Squad.coach`, his identity `COACH_KEY_BASE + club`): during the match he reads his men's fatigue rounded by his `coach_reading` root and, between two he reads the same, takes off the one on a yellow (SIM 250). The small golden regenerated.

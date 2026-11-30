@@ -262,6 +262,38 @@ impl GroundTruth {
         ds_calculator::coach::read_fatigue(fatigue, self.vault.person_root(coach, "coach_reading"))
     }
 
+    /// The set-piece takers `coach` names among `men` (ADR-128 §2): the
+    /// penalty order by finishing, the deliverers by passing, each by the
+    /// quality of his better foot as the coach reads it. The vault stays
+    /// shut (ADR-112): only the order leaves it.
+    pub fn coach_names_takers(
+        &mut self,
+        coach: ds_core::ids::PlayerId,
+        men: &[ds_core::ids::PlayerId],
+    ) -> (Vec<ds_core::ids::PlayerId>, Vec<ds_core::ids::PlayerId>) {
+        let reading = self.vault.person_root(coach, "coach_reading");
+        let mut finish = Vec::with_capacity(men.len());
+        let mut deliver = Vec::with_capacity(men.len());
+        for id in men {
+            let t = self.latents_for(*id).technical;
+            let feet = (t.left_foot, t.right_foot);
+            finish.push(f64::from(ds_calculator::kick::set_piece_quality(
+                t.finishing,
+                feet,
+            )));
+            deliver.push(f64::from(ds_calculator::kick::set_piece_quality(
+                t.passing, feet,
+            )));
+        }
+        let pick = |q: &[f64]| -> Vec<ds_core::ids::PlayerId> {
+            ds_calculator::coach::rank_read(q, reading)
+                .into_iter()
+                .map(|i| men[i])
+                .collect()
+        };
+        (pick(&finish), pick(&deliver))
+    }
+
     /// The coach's plan (ADR-114 §4): the block (0 low, 1 middle, 2 high) and
     /// the width (0 narrow, 1 normal, 2 wide), from his game idea, the block
     /// moved by his adaptability against the opponent's strength (ADR-114,

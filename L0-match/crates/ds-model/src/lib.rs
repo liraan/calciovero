@@ -32,7 +32,7 @@ pub use player::{PhysicalStateMinimal, Player, PsychologicalStateMinimal, RoleId
 pub use referee::Referee;
 pub use squad::{
     BlockHeight, Board, Channel, Drawing, FormationId, Instruction, Intention, MAX_SUBSTITUTIONS,
-    OnLoss, OnWin, Order, Quick, Spot, Squad, Substitution, Task, TeamOrders, Width,
+    OnLoss, OnWin, Order, Quick, Spot, Squad, Substitution, Takers, Task, TeamOrders, Width,
 };
 
 /// Returns the version of `ds-model`, as declared in `Cargo.toml`.

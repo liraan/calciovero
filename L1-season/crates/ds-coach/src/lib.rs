@@ -166,6 +166,39 @@ pub fn choose(pack: &Pack, world_seed: u64, club: u32, today: &Today) -> Lineup 
     }
 }
 
+/// The takers `club`'s coach names before the match (ADR-128 §1-2), among
+/// the outfield men of the eleven of `lineup`, as real identities: the
+/// penalty order (five at most), the corner and the free-kick taker.
+#[must_use]
+pub fn takers(
+    pack: &Pack,
+    world_seed: u64,
+    club: u32,
+    lineup: &Lineup,
+) -> (Vec<u32>, Option<u32>, Option<u32>) {
+    let squad = ds_roster::make_squad(pack, world_seed, club);
+    let mut eleven: Vec<(PlayerId, String)> = lineup
+        .places
+        .iter()
+        .take(11)
+        .filter_map(|id| squad.iter().find(|p| p.id == *id))
+        .filter(|p| p.role != "goalkeeper")
+        .map(|p| (PlayerId::new(p.id, 0), p.role.clone()))
+        .collect();
+    // Between two he reads the same, the lower identity (ADR-128 §2).
+    eleven.sort_by_key(|(id, _)| id.slot());
+    let men: Vec<PlayerId> = eleven.iter().map(|(id, _)| *id).collect();
+    let mut actor = ds_orchestrator::GroundTruth::for_world(world_seed, &eleven);
+    let coach = PlayerId::new(COACH_KEY_BASE + club, 0);
+    let (finish, deliver) = actor.coach_names_takers(coach, &men);
+    let best = deliver.first().map(|p| p.slot());
+    (
+        finish.iter().take(5).map(|p| p.slot()).collect(),
+        best,
+        best,
+    )
+}
+
 /// Reads a line-up back from its event.
 #[must_use]
 pub fn lineup_of(e: &SeasonEvent) -> Option<Lineup> {

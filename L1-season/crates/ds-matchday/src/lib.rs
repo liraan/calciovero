@@ -24,7 +24,7 @@ use ds_core::ids::{MatchId, PlayerId, RefereeId, SquadId};
 use ds_model::{
     BlockHeight, FormationId, Instruction, Intention, Match, MatchRules, MatchSeed, Order,
     PhysicalStateMinimal, Pitch, Player as MatchPlayer, PsychologicalStateMinimal, Referee, RoleId,
-    Squad, Width,
+    Squad, Takers, Width,
 };
 use ds_roster::Player;
 use ds_season_api::{
@@ -115,6 +115,23 @@ fn side(
     Ok((squad, keys))
 }
 
+/// The takers named by real identity, at their places in the match.
+fn named(
+    (penalty, corner, free_kick): (Vec<u32>, Option<u32>, Option<u32>),
+    keys: &[(PlayerId, PlayerId)],
+) -> Takers {
+    let place = |real: u32| {
+        keys.iter()
+            .find(|(_, r)| r.slot() == real)
+            .map(|(slot, _)| *slot)
+    };
+    Takers {
+        penalty: penalty.into_iter().filter_map(place).collect(),
+        corner: corner.and_then(place),
+        free_kick: free_kick.and_then(place),
+    }
+}
+
 /// What `build` returns: the match, the place→identity keys and the real
 /// men's roles (DD-114).
 pub type BuiltMatch = (Match, Vec<(PlayerId, PlayerId)>, Vec<(PlayerId, String)>);
@@ -144,6 +161,15 @@ pub fn build(
         .collect();
     let (home, mut keys) = side(&home_squad, lineups.0, 0, start)?;
     let (away, away_keys) = side(&away_squad, lineups.1, 100, start)?;
+    // The takers each coach named, at the places of the match (ADR-128).
+    let home = home.with_takers(named(
+        ds_coach::takers(pack, world_seed, f.home, lineups.0),
+        &keys,
+    ));
+    let away = away.with_takers(named(
+        ds_coach::takers(pack, world_seed, f.away, lineups.1),
+        &away_keys,
+    ));
     keys.extend(away_keys);
     let match_id = MatchId::new(f.id + 1, 0);
     let m = Match::new(

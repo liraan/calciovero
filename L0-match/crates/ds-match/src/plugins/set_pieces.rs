@@ -255,6 +255,35 @@ impl MatchState {
                 return Some(t);
             }
         }
+        // The man his coach named (ADR-128 §3), if he is on the pitch: the
+        // penalty, the corner, and the free kick in shooting range (the
+        // range that forms the wall); otherwise the reading below.
+        if let Some(t) = &squad.takers {
+            let on = |id: &PlayerId| self.spatial.agent(*id).is_some();
+            let (length, width) = pitch_cm(ctx);
+            let goal_x = if restart.side == crate::rules::Side::Home {
+                length
+            } else {
+                0
+            };
+            let d = dmath::hypot(
+                f64::from(restart.spot.0 - goal_x),
+                f64::from(restart.spot.1 - width / 2),
+            );
+            #[allow(clippy::cast_precision_loss)]
+            let in_range = d <= ds_orchestrator::ShotChoiceBalance::load().shot_range_cm as f64;
+            let named = match restart.kind {
+                RestartKind::Penalty => t.penalty.iter().copied().find(|id| on(id)),
+                RestartKind::Corner => t.corner.filter(|id| on(id)),
+                RestartKind::FreeKick | RestartKind::IndirectFreeKick if in_range => {
+                    t.free_kick.filter(|id| on(id))
+                }
+                _ => None,
+            };
+            if named.is_some() {
+                return named;
+            }
+        }
         let nearest = nearest_in_squad(&self.spatial, squad, restart.spot);
         // The goal kick belongs to the man with the gloves, not to the
         // formation's first slot after a send-off in play (SIM 238, #5).
@@ -457,6 +486,15 @@ impl MatchState {
             .filter(|id| self.spatial.agent(*id).is_some())
             .collect();
         let mut order = Vec::new();
+        // The order his coach named comes first (ADR-128 §3).
+        if let Some(t) = &squad.takers {
+            for id in &t.penalty {
+                if order.len() < count && left.contains(id) {
+                    left.retain(|x| x != id);
+                    order.push(*id);
+                }
+            }
+        }
         while order.len() < count {
             let Some(best) = ctx.hidden.set_piece_taker(&left, true) else {
                 break;
@@ -788,6 +826,55 @@ mod tests {
             assert_eq!(got, best, "{kind:?}");
             assert_ne!(best, nearest, "{kind:?}: the best foot is not the nearest");
         }
+    }
+
+    /// Twin (ADR-128 §3): the same corner and the same free kicks, with and
+    /// without the takers the coach named. Named, his man goes to the
+    /// corner however far he stands; at a free kick in shooting range too;
+    /// at one far from goal the engine's reading stays.
+    #[test]
+    fn the_named_taker_goes_to_the_ball() {
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let named = m.home.players[2].id;
+        let with = |kind: RestartKind, spot: (i32, i32), takers: bool| {
+            let mut m = m.clone();
+            if takers {
+                m.home.takers = Some(ds_model::Takers {
+                    penalty: vec![named],
+                    corner: Some(named),
+                    free_kick: Some(named),
+                });
+            }
+            let mut hidden = GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: crate::context::MatchConfig::default(),
+            };
+            let s = MatchState::new(&m);
+            s.restart_taker(
+                &mut ctx,
+                &crate::rules::Restart {
+                    side: Side::Home,
+                    spot,
+                    kind,
+                },
+            )
+        };
+        let corner = (10_500, 0);
+        assert_eq!(with(RestartKind::Corner, corner, true), Some(named));
+        assert_ne!(with(RestartKind::Corner, corner, false), Some(named));
+        assert_eq!(
+            with(RestartKind::FreeKick, (8_500, 3_400), true),
+            Some(named)
+        );
+        let far = (3_000, 3_400);
+        assert_eq!(
+            with(RestartKind::FreeKick, far, true),
+            with(RestartKind::FreeKick, far, false)
+        );
     }
 
     /// SIM 183 (DD-40, ADR-098): after a goal the side that scored runs to
