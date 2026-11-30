@@ -1299,8 +1299,11 @@ impl AndroidApp {
             Pos2::new(top.min.x + 168.0, top.min.y + 4.0),
             Pos2::new(top.max.x - adv_w - 16.0, top.max.y - 4.0),
         );
-        let dw = strip.width() / 7.0;
-        for i in 0..7_u32 {
+        // A small screen (an older phone, 640 dp wide) shows five days, so
+        // every chip stays a 48 px target.
+        let shown: u32 = if strip.width() / 7.0 < 56.0 { 5 } else { 7 };
+        let dw = strip.width() / shown as f32;
+        for i in 0..shown {
             let day = i64::from(today + i);
             let name = match i {
                 0 => "oggi".to_string(),
@@ -1396,10 +1399,14 @@ impl AndroidApp {
         ui.painter()
             .rect_filled(rail, CornerRadius::ZERO, Colors::RAIL);
         let unread = self.unread();
-        for (i, room) in Room::of_seat(Seat::Allenatore).iter().enumerate() {
+        // Six rooms must fit 360 dp of height: the items shrink to 48 px,
+        // never below.
+        let rooms = Room::of_seat(Seat::Allenatore);
+        let item = ((rail.height() - 8.0) / 6.0 - 6.0).clamp(48.0, 56.0);
+        for (i, room) in rooms.iter().enumerate() {
             let r = Rect::from_min_size(
-                Pos2::new(rail.min.x + 6.0, rail.min.y + 8.0 + i as f32 * 62.0),
-                Vec2::new(RAIL - 12.0, 56.0),
+                Pos2::new(rail.min.x + 6.0, rail.min.y + 8.0 + i as f32 * (item + 6.0)),
+                Vec2::new(RAIL - 12.0, item),
             );
             if ui
                 .interact(r, ui.id().with(("croom", i)), Sense::click())
@@ -1428,7 +1435,7 @@ impl AndroidApp {
             } else {
                 Colors::MUTED
             };
-            let icon_at = Pos2::new(r.center().x, r.min.y + 22.0);
+            let icon_at = Pos2::new(r.center().x, r.min.y + item * 0.4);
             draw_rail_icon(
                 ui,
                 Rect::from_center_size(icon_at, Vec2::splat(40.0)),
@@ -1439,7 +1446,7 @@ impl AndroidApp {
                 badge(ui.painter(), icon_at + Vec2::new(13.0, -10.0), unread);
             }
             ui.painter().text(
-                Pos2::new(r.center().x, r.max.y - 9.0),
+                Pos2::new(r.center().x, r.max.y - 8.0),
                 Align2::CENTER_CENTER,
                 room.label(),
                 FontId::proportional(9.5),
