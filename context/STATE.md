@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `73d1193` - "docs(bookmark): point the bookmark at ADR-127 (6650390)"
+**Last commit verified:** `0ebcd37` - "docs: close DD-1 and translate source credits"
 
 ## Active mandate (2026-11-16)
 
