@@ -1008,6 +1008,15 @@ mod tests {
         );
     }
 
+    /// The goal line and the touchline must use one ball radius (Law 2).
+    #[test]
+    fn the_two_ball_radii_are_the_same_measure() {
+        assert_eq!(
+            f64::from(ds_calculator::laws::BALL_RADIUS),
+            ds_core::geometry::BALL_RADIUS_CM
+        );
+    }
+
     #[test]
     fn over_his_own_goal_line_the_defender_gives_a_corner() {
         let r = out_of_play((-20, 2000), Side::Home, PITCH).expect("out");
