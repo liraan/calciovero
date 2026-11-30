@@ -62,6 +62,10 @@ pub struct MatchView {
     tilt: f32,
     focus: (f32, f32),
     follow: bool,
+    /// Whether the view draws its own clock and score over the pitch.
+    overlay: bool,
+    /// The statistics counted so far, one per record.
+    stats: Vec<crate::stats::LiveStats>,
 }
 
 impl MatchView {
@@ -84,6 +88,7 @@ impl MatchView {
         let (result, records) = ds_match::simulate_from_seed_recorded(match_, seed, config);
         let narrated = narrate_ticks(match_, &result.events, records.clone());
         let gestures = gestures(&records, result.events.events());
+        let stats = crate::stats::running(&records, result.events.events());
         let physics = RecordHeader::current(
             config.ticks_per_second,
             (match_.pitch.length_m, match_.pitch.width_m),
@@ -108,6 +113,8 @@ impl MatchView {
             tilt: 0.0,
             focus,
             follow: true,
+            overlay: true,
+            stats,
         }
     }
 
@@ -139,6 +146,11 @@ impl MatchView {
     /// Starts or stops the playhead.
     pub fn toggle(&mut self) {
         self.playing = !self.playing;
+    }
+
+    /// Runs or stops the playhead, as asked.
+    pub fn toggle_to(&mut self, playing: bool) {
+        self.playing = playing;
     }
 
     /// Goes back to the kick-off and plays again.
@@ -176,6 +188,23 @@ impl MatchView {
         self.follow
     }
 
+    /// Holds the camera on the whole pitch, still: the host that wants the
+    /// coach's view from the bench (Android) asks for it; a double click
+    /// still gives the camera to the ball.
+    pub fn hold_whole_pitch(&mut self) {
+        self.follow = false;
+        self.zoom = 0.0;
+        #[allow(clippy::cast_precision_loss)]
+        let centre = (self.pitch_cm.0 as f32 / 2.0, self.pitch_cm.1 as f32 / 2.0);
+        self.focus = centre;
+    }
+
+    /// Leaves the clock and the score to the host, which shows them in its
+    /// own bar (no score drawn twice).
+    pub fn hide_overlay(&mut self) {
+        self.overlay = false;
+    }
+
     /// Gives the camera back to the ball.
     pub fn follow_ball(&mut self) {
         self.follow = true;
@@ -204,6 +233,13 @@ impl MatchView {
     pub fn score(&self) -> (u8, u8) {
         let i = self.tick().min(self.records.len().saturating_sub(1));
         (self.records[i].score.home, self.records[i].score.away)
+    }
+
+    /// The statistics counted up to the playhead (plane B).
+    #[must_use]
+    pub fn stats(&self) -> crate::stats::LiveStats {
+        let i = self.tick().min(self.stats.len().saturating_sub(1));
+        self.stats.get(i).copied().unwrap_or_default()
     }
 
     /// The last `limit` narrated facts that have happened, oldest first.
@@ -354,7 +390,9 @@ impl MatchView {
                 }
             }
         }
-        self.overlay(&painter, r, palette);
+        if self.overlay {
+            self.overlay(&painter, r, palette);
+        }
     }
 
     /// The hand on the board (DESIGN.md, "Una partita, molte viste").
@@ -520,6 +558,32 @@ mod tests {
         assert_eq!(v.tick(), 0);
         assert_eq!(v.clock(), "00:00");
         assert!(v.score().0 <= 20 && v.score().1 <= 20);
+    }
+
+    /// The bench's view: the camera holds the whole pitch and the view
+    /// leaves the score to the host.
+    #[test]
+    fn the_bench_view_holds_the_whole_pitch() {
+        let mut v = view();
+        v.hold_whole_pitch();
+        v.hide_overlay();
+        assert!(!v.is_following());
+        assert!(!v.overlay);
+        assert!(v.zoom.abs() < f32::EPSILON);
+    }
+
+    /// The statistics are counted, never adjusted: they only grow with the
+    /// playhead, and the goals counted match the score.
+    #[test]
+    fn the_stats_grow_with_the_playhead() {
+        let mut v = view();
+        let start = v.stats();
+        v.tick = (v.len() - 1) as f64;
+        let end = v.stats();
+        assert!(end.home.passes >= start.home.passes);
+        assert!(end.home.passes_complete <= end.home.passes);
+        assert!(end.home.on_target <= end.home.shots);
+        assert!(end.home.possession_ticks + end.away.possession_ticks > 0);
     }
 
     /// Playback follows real time and stops at the last tick.

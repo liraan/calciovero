@@ -40,40 +40,56 @@ enum Seat {
 /// exist: no dead icons (BO).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Room {
-    Oggi = 0,
-    Squadra = 1,
-    Tattica = 2,
+    Tattica = 0,
+    Oggi = 1,
+    Squadra = 2,
     Competizioni = 3,
+    Partita = 4,
 }
 
 impl Room {
-    /// The rooms a seat may enter, in the rail's order.
-    const fn of_seat(seat: Seat) -> &'static [Self] {
-        match seat {
-            Seat::Allenatore => &[Self::Oggi, Self::Squadra, Self::Tattica, Self::Competizioni],
+    /// The rooms a seat may enter, in the rail's order. The first is the
+    /// home, the board as on the desktop; during a match the match takes
+    /// its place, with the board among its pages.
+    const fn of_seat(seat: Seat, match_on: bool) -> &'static [Self] {
+        match (seat, match_on) {
+            (Seat::Allenatore, false) => {
+                &[Self::Tattica, Self::Oggi, Self::Squadra, Self::Competizioni]
+            }
+            (Seat::Allenatore, true) => {
+                &[Self::Partita, Self::Oggi, Self::Squadra, Self::Competizioni]
+            }
         }
     }
     const fn pages(self) -> &'static [Page] {
         match self {
+            Self::Tattica => &[Page::Lavagna],
             Self::Oggi => &[Page::Giornata, Page::Posta],
             Self::Squadra => &[Page::Rosa],
-            Self::Tattica => &[Page::Lavagna],
             Self::Competizioni => &[Page::Classifica, Page::Calendario],
+            Self::Partita => &[
+                Page::Campo,
+                Page::Statistiche,
+                Page::Cronaca,
+                Page::Lavagna,
+                Page::Istruzioni,
+            ],
         }
     }
     const fn label(self) -> &'static str {
         match self {
+            Self::Tattica => "Tattica",
             Self::Oggi => "Oggi",
             Self::Squadra => "Squadra",
-            Self::Tattica => "Tattica",
             Self::Competizioni => "Gare",
+            Self::Partita => "Partita",
         }
     }
     const fn icon(self) -> RailIcon {
         match self {
+            Self::Tattica | Self::Partita => RailIcon::Lavagna,
             Self::Oggi => RailIcon::Giornata,
             Self::Squadra => RailIcon::Rosa,
-            Self::Tattica => RailIcon::Lavagna,
             Self::Competizioni => RailIcon::Statistiche,
         }
     }
@@ -82,6 +98,10 @@ impl Room {
 /// A page of a room: at most five per room, two levels, never three.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Page {
+    Campo,
+    Statistiche,
+    Cronaca,
+    Istruzioni,
     Giornata,
     Posta,
     Rosa,
@@ -94,6 +114,7 @@ impl Page {
     const fn room(self) -> Room {
         match self {
             Self::Giornata | Self::Posta => Room::Oggi,
+            Self::Campo | Self::Statistiche | Self::Cronaca | Self::Istruzioni => Room::Partita,
             Self::Rosa => Room::Squadra,
             Self::Lavagna => Room::Tattica,
             Self::Classifica | Self::Calendario => Room::Competizioni,
@@ -101,6 +122,10 @@ impl Page {
     }
     const fn label(self) -> &'static str {
         match self {
+            Self::Campo => "Campo",
+            Self::Statistiche => "Statistiche",
+            Self::Cronaca => "Cronaca",
+            Self::Istruzioni => "Istruzioni",
             Self::Giornata => "Giornata",
             Self::Posta => "Posta",
             Self::Rosa => "Rosa",
@@ -344,9 +369,11 @@ pub struct AndroidApp {
     match_view: MatchView,
     quick: [bool; 6],
     page: Page,
-    last_page: [Page; 4],
+    last_page: [Page; 5],
     post_read: usize,
     m: Metrics,
+    room: Room,
+    view_25d: bool,
     picked: Option<usize>,
 }
 
@@ -364,12 +391,27 @@ impl Default for AndroidApp {
             a_tab: ATab::Cronaca,
             selected_day,
             view_day: selected_day,
-            match_view: MatchView::new(42).expect("the seed's fixture"),
+            match_view: {
+                let mut v = MatchView::new(42).expect("the seed's fixture");
+                // The bench's view: the whole pitch, still; the score lives
+                // in the top bar only.
+                v.hold_whole_pitch();
+                v.hide_overlay();
+                v
+            },
             quick: [true, false, false, false, false, false],
-            page: Page::Giornata,
-            last_page: [Page::Giornata, Page::Rosa, Page::Lavagna, Page::Classifica],
+            page: Page::Lavagna,
+            last_page: [
+                Page::Lavagna,
+                Page::Giornata,
+                Page::Rosa,
+                Page::Classifica,
+                Page::Campo,
+            ],
             post_read: 0,
             m: Metrics::of(Preset::Medio),
+            room: Room::Tattica,
+            view_25d: true,
             picked: None,
         }
     }
@@ -1189,101 +1231,354 @@ impl AndroidApp {
         self.top_bar_a(ui, top);
     }
 
-    fn paint_c_partita(&mut self, ui: &mut egui::Ui, full: Rect) {
-        let fg = Colors::CLUB_FG;
-        let top = Rect::from_min_size(full.min, Vec2::new(full.width(), 48.0));
-        ui.painter()
-            .rect_filled(top, CornerRadius::ZERO, Colors::CLUB_BG);
-        let logo = Rect::from_center_size(
-            Pos2::new(top.min.x + 32.0, top.center().y),
-            Vec2::splat(30.0),
+    /// The landscape match (decision BP): the same shell as the week. The
+    /// bar on top is the score and the minute, the black rail holds the
+    /// match's pages, the pitch is the page.
+    /// The bar during the match: out to the week, the minute, the score,
+    /// the speed and play/pause. It takes the calendar's place (BP).
+    fn bar_partita(&mut self, ui: &egui::Ui, top: Rect) {
+        const TOUCH: f32 = 48.0;
+        let mx = self.m;
+        let k = mx.text;
+        let bar_ink = Colors::CLUB_FG;
+        let out = Rect::from_min_size(
+            Pos2::new(top.min.x + 4.0, top.min.y + (mx.bar - TOUCH) / 2.0),
+            Vec2::new(mx.rail - 8.0, TOUCH),
         );
-        ui.painter()
-            .circle_stroke(logo.center(), 14.0, Stroke::new(2.4_f32, Colors::ACCENT));
+        if ui
+            .interact(out, ui.id().with("cout"), Sense::click())
+            .clicked()
+        {
+            self.scenario = Scenario::Settimana;
+            self.match_view.toggle_to(false);
+            self.open_room(Room::Tattica);
+        }
         ui.painter().text(
-            logo.center(),
+            out.center(),
             Align2::CENTER_CENTER,
-            "CV",
-            FontId::proportional(10.0),
-            Colors::ACCENT,
+            "‹ Esci",
+            fp(k, 12.0),
+            bar_ink,
         );
         ui.painter().text(
-            Pos2::new(top.min.x + 56.0, top.center().y),
+            Pos2::new(top.min.x + mx.rail + 8.0, top.center().y),
             Align2::LEFT_CENTER,
-            format!("{}'", self.minute()),
-            FontId::proportional(15.0),
-            fg,
+            half_title(self.minute(), self.match_view.is_second_half()),
+            fp(k, 14.0),
+            bar_ink,
         );
         let (home, away) = self.match_view.score();
         let cx = top.center().x;
-        ui.painter().rect_filled(
-            Rect::from_center_size(Pos2::new(cx - 92.0, top.center().y), Vec2::splat(8.0)),
-            CornerRadius::same(2),
-            Colors::HOME,
-        );
-        ui.painter().text(
-            Pos2::new(cx - 104.0, top.center().y),
-            Align2::RIGHT_CENTER,
-            self.club_name(),
-            FontId::proportional(14.0),
-            fg,
-        );
         ui.painter().text(
             Pos2::new(cx, top.center().y),
             Align2::CENTER_CENTER,
             format!("{home} – {away}"),
-            FontId::monospace(20.0),
-            fg,
+            fm(k, 22.0),
+            bar_ink,
         );
-        ui.painter().text(
-            Pos2::new(cx + 104.0, top.center().y),
-            Align2::LEFT_CENTER,
-            "Valcastello",
-            FontId::proportional(14.0),
-            fg,
+        for (x, name, colour, right) in [
+            (cx - 60.0, self.club_name(), Colors::HOME, true),
+            (cx + 60.0, "Valcastello".to_string(), Colors::AWAY, false),
+        ] {
+            let align = if right {
+                Align2::RIGHT_CENTER
+            } else {
+                Align2::LEFT_CENTER
+            };
+            ui.painter().text(
+                Pos2::new(x, top.center().y),
+                align,
+                name,
+                fp(k, 14.0),
+                bar_ink,
+            );
+            let dot_x = if right { x + 9.0 } else { x - 9.0 };
+            ui.painter().rect_filled(
+                Rect::from_center_size(Pos2::new(dot_x, top.center().y), Vec2::splat(8.0)),
+                CornerRadius::same(2),
+                colour,
+            );
+        }
+        let play = Rect::from_min_size(
+            Pos2::new(top.max.x - TOUCH - 8.0, top.min.y + (mx.bar - TOUCH) / 2.0),
+            Vec2::splat(TOUCH),
         );
-        ui.painter().rect_filled(
-            Rect::from_center_size(Pos2::new(cx + 92.0, top.center().y), Vec2::splat(8.0)),
-            CornerRadius::same(2),
-            Colors::AWAY,
-        );
-        let pause = Rect::from_center_size(
-            Pos2::new(top.max.x - 30.0, top.center().y),
-            Vec2::splat(36.0),
+        let speed = Rect::from_min_size(
+            Pos2::new(play.min.x - 64.0, play.min.y),
+            Vec2::new(58.0, TOUCH),
         );
         if ui
-            .interact(pause, ui.id().with("cpause"), Sense::click())
+            .interact(play, ui.id().with("cplay"), Sense::click())
             .clicked()
         {
             self.match_view.toggle();
         }
+        if ui
+            .interact(speed, ui.id().with("cspeed"), Sense::click())
+            .clicked()
+        {
+            self.match_view.cycle_speed();
+        }
+        for r in [play, speed] {
+            ui.painter().rect_filled(
+                r,
+                CornerRadius::same(12),
+                Color32::from_rgba_unmultiplied(242, 230, 208, 30),
+            );
+        }
+        // Drawn, not a glyph: every font has these shapes.
+        let c = play.center();
+        if self.match_view.is_playing() {
+            for dx in [-5.0, 5.0] {
+                ui.painter().rect_filled(
+                    Rect::from_center_size(c + Vec2::new(dx, 0.0), Vec2::new(4.0, 16.0)),
+                    CornerRadius::same(1),
+                    bar_ink,
+                );
+            }
+        } else {
+            ui.painter().add(egui::Shape::convex_polygon(
+                vec![
+                    c + Vec2::new(-5.0, -9.0),
+                    c + Vec2::new(9.0, 0.0),
+                    c + Vec2::new(-5.0, 9.0),
+                ],
+                bar_ink,
+                Stroke::NONE,
+            ));
+        }
         ui.painter().text(
-            pause.center(),
+            speed.center(),
             Align2::CENTER_CENTER,
-            if self.match_view.is_playing() {
-                "||"
-            } else {
-                "▶"
-            },
-            FontId::proportional(14.0),
-            fg,
+            format!("×{}", self.match_view.speed()),
+            fp(k, 13.0),
+            bar_ink,
         );
+    }
 
-        // Android C prototype: pitch 500x324 at left 152, top 56.
-        let pitch = Rect::from_min_max(
-            Pos2::new(full.min.x + 152.0, top.max.y + 8.0),
-            Pos2::new(full.min.x + 652.0, top.max.y + 332.0),
+    /// The pitch of the match, still, with the choice of the view: 2.5D
+    /// from the bench or from above.
+    fn page_campo(&mut self, ui: &mut egui::Ui, page: Rect) {
+        const TOUCH: f32 = 48.0;
+        let k = self.m.text;
+        self.match_view
+            .set_tilt(if self.view_25d { 50.0 } else { 0.0 });
+        ui.scope_builder(egui::UiBuilder::new().max_rect(page), |ui| {
+            self.paint_pitch(ui, page);
+        });
+        let seg = Rect::from_min_size(
+            Pos2::new(page.max.x - 168.0, page.min.y + 6.0),
+            Vec2::new(162.0, TOUCH),
         );
-        let left = Rect::from_min_max(
-            Pos2::new(full.min.x, top.max.y),
-            Pos2::new(pitch.min.x - 8.0, full.max.y),
+        ui.painter().rect_filled(
+            seg,
+            CornerRadius::same(12),
+            Color32::from_rgba_unmultiplied(14, 17, 20, 210),
+        );
+        for (i, (on25, lab)) in [(true, "2.5D"), (false, "Dall'alto")].iter().enumerate() {
+            let r = Rect::from_min_size(
+                Pos2::new(seg.min.x + i as f32 * 81.0, seg.min.y),
+                Vec2::new(81.0, TOUCH),
+            )
+            .shrink(4.0);
+            if ui
+                .interact(r, ui.id().with(("cview", i)), Sense::click())
+                .clicked()
+            {
+                self.view_25d = *on25;
+            }
+            let active = self.view_25d == *on25;
+            if active {
+                ui.painter().rect_stroke(
+                    r,
+                    CornerRadius::same(9),
+                    Stroke::new(1.5_f32, Colors::ACCENT),
+                    StrokeKind::Inside,
+                );
+            }
+            ui.painter().text(
+                r.center(),
+                Align2::CENTER_CENTER,
+                *lab,
+                fp(k, 12.5),
+                if active { Colors::TEXT } else { Colors::MUTED },
+            );
+        }
+    }
+
+    /// The match's statistics, counted up to the playhead, and the vice's
+    /// reading of them in words: the numbers are facts (plane B), the
+    /// reading is his.
+    #[allow(clippy::many_single_char_names)]
+    fn page_statistiche(&self, ui: &egui::Ui, page: Rect) {
+        let k = self.m.text;
+        let st = self.match_view.stats();
+        let (h, a) = (st.home, st.away);
+        let p = ui.painter();
+        let split = page.min.x + page.width() * 0.6;
+        let left = Rect::from_min_max(page.min, Pos2::new(split - 6.0, page.max.y));
+        let right = Rect::from_min_max(Pos2::new(split + 6.0, page.min.y), page.max);
+        p.rect_filled(left, CornerRadius::same(12), Colors::PANEL);
+        p.rect_filled(right, CornerRadius::same(12), Colors::PANEL);
+
+        // The rows: home on the left, away on the right, the bar between.
+        let poss = h.possession_share(&a);
+        let acc = |s: &ds_gui_view::SideStats| {
+            s.pass_accuracy()
+                .map_or_else(|| "–".to_string(), |v| format!("{v}%"))
+        };
+        let rows: [(&str, String, String, f32); 7] = [
+            (
+                "Possesso",
+                format!("{poss}%"),
+                format!("{}%", 100 - poss),
+                poss as f32 / 100.0,
+            ),
+            (
+                "Tiri",
+                h.shots.to_string(),
+                a.shots.to_string(),
+                share(h.shots, a.shots),
+            ),
+            (
+                "In porta",
+                h.on_target.to_string(),
+                a.on_target.to_string(),
+                share(h.on_target, a.on_target),
+            ),
+            (
+                "Passaggi riusciti",
+                acc(&h),
+                acc(&a),
+                share(h.passes_complete, a.passes_complete),
+            ),
+            (
+                "Contrasti",
+                h.tackles.to_string(),
+                a.tackles.to_string(),
+                share(h.tackles, a.tackles),
+            ),
+            (
+                "Intercetti",
+                h.interceptions.to_string(),
+                a.interceptions.to_string(),
+                share(h.interceptions, a.interceptions),
+            ),
+            (
+                "Angoli",
+                h.corners.to_string(),
+                a.corners.to_string(),
+                share(h.corners, a.corners),
+            ),
+        ];
+        let inner = left.shrink(14.0);
+        let row_h = (inner.height() / rows.len() as f32).min(44.0);
+        for (i, (label, hv, av, frac)) in rows.iter().enumerate() {
+            let y = inner.min.y + i as f32 * row_h;
+            p.text(
+                Pos2::new(inner.min.x, y + 2.0),
+                Align2::LEFT_TOP,
+                hv,
+                fm(k, 15.0),
+                Colors::HOME,
+            );
+            p.text(
+                Pos2::new(inner.center().x, y + 4.0),
+                Align2::CENTER_TOP,
+                *label,
+                fp(k, 11.0),
+                Colors::MUTED,
+            );
+            p.text(
+                Pos2::new(inner.max.x, y + 2.0),
+                Align2::RIGHT_TOP,
+                av,
+                fm(k, 15.0),
+                Colors::AWAY,
+            );
+            let bar = Rect::from_min_size(
+                Pos2::new(inner.min.x, y + 24.0),
+                Vec2::new(inner.width(), 6.0),
+            );
+            p.rect_filled(
+                bar,
+                CornerRadius::same(3),
+                Colors::AWAY.gamma_multiply(0.85),
+            );
+            p.rect_filled(
+                Rect::from_min_size(
+                    bar.min,
+                    Vec2::new(bar.width() * frac.clamp(0.0, 1.0), bar.height()),
+                ),
+                CornerRadius::same(3),
+                Colors::HOME,
+            );
+        }
+
+        // The vice's reading.
+        let r = right.shrink(14.0);
+        p.text(
+            r.min,
+            Align2::LEFT_TOP,
+            "LA LETTURA DEL VICE",
+            fp(k, 10.5),
+            Colors::MUTED,
+        );
+        let mut y = r.min.y + 24.0;
+        for line in reading(self.minute(), &h, &a) {
+            let galley = p.layout(line, fp(k, 13.5), Colors::TEXT, r.width());
+            let height = galley.size().y;
+            if y + height > r.max.y {
+                break;
+            }
+            p.galley(Pos2::new(r.min.x, y), galley, Colors::TEXT);
+            y += height + 10.0;
+        }
+    }
+
+    /// The match's commentary, the newest at the bottom.
+    fn page_cronaca(&self, ui: &mut egui::Ui, page: Rect) {
+        let k = self.m.text;
+        ui.painter()
+            .rect_filled(page, CornerRadius::same(12), Colors::PANEL);
+        let rows = self.match_view.commentary(40);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(page.shrink(12.0)), |ui| {
+            egui::ScrollArea::vertical()
+                .auto_shrink(false)
+                .stick_to_bottom(true)
+                .show(ui, |ui| {
+                    for row in rows {
+                        let goal = row.contains("GOAL") || row.contains("GOL");
+                        ui.label(egui::RichText::new(row).size(fs(k, 13.5)).color(if goal {
+                            Colors::ACCENT
+                        } else {
+                            Colors::TEXT
+                        }));
+                        ui.add_space(4.0);
+                    }
+                });
+        });
+    }
+
+    /// The quick instructions, as a page of their own (not over the pitch).
+    fn page_istruzioni(&mut self, ui: &egui::Ui, page: Rect) {
+        let k = self.m.text;
+        ui.painter()
+            .rect_filled(page, CornerRadius::same(12), Colors::PANEL);
+        let inner = page.shrink(12.0);
+        ui.painter().text(
+            inner.min,
+            Align2::LEFT_TOP,
+            "ISTRUZIONI RAPIDE",
+            fp(k, 10.5),
+            Colors::MUTED,
         );
         ui.painter().text(
-            Pos2::new(left.min.x + 10.0, left.min.y + 12.0),
-            Align2::LEFT_TOP,
-            "ISTRUZIONI",
-            FontId::proportional(10.0),
-            Colors::MUTED,
+            Pos2::new(inner.max.x, inner.min.y),
+            Align2::RIGHT_TOP,
+            "anteprima: non ancora date ai giocatori",
+            fp(k, 10.0),
+            Colors::ACCENT.gamma_multiply(0.8),
         );
         let labels = [
             "Più pressione",
@@ -1293,52 +1588,42 @@ impl AndroidApp {
             "Perdi tempo",
             "Tutti avanti",
         ];
+        let width = (inner.width() - 24.0) / 3.0;
         for (i, lab) in labels.iter().enumerate() {
-            let r = Rect::from_min_size(
-                Pos2::new(left.min.x + 8.0, left.min.y + 30.0 + i as f32 * 46.0),
-                Vec2::new(left.width() - 16.0, 38.0),
+            let (col, row) = ((i % 3) as f32, (i / 3) as f32);
+            let b = Rect::from_min_size(
+                Pos2::new(
+                    inner.min.x + col * (width + 12.0),
+                    inner.min.y + 28.0 + row * 64.0,
+                ),
+                Vec2::new(width, 52.0),
             );
             if ui
-                .interact(r, ui.id().with(("cq", i)), Sense::click())
+                .interact(b, ui.id().with(("cq", i)), Sense::click())
                 .clicked()
             {
                 self.quick[i] = !self.quick[i];
             }
             let on = self.quick[i];
             ui.painter().rect_filled(
-                r,
-                CornerRadius::same(8),
-                if on { Colors::ACCENT } else { Colors::PANEL },
-            );
-            ui.painter().rect_stroke(
-                r,
-                CornerRadius::same(8),
-                Stroke::new(1.0_f32, if on { Colors::ACCENT } else { Colors::LINE }),
-                StrokeKind::Middle,
+                b,
+                CornerRadius::same(10),
+                if on { Colors::ACCENT } else { Colors::PANEL2 },
             );
             ui.painter().text(
-                r.center(),
+                b.center(),
                 Align2::CENTER_CENTER,
                 *lab,
-                FontId::proportional(11.0),
-                if on {
-                    Color32::from_rgb(0x1A, 0x12, 0x06)
-                } else {
-                    Colors::TEXT
-                },
+                fp(k, 13.5),
+                if on { Colors::HOME_TXT } else { Colors::TEXT },
             );
         }
-
-        // MatchView.paint allocates at the UI cursor: give it an explicit rect.
-        ui.scope_builder(egui::UiBuilder::new().max_rect(pitch), |ui| {
-            self.paint_pitch(ui, pitch);
-        });
     }
 
     /// The landscape week (Android C): one 52 px bar with the week and
     /// Continua, a rail of three real panels, the board with the vice's
     /// eleven by shirt number, the phases as 48 px targets.
-    fn paint_c_settimana(&mut self, ui: &mut egui::Ui, full: Rect) {
+    fn paint_shell(&mut self, ui: &mut egui::Ui, full: Rect) {
         const TOUCH: f32 = 48.0;
         let mx = self.m;
         let (k, bar_h, rail_w) = (mx.text, mx.bar, mx.rail);
@@ -1347,137 +1632,144 @@ impl AndroidApp {
         let next = self.career.as_ref().and_then(Career::next_fixture);
         let to_match = next.as_ref().map(|f| f.day.saturating_sub(today));
 
-        // 1. The bar: the week, today and the match day, and Continua.
         let top = Rect::from_min_size(full.min, Vec2::new(full.width(), bar_h));
-        ui.painter().rect_filled(top, CornerRadius::ZERO, bar_bg);
-        let week_title = next.as_ref().map_or_else(
-            || "Settimana".to_string(),
-            |f| format!("Giornata {}", f.matchday + 1),
-        );
-        ui.painter().text(
-            Pos2::new(top.min.x + 14.0, top.min.y + 16.0),
-            Align2::LEFT_CENTER,
-            week_title,
-            fp(k, 14.0),
-            bar_ink,
-        );
-        ui.painter().text(
-            Pos2::new(top.min.x + 14.0, top.min.y + 35.0),
-            Align2::LEFT_CENTER,
-            match to_match {
-                Some(0) => "oggi si gioca".to_string(),
-                Some(1) => "domani la partita".to_string(),
-                Some(n) => format!("{n} giorni alla partita"),
-                None => "nessuna partita in calendario".to_string(),
-            },
-            fp(k, 11.0),
-            bar_ink.gamma_multiply(0.8),
-        );
-        // The strip is the next seven days of the career, from today: the
-        // engine has no weekdays yet, so the days say how far they are.
-        let match_day = next.as_ref().map_or(u32::MAX, |f| f.day);
-        let adv_w = 132.0;
-        let strip = Rect::from_min_max(
-            Pos2::new(top.min.x + 168.0, top.min.y + 4.0),
-            Pos2::new(top.max.x - adv_w - 16.0, top.max.y - 4.0),
-        );
-        // A small screen (an older phone, 640 dp wide) shows five days, so
-        // every chip stays a 48 px target.
-        let shown: u32 = if strip.width() / 7.0 < 56.0 {
-            5
+        if self.scenario == Scenario::Partita {
+            // During the match the score takes the calendar's place.
+            self.bar_partita(ui, top);
         } else {
-            mx.days
-        };
-        let dw = strip.width() / shown as f32;
-        for i in 0..shown {
-            let day = i64::from(today + i);
-            let name = match i {
-                0 => "oggi".to_string(),
-                1 => "domani".to_string(),
-                n => format!("tra {n}"),
-            };
-            let r = Rect::from_min_size(
-                Pos2::new(strip.min.x + i as f32 * dw + 2.0, strip.min.y),
-                Vec2::new(dw - 4.0, strip.height()),
+            // 1. The bar: the week, today and the match day, and Continua.
+            ui.painter().rect_filled(top, CornerRadius::ZERO, bar_bg);
+            let week_title = next.as_ref().map_or_else(
+                || "Settimana".to_string(),
+                |f| format!("Giornata {}", f.matchday + 1),
             );
-            let is_today = day == i64::from(today);
-            let is_match = day == i64::from(match_day);
-            let is_seen = day == i64::from(self.view_day.max(0) as u32);
-            if ui
-                .interact(r, ui.id().with(("cday", i)), Sense::click())
-                .clicked()
-            {
-                self.view_day = day as i32;
-                self.open_page(Page::Giornata);
-            }
-            let chip = if is_today {
-                bar_ink
-            } else if is_seen {
-                Color32::from_rgba_unmultiplied(242, 230, 208, 40)
+            ui.painter().text(
+                Pos2::new(top.min.x + 14.0, top.min.y + 16.0),
+                Align2::LEFT_CENTER,
+                week_title,
+                fp(k, 14.0),
+                bar_ink,
+            );
+            ui.painter().text(
+                Pos2::new(top.min.x + 14.0, top.min.y + 35.0),
+                Align2::LEFT_CENTER,
+                match to_match {
+                    Some(0) => "oggi si gioca".to_string(),
+                    Some(1) => "domani la partita".to_string(),
+                    Some(n) => format!("{n} giorni alla partita"),
+                    None => "nessuna partita in calendario".to_string(),
+                },
+                fp(k, 11.0),
+                bar_ink.gamma_multiply(0.8),
+            );
+            // The strip is the next seven days of the career, from today: the
+            // engine has no weekdays yet, so the days say how far they are.
+            let match_day = next.as_ref().map_or(u32::MAX, |f| f.day);
+            let adv_w = 132.0;
+            let strip = Rect::from_min_max(
+                Pos2::new(top.min.x + 168.0, top.min.y + 4.0),
+                Pos2::new(top.max.x - adv_w - 16.0, top.max.y - 4.0),
+            );
+            // A small screen (an older phone, 640 dp wide) shows five days, so
+            // every chip stays a 48 px target.
+            let shown: u32 = if strip.width() / 7.0 < 56.0 {
+                5
             } else {
-                Color32::TRANSPARENT
+                mx.days
             };
-            ui.painter().rect_filled(r, CornerRadius::same(10), chip);
-            if is_seen && !is_today {
-                ui.painter().rect_stroke(
-                    r,
-                    CornerRadius::same(10),
-                    Stroke::new(1.5_f32, bar_ink),
-                    StrokeKind::Inside,
+            let dw = strip.width() / shown as f32;
+            for i in 0..shown {
+                let day = i64::from(today + i);
+                let name = match i {
+                    0 => "oggi".to_string(),
+                    1 => "domani".to_string(),
+                    n => format!("tra {n}"),
+                };
+                let r = Rect::from_min_size(
+                    Pos2::new(strip.min.x + i as f32 * dw + 2.0, strip.min.y),
+                    Vec2::new(dw - 4.0, strip.height()),
+                );
+                let is_today = day == i64::from(today);
+                let is_match = day == i64::from(match_day);
+                let is_seen = day == i64::from(self.view_day.max(0) as u32);
+                if ui
+                    .interact(r, ui.id().with(("cday", i)), Sense::click())
+                    .clicked()
+                {
+                    self.view_day = day as i32;
+                    self.open_page(Page::Giornata);
+                }
+                let chip = if is_today {
+                    bar_ink
+                } else if is_seen {
+                    Color32::from_rgba_unmultiplied(242, 230, 208, 40)
+                } else {
+                    Color32::TRANSPARENT
+                };
+                ui.painter().rect_filled(r, CornerRadius::same(10), chip);
+                if is_seen && !is_today {
+                    ui.painter().rect_stroke(
+                        r,
+                        CornerRadius::same(10),
+                        Stroke::new(1.5_f32, bar_ink),
+                        StrokeKind::Inside,
+                    );
+                }
+                let ink = if is_today { bar_bg } else { bar_ink };
+                ui.painter().text(
+                    Pos2::new(r.center().x, r.min.y + 13.0),
+                    Align2::CENTER_CENTER,
+                    name,
+                    fp(k, 11.0),
+                    ink,
+                );
+                ui.painter().text(
+                    Pos2::new(r.center().x, r.min.y + 30.0),
+                    Align2::CENTER_CENTER,
+                    if is_match {
+                        "partita".to_string()
+                    } else {
+                        format!("g. {day}")
+                    },
+                    fp(k, 10.0),
+                    if is_match && !is_today {
+                        Colors::ACCENT
+                    } else {
+                        ink
+                    },
                 );
             }
-            let ink = if is_today { bar_bg } else { bar_ink };
-            ui.painter().text(
-                Pos2::new(r.center().x, r.min.y + 13.0),
-                Align2::CENTER_CENTER,
-                name,
-                fp(k, 11.0),
-                ink,
+            let adv = Rect::from_min_size(
+                Pos2::new(top.max.x - adv_w - 8.0, top.min.y + 4.0),
+                Vec2::new(adv_w, TOUCH - 4.0),
             );
-            ui.painter().text(
-                Pos2::new(r.center().x, r.min.y + 30.0),
-                Align2::CENTER_CENTER,
-                if is_match {
-                    "partita".to_string()
+            let match_today = to_match == Some(0);
+            if ui
+                .interact(adv, ui.id().with("cadv"), Sense::click())
+                .clicked()
+            {
+                if match_today {
+                    self.scenario = Scenario::Partita;
+                    self.match_view.toggle_to(true);
+                    self.open_room(Room::Partita);
                 } else {
-                    format!("g. {day}")
-                },
-                fp(k, 10.0),
-                if is_match && !is_today {
-                    Colors::ACCENT
-                } else {
-                    ink
-                },
-            );
-        }
-        let adv = Rect::from_min_size(
-            Pos2::new(top.max.x - adv_w - 8.0, top.min.y + 4.0),
-            Vec2::new(adv_w, TOUCH - 4.0),
-        );
-        let match_today = to_match == Some(0);
-        if ui
-            .interact(adv, ui.id().with("cadv"), Sense::click())
-            .clicked()
-        {
-            if match_today {
-                self.scenario = Scenario::Partita;
-            } else {
-                self.advance();
+                    self.advance();
+                }
             }
+            ui.painter()
+                .rect_filled(adv, CornerRadius::same(12), Colors::ACCENT);
+            ui.painter().text(
+                adv.center(),
+                Align2::CENTER_CENTER,
+                if match_today {
+                    "Alla partita ›"
+                } else {
+                    "Continua ›"
+                },
+                fp(k, 15.0),
+                Colors::HOME_TXT,
+            );
         }
-        ui.painter()
-            .rect_filled(adv, CornerRadius::same(12), Colors::ACCENT);
-        ui.painter().text(
-            adv.center(),
-            Align2::CENTER_CENTER,
-            if match_today {
-                "Alla partita ›"
-            } else {
-                "Continua ›"
-            },
-            fp(k, 15.0),
-            Colors::HOME_TXT,
-        );
 
         // 2. The rail: black, fixed, the rooms the seat may enter.
         let body = Rect::from_min_max(Pos2::new(full.min.x, top.max.y), full.max);
@@ -1487,7 +1779,7 @@ impl AndroidApp {
         let unread = self.unread();
         // Six rooms must fit 360 dp of height: the items shrink to 48 px,
         // never below.
-        let rooms = Room::of_seat(Seat::Allenatore);
+        let rooms = Room::of_seat(Seat::Allenatore, self.scenario == Scenario::Partita);
         let item = ((rail.height() - 8.0) / 6.0 - 6.0).clamp(48.0, mx.item_max);
         for (i, room) in rooms.iter().enumerate() {
             let r = Rect::from_min_size(
@@ -1503,7 +1795,7 @@ impl AndroidApp {
                     self.view_day = i32::try_from(today).unwrap_or(0);
                 }
             }
-            let active = self.page.room() == *room;
+            let active = self.room == *room;
             if active {
                 ui.painter()
                     .rect_filled(r, CornerRadius::same(10), Colors::PANEL);
@@ -1542,7 +1834,7 @@ impl AndroidApp {
 
         // 3. The rest: the room's pages as tabs, then the page.
         let area = Rect::from_min_max(Pos2::new(rail.max.x, body.min.y), body.max).shrink(10.0);
-        let pages = self.page.room().pages();
+        let pages = self.room.pages();
         let tabs = Rect::from_min_size(area.min, Vec2::new(area.width(), 40.0));
         let mut x = tabs.min.x;
         for (i, pg) in pages.iter().enumerate() {
@@ -1591,6 +1883,10 @@ impl AndroidApp {
         }
         let page = Rect::from_min_max(Pos2::new(area.min.x, tabs.max.y + 8.0), area.max);
         match self.page {
+            Page::Campo => self.page_campo(ui, page),
+            Page::Statistiche => self.page_statistiche(ui, page),
+            Page::Cronaca => self.page_cronaca(ui, page),
+            Page::Istruzioni => self.page_istruzioni(ui, page),
             Page::Giornata => self.page_giornata(ui, page, today),
             Page::Posta => self.page_posta(ui, page),
             Page::Lavagna => self.page_tattica(ui, page),
@@ -1602,14 +1898,19 @@ impl AndroidApp {
 
     /// Opens a room on the page last seen in it.
     fn open_room(&mut self, room: Room) {
+        self.room = room;
         let last = self.last_page[room as usize];
         self.open_page(last);
     }
 
     /// Opens a page and remembers it for its room; the post read is read.
     fn open_page(&mut self, page: Page) {
+        // A page opened from elsewhere (the post) takes its own room.
+        if !self.room.pages().contains(&page) {
+            self.room = page.room();
+        }
         self.page = page;
-        self.last_page[page.room() as usize] = page;
+        self.last_page[self.room as usize] = page;
         if page == Page::Posta {
             self.post_read = self.post().len();
         }
@@ -2328,6 +2629,55 @@ impl AndroidApp {
     }
 }
 
+/// One side's part of a count, 0 to 1 (half when nobody has any).
+fn share(home: u16, away: u16) -> f32 {
+    let all = f32::from(home) + f32::from(away);
+    if all == 0.0 {
+        0.5
+    } else {
+        f32::from(home) / all
+    }
+}
+
+/// What the vice reads in the numbers, in words (the facts are plane B, the
+/// reading is his). Home is the human club.
+fn reading(minute: u32, h: &ds_gui_view::SideStats, a: &ds_gui_view::SideStats) -> Vec<String> {
+    if minute < 5 {
+        return vec!["È presto: i numeri non dicono ancora niente.".to_string()];
+    }
+    let mut out = Vec::new();
+    let poss = h.possession_share(a);
+    out.push(if poss >= 60 {
+        format!("Il pallone è nostro: {poss}% di possesso.")
+    } else if poss <= 40 {
+        format!("Il pallone ce l'hanno loro: siamo al {poss}%.")
+    } else {
+        "Il possesso è equilibrato.".to_string()
+    });
+    if poss >= 55 && h.shots < a.shots {
+        out.push("Teniamo palla ma non arriviamo al tiro: serve verticalità.".to_string());
+    } else if h.shots >= a.shots + 3 {
+        out.push(format!("Tiriamo di più ({} contro {}).", h.shots, a.shots));
+    } else if a.shots >= h.shots + 3 {
+        out.push(format!(
+            "Loro tirano di più ({} contro {}): ci schiacciano.",
+            a.shots, h.shots
+        ));
+    }
+    if h.shots >= 3 && h.on_target * 3 < h.shots {
+        out.push("Tiriamo male: pochi tiri nello specchio.".to_string());
+    }
+    match h.pass_accuracy() {
+        Some(v) if v >= 85 => out.push(format!("Il giro palla è pulito ({v}%).")),
+        Some(v) if v < 70 => out.push(format!("Sbagliamo troppi passaggi ({v}% riusciti).")),
+        _ => {}
+    }
+    if a.on_target >= h.on_target + 3 {
+        out.push("Il loro portiere lavora poco, il nostro troppo.".to_string());
+    }
+    out
+}
+
 /// How a man is this morning, in words (plane C), with its colour.
 fn condition(m: &ds_career::SquadMan) -> (&'static str, Color32) {
     if m.banned {
@@ -2344,7 +2694,11 @@ fn condition(m: &ds_career::SquadMan) -> (&'static str, Color32) {
 impl eframe::App for AndroidApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if self.scenario == Scenario::Partita && self.match_view.is_playing() {
-            self.match_view.advance(ctx.input(|i| i.stable_dt));
+            // The real time since the last frame: with a repaint every
+            // 100 ms, `stable_dt` (a smoothed frame time) would slow the
+            // match down several times.
+            self.match_view
+                .advance(ctx.input(|i| i.unstable_dt).min(0.25));
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         }
         // The preset reads the screen as it is (before the zoom); a tablet
@@ -2371,8 +2725,7 @@ impl eframe::App for AndroidApp {
                 match (self.view, self.scenario) {
                     (ViewMode::A, Scenario::Partita) => self.paint_a_partita(ui, full),
                     (ViewMode::A, Scenario::Settimana) => self.paint_a_settimana(ui, full),
-                    (ViewMode::C, Scenario::Partita) => self.paint_c_partita(ui, full),
-                    (ViewMode::C, Scenario::Settimana) => self.paint_c_settimana(ui, full),
+                    (ViewMode::C, _) => self.paint_shell(ui, full),
                 }
             });
     }

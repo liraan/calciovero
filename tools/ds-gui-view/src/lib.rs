@@ -19,6 +19,8 @@ pub mod gestures;
 pub mod interp;
 pub mod scene;
 pub mod stadium;
+pub mod stats;
 pub mod view;
 
+pub use stats::{LiveStats, SideStats};
 pub use view::{MatchView, Palette};
