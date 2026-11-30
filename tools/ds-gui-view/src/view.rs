@@ -22,6 +22,21 @@ const FOLLOW_RATE: f32 = 8.0;
 /// side of every instant (the interpolation layer).
 const DELAY: f64 = 1.0;
 
+/// A man of the home side as the bench sees him during the match.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Man {
+    /// His identity.
+    pub id: ds_core::ids::PlayerId,
+    /// The number the view draws on his token.
+    pub number: u32,
+    /// His name.
+    pub name: String,
+    /// His role.
+    pub role: String,
+    /// How tired he looks, thousandths (0 on the bench).
+    pub fatigue_milli: u16,
+}
+
 /// The colours the host GUI lends to the view. No palette is hardcoded here:
 /// the desktop and Android themes stay the hosts' responsibility.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +84,12 @@ pub struct MatchView {
     min_token: f32,
     /// Whether the whole pitch is fitted inside the rectangle at zoom 0.
     fit_whole: bool,
+    /// The match as prepared, before the orders given while watching.
+    base: Match,
+    /// The seed it is played with.
+    seed: u64,
+    /// The orders given while watching (decision T), each with its tick.
+    live: Vec<ds_model::Instruction>,
     /// The statistics counted so far, one per record.
     stats: Vec<crate::stats::LiveStats>,
 }
@@ -121,6 +142,9 @@ impl MatchView {
             overlay: true,
             min_token: scene::MIN_TOKEN_PX,
             fit_whole: false,
+            base: match_.clone(),
+            seed,
+            live: Vec::new(),
             stats,
         }
     }
@@ -253,6 +277,112 @@ impl MatchView {
     pub fn score(&self) -> (u8, u8) {
         let i = self.tick().min(self.records.len().saturating_sub(1));
         (self.records[i].score.home, self.records[i].score.away)
+    }
+
+    /// Gives an order at the playhead (decision T): the match is played
+    /// again with it. The engine is deterministic and an order reaches the
+    /// players only after its tick, so everything already seen stays as it
+    /// was and only what follows changes.
+    pub fn give(&mut self, order: ds_model::Order) {
+        let tick = u64::try_from(self.tick()).unwrap_or(0);
+        self.live.push(ds_model::Instruction {
+            tick,
+            order,
+            channel: None,
+        });
+        let mut m = self.base.clone();
+        m.home = m.home.with_instructions(self.live.clone());
+        let config = MatchConfig::default();
+        let (result, records) = ds_match::simulate_from_seed_recorded(&m, self.seed, config);
+        self.narrated = narrate_ticks(&m, &result.events, records.clone());
+        self.gestures = gestures(&records, result.events.events());
+        self.stats = crate::stats::running(&records, result.events.events());
+        self.records = records;
+    }
+
+    /// The orders given so far while watching.
+    #[must_use]
+    pub fn orders(&self) -> &[ds_model::Instruction] {
+        &self.live
+    }
+
+    /// The home side's men on the pitch at the playhead.
+    #[must_use]
+    pub fn home_on_pitch(&self) -> Vec<Man> {
+        let i = self.tick().min(self.records.len().saturating_sub(1));
+        self.records.get(i).map_or_else(Vec::new, |r| {
+            r.agents
+                .iter()
+                .filter(|a| a.id.slot() < 100)
+                .map(|a| self.man(a.id, a.fatigue_milli))
+                .collect()
+        })
+    }
+
+    /// The home bench at the playhead: who has not played and is not
+    /// already called on.
+    #[must_use]
+    pub fn home_bench(&self) -> Vec<Man> {
+        let on = self.home_on_pitch();
+        let called: Vec<_> = self.pending_subs().iter().map(|(_, inc)| *inc).collect();
+        self.base
+            .home
+            .bench
+            .iter()
+            .filter(|p| !on.iter().any(|m| m.id == p.id) && !called.contains(&p.id))
+            .filter(|p| !self.came_on(p.id))
+            .map(|p| self.man(p.id, 0))
+            .collect()
+    }
+
+    /// The substitutions ordered and not yet made (they wait for a
+    /// stoppage, Law 3).
+    #[must_use]
+    pub fn pending_subs(&self) -> Vec<(ds_core::ids::PlayerId, ds_core::ids::PlayerId)> {
+        self.live
+            .iter()
+            .filter_map(|i| match i.order {
+                ds_model::Order::Substitute { outgoing, incoming } => Some((outgoing, incoming)),
+                _ => None,
+            })
+            .filter(|(_, incoming)| !self.came_on(*incoming))
+            .collect()
+    }
+
+    /// How many substitutions the manager has used, made or waiting.
+    #[must_use]
+    pub fn subs_used(&self) -> usize {
+        self.live
+            .iter()
+            .filter(|i| matches!(i.order, ds_model::Order::Substitute { .. }))
+            .count()
+    }
+
+    /// Whether `id` has been on the pitch at or before the playhead.
+    fn came_on(&self, id: ds_core::ids::PlayerId) -> bool {
+        let i = self.tick().min(self.records.len().saturating_sub(1));
+        self.records[..=i]
+            .iter()
+            .rev()
+            .step_by(50)
+            .any(|r| r.agents.iter().any(|a| a.id == id))
+    }
+
+    fn man(&self, id: ds_core::ids::PlayerId, fatigue_milli: u16) -> Man {
+        let p = self
+            .base
+            .home
+            .players
+            .iter()
+            .chain(self.base.home.bench.iter())
+            .find(|p| p.id == id);
+        Man {
+            id,
+            number: id.slot() % 100 + 1,
+            name: p.map_or_else(|| format!("#{}", id.slot() % 100 + 1), |p| p.name.clone()),
+            role: p.map_or_else(String::new, |p| p.role.as_str().to_string()),
+            fatigue_milli,
+        }
     }
 
     /// The statistics counted up to the playhead (plane B).
@@ -648,6 +778,29 @@ mod tests {
         assert!(end.home.passes_complete <= end.home.passes);
         assert!(end.home.on_target <= end.home.shots);
         assert!(end.home.possession_ticks + end.away.possession_ticks > 0);
+    }
+
+    /// A substitution given while watching: what was already seen stays as
+    /// it was, and the man called on is on the pitch by the end.
+    #[test]
+    fn a_substitution_given_while_watching_changes_only_what_follows() {
+        let mut v = view();
+        v.tick = 18_000.0;
+        let seen: Vec<_> = v.records[..18_000].iter().map(|r| r.ball.position).collect();
+        let out = v.home_on_pitch()[5].id;
+        let bench = v.home_bench();
+        assert!(!bench.is_empty(), "the fixture has a bench");
+        let inc = bench[0].id;
+        v.give(ds_model::Order::Substitute {
+            outgoing: out,
+            incoming: inc,
+        });
+        assert_eq!(v.subs_used(), 1);
+        let again: Vec<_> = v.records[..18_000].iter().map(|r| r.ball.position).collect();
+        assert_eq!(seen, again, "the past does not change");
+        v.tick = (v.len() - 1) as f64;
+        assert!(v.home_on_pitch().iter().any(|m| m.id == inc));
+        assert!(!v.home_on_pitch().iter().any(|m| m.id == out));
     }
 
     /// Playback follows real time and stops at the last tick.

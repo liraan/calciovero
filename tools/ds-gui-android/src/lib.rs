@@ -70,7 +70,7 @@ impl Room {
             Self::Partita => &[
                 Page::Campo,
                 Page::Statistiche,
-                Page::Cronaca,
+                Page::Cambi,
                 Page::Lavagna,
                 Page::Istruzioni,
             ],
@@ -100,7 +100,7 @@ impl Room {
 enum Page {
     Campo,
     Statistiche,
-    Cronaca,
+    Cambi,
     Istruzioni,
     Giornata,
     Posta,
@@ -114,7 +114,7 @@ impl Page {
     const fn room(self) -> Room {
         match self {
             Self::Giornata | Self::Posta => Room::Oggi,
-            Self::Campo | Self::Statistiche | Self::Cronaca | Self::Istruzioni => Room::Partita,
+            Self::Campo | Self::Statistiche | Self::Cambi | Self::Istruzioni => Room::Partita,
             Self::Rosa => Room::Squadra,
             Self::Lavagna => Room::Tattica,
             Self::Classifica | Self::Calendario => Room::Competizioni,
@@ -124,7 +124,7 @@ impl Page {
         match self {
             Self::Campo => "Pitch",
             Self::Statistiche => "Stats",
-            Self::Cronaca => "Commentary",
+            Self::Cambi => "Subs",
             Self::Istruzioni => "Instructions",
             Self::Giornata => "Day",
             Self::Posta => "Inbox",
@@ -374,6 +374,8 @@ pub struct AndroidApp {
     m: Metrics,
     room: Room,
     view_25d: bool,
+    sub_out: Option<ds_core::ids::PlayerId>,
+    sub_in: Option<ds_core::ids::PlayerId>,
     picked: Option<usize>,
 }
 
@@ -413,6 +415,8 @@ impl Default for AndroidApp {
             m: Metrics::of(Preset::Medio),
             room: Room::Tattica,
             view_25d: true,
+            sub_out: None,
+            sub_in: None,
             picked: None,
         }
     }
@@ -1375,9 +1379,30 @@ impl AndroidApp {
         let k = self.m.text;
         self.match_view
             .set_tilt(if self.view_25d { 50.0 } else { 0.0 });
-        ui.scope_builder(egui::UiBuilder::new().max_rect(page), |ui| {
-            self.paint_pitch(ui, page);
+        // The last two facts under the pitch: the commentary costs no page.
+        let strip_h = 40.0;
+        let pitch = Rect::from_min_max(page.min, Pos2::new(page.max.x, page.max.y - strip_h));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(pitch), |ui| {
+            self.paint_pitch(ui, pitch);
         });
+        let rows = self.match_view.commentary(2);
+        for (i, row) in rows.iter().enumerate() {
+            let goal = row.contains("GOAL");
+            fit_text(
+                ui.painter(),
+                Pos2::new(page.min.x + 4.0, pitch.max.y + 4.0 + i as f32 * 18.0),
+                row,
+                fp(k, 12.5),
+                if goal {
+                    Colors::ACCENT
+                } else if i + 1 == rows.len() {
+                    Colors::TEXT
+                } else {
+                    Colors::MUTED
+                },
+                page.width() - 8.0,
+            );
+        }
         let seg = Rect::from_min_size(
             Pos2::new(page.max.x - 168.0, page.min.y + 6.0),
             Vec2::new(162.0, TOUCH),
@@ -1577,87 +1602,346 @@ impl AndroidApp {
         }
     }
 
-    /// The match's commentary, the newest at the bottom.
-    fn page_cronaca(&self, ui: &mut egui::Ui, page: Rect) {
+    /// The substitutions: the men on the pitch with how tired they look,
+    /// the bench, and the order. It reaches the pitch at the next stoppage
+    /// (Law 3); five at most.
+    #[allow(clippy::many_single_char_names)]
+    fn page_subs(&mut self, ui: &egui::Ui, page: Rect) {
+        const TOUCH: f32 = 48.0;
         let k = self.m.text;
-        ui.painter()
-            .rect_filled(page, CornerRadius::same(12), Colors::PANEL);
-        let rows = self.match_view.commentary(40);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(page.shrink(12.0)), |ui| {
-            egui::ScrollArea::vertical()
-                .auto_shrink(false)
-                .stick_to_bottom(true)
-                .show(ui, |ui| {
-                    for row in rows {
-                        let goal = row.contains("GOAL") || row.contains("GOL");
-                        ui.label(egui::RichText::new(row).size(fs(k, 13.5)).color(if goal {
-                            Colors::ACCENT
-                        } else {
-                            Colors::TEXT
-                        }));
-                        ui.add_space(4.0);
-                    }
-                });
-        });
-    }
-
-    /// The quick instructions, as a page of their own (not over the pitch).
-    fn page_istruzioni(&mut self, ui: &egui::Ui, page: Rect) {
-        let k = self.m.text;
-        ui.painter()
-            .rect_filled(page, CornerRadius::same(12), Colors::PANEL);
-        let inner = page.shrink(12.0);
-        ui.painter().text(
-            inner.min,
+        let on = self.match_view.home_on_pitch();
+        let bench = self.match_view.home_bench();
+        let pending = self.match_view.pending_subs();
+        let used = self.match_view.subs_used();
+        let foot = Rect::from_min_max(Pos2::new(page.min.x, page.max.y - TOUCH), page.max);
+        let body = Rect::from_min_max(page.min, Pos2::new(page.max.x, foot.min.y - 8.0));
+        let split = body.min.x + body.width() * 0.64;
+        let left = Rect::from_min_max(body.min, Pos2::new(split - 5.0, body.max.y));
+        let right = Rect::from_min_max(Pos2::new(split + 5.0, body.min.y), body.max);
+        let p = ui.painter();
+        for r in [left, right] {
+            p.rect_filled(r, CornerRadius::same(12), Colors::PANEL);
+        }
+        let mut pick_out = None;
+        let mut pick_in = None;
+        let row = |ui: &egui::Ui,
+                   area: Rect,
+                   i: usize,
+                   man: &ds_gui_view::Man,
+                   chosen: bool,
+                   note: (&str, Color32),
+                   salt: &str|
+         -> bool {
+            // As many columns as the rows need: eleven men fit without a
+            // scroll.
+            let per_col = (((area.height() - 30.0) / 30.0).floor() as usize).max(1);
+            let (col, line) = (i / per_col, i % per_col);
+            let cols = if salt == "csout" { 2.0 } else { 1.0 };
+            let cw = (area.width() - 12.0) / cols;
+            let r = Rect::from_min_size(
+                Pos2::new(
+                    area.min.x + 6.0 + col as f32 * cw,
+                    area.min.y + 26.0 + line as f32 * 30.0,
+                ),
+                Vec2::new(cw - 4.0, 28.0),
+            );
+            if r.max.y > area.max.y || r.max.x > area.max.x + 1.0 {
+                return false;
+            }
+            let p = ui.painter();
+            if chosen {
+                p.rect_filled(r, CornerRadius::same(6), Colors::PANEL2);
+                p.rect_stroke(
+                    r,
+                    CornerRadius::same(6),
+                    Stroke::new(1.5_f32, Colors::ACCENT),
+                    StrokeKind::Inside,
+                );
+            }
+            p.text(
+                Pos2::new(r.min.x + 8.0, r.center().y),
+                Align2::LEFT_CENTER,
+                man.number.to_string(),
+                fm(k, 12.5),
+                Colors::ACCENT,
+            );
+            fit_text(
+                p,
+                Pos2::new(r.min.x + 34.0, r.min.y + 6.0),
+                &man.name,
+                fp(k, 13.0),
+                Colors::TEXT,
+                r.width() - 120.0,
+            );
+            p.text(
+                Pos2::new(r.max.x - 8.0, r.center().y),
+                Align2::RIGHT_CENTER,
+                note.0,
+                fp(k, 11.5),
+                note.1,
+            );
+            ui.interact(r, ui.id().with((salt, i)), Sense::click())
+                .clicked()
+        };
+        p.text(
+            Pos2::new(left.min.x + 12.0, left.min.y + 8.0),
             Align2::LEFT_TOP,
-            "QUICK INSTRUCTIONS",
+            "ON THE PITCH",
             fp(k, 10.5),
             Colors::MUTED,
         );
-        ui.painter().text(
-            Pos2::new(inner.max.x, inner.min.y),
-            Align2::RIGHT_TOP,
-            "preview: not yet given to the players",
-            fp(k, 10.0),
-            Colors::ACCENT.gamma_multiply(0.8),
-        );
-        let labels = [
-            "More pressing",
-            "Higher line",
-            "Play wider",
-            "Go long",
-            "Waste time",
-            "All forward",
-        ];
-        let width = (inner.width() - 24.0) / 3.0;
-        for (i, lab) in labels.iter().enumerate() {
-            let (col, row) = ((i % 3) as f32, (i / 3) as f32);
-            let b = Rect::from_min_size(
-                Pos2::new(
-                    inner.min.x + col * (width + 12.0),
-                    inner.min.y + 28.0 + row * 64.0,
-                ),
-                Vec2::new(width, 52.0),
-            );
-            if ui
-                .interact(b, ui.id().with(("cq", i)), Sense::click())
-                .clicked()
+        for (i, man) in on.iter().enumerate() {
+            let going = pending.iter().any(|(o, _)| *o == man.id);
+            let note = if going {
+                ("coming off", Colors::ACCENT)
+            } else {
+                tiredness(man.fatigue_milli)
+            };
+            if row(
+                ui,
+                left,
+                i,
+                man,
+                self.sub_out == Some(man.id),
+                note,
+                "csout",
+            ) && !going
             {
-                self.quick[i] = !self.quick[i];
+                pick_out = Some(man.id);
             }
-            let on = self.quick[i];
-            ui.painter().rect_filled(
-                b,
-                CornerRadius::same(10),
-                if on { Colors::ACCENT } else { Colors::PANEL2 },
+        }
+        p.text(
+            Pos2::new(right.min.x + 12.0, right.min.y + 8.0),
+            Align2::LEFT_TOP,
+            "BENCH",
+            fp(k, 10.5),
+            Colors::MUTED,
+        );
+        for (i, man) in bench.iter().enumerate() {
+            let role = role_name(&man.role).to_string();
+            if row(
+                ui,
+                right,
+                i,
+                man,
+                self.sub_in == Some(man.id),
+                (&role, Colors::MUTED),
+                "csin",
+            ) {
+                pick_in = Some(man.id);
+            }
+        }
+        if let Some(id) = pick_out {
+            self.sub_out = if self.sub_out == Some(id) {
+                None
+            } else {
+                Some(id)
+            };
+        }
+        if let Some(id) = pick_in {
+            self.sub_in = if self.sub_in == Some(id) {
+                None
+            } else {
+                Some(id)
+            };
+        }
+
+        // The foot: what is used and waiting, and the order.
+        let p = ui.painter();
+        let waiting = if pending.is_empty() {
+            String::new()
+        } else {
+            format!(" · {} waiting for a stoppage", pending.len())
+        };
+        p.text(
+            Pos2::new(foot.min.x + 4.0, foot.center().y),
+            Align2::LEFT_CENTER,
+            format!(
+                "Substitutions {used} of {}{waiting}",
+                ds_model::MAX_SUBSTITUTIONS
+            ),
+            fp(k, 13.0),
+            Colors::MUTED,
+        );
+        let go = Rect::from_min_max(Pos2::new(foot.max.x - 220.0, foot.min.y), foot.max);
+        let ready = self.sub_out.is_some()
+            && self.sub_in.is_some()
+            && used < ds_model::MAX_SUBSTITUTIONS
+            && !self.match_view.is_finished();
+        p.rect_filled(
+            go,
+            CornerRadius::same(12),
+            if ready { Colors::ACCENT } else { Colors::PANEL },
+        );
+        p.text(
+            go.center(),
+            Align2::CENTER_CENTER,
+            "Make the substitution",
+            fp(k, 14.0),
+            if ready {
+                Colors::HOME_TXT
+            } else {
+                Colors::MUTED
+            },
+        );
+        if ready
+            && ui
+                .interact(go, ui.id().with("csgo"), Sense::click())
+                .clicked()
+        {
+            if let (Some(outgoing), Some(incoming)) = (self.sub_out.take(), self.sub_in.take()) {
+                self.match_view
+                    .give(ds_model::Order::Substitute { outgoing, incoming });
+            }
+        }
+    }
+
+    /// The instructions the engine takes (ADR-059 §6): the two quick ones
+    /// and the two transition choices. Each is an order at the playhead.
+    fn page_istruzioni(&mut self, ui: &egui::Ui, page: Rect) {
+        use ds_model::{OnLoss, OnWin, Order, Quick};
+        const TOUCH: f32 = 48.0;
+        let k = self.m.text;
+        let p = ui.painter();
+        p.rect_filled(page, CornerRadius::same(12), Colors::PANEL);
+        let inner = page.shrink(12.0);
+        // The state now: the last order of each kind.
+        let orders = self.match_view.orders();
+        let quick_on = |q: Quick| {
+            orders
+                .iter()
+                .rev()
+                .find_map(|i| match i.order {
+                    Order::Quick { quick, on } if quick == q => Some(on),
+                    _ => None,
+                })
+                .unwrap_or(false)
+        };
+        let (lost, won) = orders
+            .iter()
+            .rev()
+            .find_map(|i| match i.order {
+                Order::Transitions { lost, won } => Some((lost, won)),
+                _ => None,
+            })
+            .unwrap_or_default();
+        let mut give = None;
+        let mut y = inner.min.y;
+        let section = |p: &egui::Painter, y: &mut f32, title: &str| {
+            p.text(
+                Pos2::new(inner.min.x, *y),
+                Align2::LEFT_TOP,
+                title,
+                fp(k, 10.5),
+                Colors::MUTED,
             );
-            ui.painter().text(
-                b.center(),
+            *y += 18.0;
+        };
+        section(p, &mut y, "QUICK INSTRUCTIONS");
+        let quicks = [
+            (Quick::MorePressing, "More pressing"),
+            (Quick::EveryoneForward, "Everyone forward"),
+        ];
+        let w2 = (inner.width() - 10.0) / 2.0;
+        for (i, (q, lab)) in quicks.iter().enumerate() {
+            let r = Rect::from_min_size(
+                Pos2::new(inner.min.x + i as f32 * (w2 + 10.0), y),
+                Vec2::new(w2, TOUCH),
+            );
+            let now = quick_on(*q);
+            p.rect_filled(
+                r,
+                CornerRadius::same(10),
+                if now { Colors::ACCENT } else { Colors::PANEL2 },
+            );
+            p.text(
+                r.center(),
                 Align2::CENTER_CENTER,
                 *lab,
                 fp(k, 13.5),
-                if on { Colors::HOME_TXT } else { Colors::TEXT },
+                if now { Colors::HOME_TXT } else { Colors::TEXT },
             );
+            if ui
+                .interact(r, ui.id().with(("cqk", i)), Sense::click())
+                .clicked()
+            {
+                give = Some(Order::Quick {
+                    quick: *q,
+                    on: !now,
+                });
+            }
+        }
+        y += TOUCH + 14.0;
+        let w3 = (inner.width() - 20.0) / 3.0;
+        section(p, &mut y, "WHEN WE LOSE THE BALL");
+        let losses = [
+            (OnLoss::Shape, "Take shape"),
+            (OnLoss::CounterPress, "Counter-press"),
+            (OnLoss::DropBack, "Drop back"),
+        ];
+        for (i, (v, lab)) in losses.iter().enumerate() {
+            let r = Rect::from_min_size(
+                Pos2::new(inner.min.x + i as f32 * (w3 + 10.0), y),
+                Vec2::new(w3, TOUCH),
+            );
+            let now = lost == *v;
+            p.rect_filled(
+                r,
+                CornerRadius::same(10),
+                if now { Colors::ACCENT } else { Colors::PANEL2 },
+            );
+            p.text(
+                r.center(),
+                Align2::CENTER_CENTER,
+                *lab,
+                fp(k, 13.5),
+                if now { Colors::HOME_TXT } else { Colors::TEXT },
+            );
+            if !now
+                && ui
+                    .interact(r, ui.id().with(("cql", i)), Sense::click())
+                    .clicked()
+            {
+                give = Some(Order::Transitions { lost: *v, won });
+            }
+        }
+        y += TOUCH + 14.0;
+        section(p, &mut y, "WHEN WE WIN THE BALL");
+        let wins = [
+            (OnWin::Shape, "Take shape"),
+            (OnWin::Counter, "Counter-attack"),
+            (OnWin::Keep, "Keep the ball"),
+        ];
+        for (i, (v, lab)) in wins.iter().enumerate() {
+            let r = Rect::from_min_size(
+                Pos2::new(inner.min.x + i as f32 * (w3 + 10.0), y),
+                Vec2::new(w3, TOUCH),
+            );
+            let now = won == *v;
+            p.rect_filled(
+                r,
+                CornerRadius::same(10),
+                if now { Colors::ACCENT } else { Colors::PANEL2 },
+            );
+            p.text(
+                r.center(),
+                Align2::CENTER_CENTER,
+                *lab,
+                fp(k, 13.5),
+                if now { Colors::HOME_TXT } else { Colors::TEXT },
+            );
+            if !now
+                && ui
+                    .interact(r, ui.id().with(("cqw", i)), Sense::click())
+                    .clicked()
+            {
+                give = Some(Order::Transitions { lost, won: *v });
+            }
+        }
+        if let Some(order) = give {
+            if !self.match_view.is_finished() {
+                self.match_view.give(order);
+            }
         }
     }
 
@@ -1931,7 +2215,7 @@ impl AndroidApp {
         match self.page {
             Page::Campo => self.page_campo(ui, page),
             Page::Statistiche => self.page_statistiche(ui, page),
-            Page::Cronaca => self.page_cronaca(ui, page),
+            Page::Cambi => self.page_subs(ui, page),
             Page::Istruzioni => self.page_istruzioni(ui, page),
             Page::Giornata => self.page_giornata(ui, page, today),
             Page::Posta => self.page_posta(ui, page),
@@ -2758,6 +3042,17 @@ fn reading(
         out.push((text.to_string(), Some(Page::Istruzioni)));
     }
     out
+}
+
+/// How tired a man looks on the pitch, in words, with its colour.
+const fn tiredness(milli: u16) -> (&'static str, Color32) {
+    if milli >= 600 {
+        ("tired", Colors::ACCENT)
+    } else if milli >= 300 {
+        ("weary", Colors::MUTED)
+    } else {
+        ("fresh", Color32::from_rgb(0x6F, 0xC2, 0x8F))
+    }
 }
 
 /// How a man is this morning, in words (plane C), with its colour.

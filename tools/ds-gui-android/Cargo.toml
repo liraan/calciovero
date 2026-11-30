@@ -20,6 +20,8 @@ path = "src/main.rs"
 ds-career = { path = "../../L1-season/crates/ds-career" }
 ds-world = { path = "../../L1-season/crates/ds-world" }
 ds-gui-view.workspace = true
+ds-model.workspace = true
+ds-core.workspace = true
 eframe = { version = "=0.32.3", default-features = false, features = ["default_fonts", "glow", "android-native-activity"] }
 egui = "=0.32.3"
 winit = { version = "=0.30.13", optional = true }

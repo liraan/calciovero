@@ -23,4 +23,4 @@ pub mod stats;
 pub mod view;
 
 pub use stats::{LiveStats, SideStats};
-pub use view::{MatchView, Palette};
+pub use view::{Man, MatchView, Palette};
