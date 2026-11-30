@@ -31,6 +31,13 @@ enum Phase {
     Senza,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CTab {
+    Giornata,
+    Tattica,
+    Rosa,
+    Classifica,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ATab {
     Cronaca,
     Istruzioni,
@@ -42,6 +49,7 @@ enum ATab {
 struct Colors;
 impl Colors {
     const BG: Color32 = Color32::from_rgb(0x0E, 0x11, 0x14);
+    const RAIL: Color32 = Color32::from_rgb(0x05, 0x06, 0x08);
     const PANEL: Color32 = Color32::from_rgb(0x16, 0x1B, 0x20);
     const PANEL2: Color32 = Color32::from_rgb(0x1D, 0x24, 0x2B);
     const LINE: Color32 = Color32::from_rgb(0x2A, 0x32, 0x3B);
@@ -59,9 +67,8 @@ impl Colors {
 #[derive(Clone, Copy)]
 enum RailIcon {
     Rosa,
-    Posta,
     Giornata,
-    Istruzioni,
+    Lavagna,
     Statistiche,
 }
 
@@ -89,14 +96,6 @@ fn draw_rail_icon(ui: &egui::Ui, r: Rect, icon: RailIcon, color: Color32) {
             line((-5., -10.), (-5., -4.));
             line((5., -10.), (5., -4.));
         }
-        RailIcon::Posta => {
-            line((-9., -6.), (9., -6.));
-            line((-9., -6.), (-9., 7.));
-            line((9., -6.), (9., 7.));
-            line((-9., 7.), (9., 7.));
-            line((-9., -6.), (0., 1.));
-            line((9., -6.), (0., 1.));
-        }
         RailIcon::Rosa => {
             p.circle_stroke(Pos2::new(c.x - 4., c.y - 4.), 3.5, s);
             p.circle_stroke(Pos2::new(c.x + 4., c.y - 4.), 3.5, s);
@@ -106,12 +105,13 @@ fn draw_rail_icon(ui: &egui::Ui, r: Rect, icon: RailIcon, color: Color32) {
             line((7., 7.), (7., 3.));
             line((7., 3.), (9., 3.));
         }
-        RailIcon::Istruzioni => {
-            line((-9., 0.), (9., 0.));
-            line((-9., -5.), (-9., 5.));
-            line((-5., -3.), (-5., 3.));
-            line((5., -3.), (5., 3.));
-            line((9., -5.), (9., 5.));
+        RailIcon::Lavagna => {
+            line((-10., -7.), (10., -7.));
+            line((-10., 7.), (10., 7.));
+            line((-10., -7.), (-10., 7.));
+            line((10., -7.), (10., 7.));
+            line((0., -7.), (0., 7.));
+            p.circle_stroke(c, 3.0, s);
         }
         RailIcon::Statistiche => {
             line((-8., 8.), (-8., 0.));
@@ -120,6 +120,30 @@ fn draw_rail_icon(ui: &egui::Ui, r: Rect, icon: RailIcon, color: Color32) {
             line((8., 8.), (8., -8.));
             line((-10., 8.), (10., 8.));
         }
+    }
+}
+
+/// One line of text cut with an ellipsis at `width`, never past the panel.
+fn fit_text(p: &egui::Painter, pos: Pos2, text: &str, font: FontId, color: Color32, width: f32) {
+    let mut job = egui::text::LayoutJob::single_section(
+        text.to_string(),
+        egui::TextFormat::simple(font, color),
+    );
+    job.wrap = egui::text::TextWrapping::truncate_at_width(width);
+    let galley = p.layout_job(job);
+    p.galley(pos, galley, color);
+}
+
+/// The role as an Italian coach writes it.
+fn role_it(role: &str) -> &str {
+    match role {
+        "goalkeeper" => "portiere",
+        "full_back" => "terzino",
+        "centre_back" => "centrale",
+        "wide_midfielder" => "esterno",
+        "central_midfielder" => "centrocampista",
+        "striker" => "attaccante",
+        other => other,
     }
 }
 
@@ -146,6 +170,8 @@ pub struct AndroidApp {
     view_day: i32,
     match_view: MatchView,
     quick: [bool; 6],
+    c_tab: CTab,
+    picked: Option<usize>,
 }
 
 impl Default for AndroidApp {
@@ -164,6 +190,8 @@ impl Default for AndroidApp {
             view_day: selected_day,
             match_view: MatchView::new(42).expect("the seed's fixture"),
             quick: [true, false, false, false, false, false],
+            c_tab: CTab::Giornata,
+            picked: None,
         }
     }
 }
@@ -1118,156 +1146,273 @@ impl AndroidApp {
         });
     }
 
-    fn paint_c_settimana(&mut self, ui: &egui::Ui, full: Rect) {
-        let fg = Colors::CLUB_FG;
-        let top = Rect::from_min_size(full.min, Vec2::new(full.width(), 48.0));
-        ui.painter()
-            .rect_filled(top, CornerRadius::ZERO, Colors::CLUB_BG);
+    /// The landscape week (Android C): one 52 px bar with the week and
+    /// Continua, a rail of three real panels, the board with the vice's
+    /// eleven by shirt number, the phases as 48 px targets.
+    fn paint_c_settimana(&mut self, ui: &mut egui::Ui, full: Rect) {
+        const BAR: f32 = 52.0;
+        const RAIL: f32 = 72.0;
+        const TOUCH: f32 = 48.0;
+        let (bar_bg, bar_ink) = (Colors::CLUB_BG, Colors::CLUB_FG);
+        let today = self.career.as_ref().map_or(0, Career::day);
+        let next = self.career.as_ref().and_then(Career::next_fixture);
+        let to_match = next.as_ref().map(|f| f.day.saturating_sub(today));
+
+        // 1. The bar: the week, today and the match day, and Continua.
+        let top = Rect::from_min_size(full.min, Vec2::new(full.width(), BAR));
+        ui.painter().rect_filled(top, CornerRadius::ZERO, bar_bg);
+        let week_title = next.as_ref().map_or_else(
+            || "Settimana".to_string(),
+            |f| format!("Giornata {}", f.matchday + 1),
+        );
         ui.painter().text(
-            Pos2::new(top.min.x + 16.0, top.center().y),
+            Pos2::new(top.min.x + 14.0, top.min.y + 16.0),
             Align2::LEFT_CENTER,
-            "Giovedì 13",
-            FontId::proportional(15.0),
-            fg,
+            week_title,
+            FontId::proportional(14.0),
+            bar_ink,
         );
         ui.painter().text(
-            top.center(),
-            Align2::CENTER_CENTER,
-            "settimana 11 · 2 giorni alla partita",
-            FontId::proportional(13.0),
-            fg.gamma_multiply(0.85),
+            Pos2::new(top.min.x + 14.0, top.min.y + 35.0),
+            Align2::LEFT_CENTER,
+            match to_match {
+                Some(0) => "oggi si gioca".to_string(),
+                Some(1) => "domani la partita".to_string(),
+                Some(n) => format!("{n} giorni alla partita"),
+                None => "nessuna partita in calendario".to_string(),
+            },
+            FontId::proportional(11.0),
+            bar_ink.gamma_multiply(0.8),
         );
-        // Week strip from the Android A prototype, laid out across the top.
-        let cal = Rect::from_min_max(
-            Pos2::new(full.min.x, top.max.y),
-            Pos2::new(full.max.x, top.max.y + 52.0),
+        // The strip is the next seven days of the career, from today: the
+        // engine has no weekdays yet, so the days say how far they are.
+        let match_day = next.as_ref().map_or(u32::MAX, |f| f.day);
+        let adv_w = 132.0;
+        let strip = Rect::from_min_max(
+            Pos2::new(top.min.x + 168.0, top.min.y + 4.0),
+            Pos2::new(top.max.x - adv_w - 16.0, top.max.y - 4.0),
         );
-        ui.painter()
-            .rect_filled(cal, CornerRadius::ZERO, Colors::PANEL);
-        ui.painter().line_segment(
-            [
-                Pos2::new(cal.min.x, cal.max.y),
-                Pos2::new(cal.max.x, cal.max.y),
-            ],
-            Stroke::new(1.0_f32, Colors::LINE),
-        );
-        let days = ["LUN", "MAR", "MER", "GIO", "VEN", "SAB", "DOM"];
-        let nums = [10, 11, 12, 13, 14, 15, 16];
-        let dw = cal.width() / 7.0;
-        for (i, (name, num)) in days.iter().zip(nums.iter()).enumerate() {
-            let r = Rect::from_min_max(
-                Pos2::new(cal.min.x + i as f32 * dw + 3.0, cal.min.y + 5.0),
-                Pos2::new(cal.min.x + (i + 1) as f32 * dw - 3.0, cal.max.y - 5.0),
+        let dw = strip.width() / 7.0;
+        for i in 0..7_u32 {
+            let day = i64::from(today + i);
+            let name = match i {
+                0 => "oggi".to_string(),
+                1 => "domani".to_string(),
+                n => format!("tra {n}"),
+            };
+            let r = Rect::from_min_size(
+                Pos2::new(strip.min.x + i as f32 * dw + 2.0, strip.min.y),
+                Vec2::new(dw - 4.0, strip.height()),
             );
-            let selected = self.view_day == 3;
+            let is_today = day == i64::from(today);
+            let is_match = day == i64::from(match_day);
+            let is_seen = day == i64::from(self.view_day.max(0) as u32);
             if ui
                 .interact(r, ui.id().with(("cday", i)), Sense::click())
                 .clicked()
             {
-                self.view_day = i as i32;
-                self.selected_day = i as i32;
+                self.view_day = day as i32;
+                self.c_tab = CTab::Giornata;
             }
-            ui.painter().rect_filled(
-                r,
-                CornerRadius::same(8),
-                if selected {
-                    Colors::PANEL2
+            let chip = if is_today {
+                bar_ink
+            } else if is_seen {
+                Color32::from_rgba_unmultiplied(242, 230, 208, 40)
+            } else {
+                Color32::TRANSPARENT
+            };
+            ui.painter().rect_filled(r, CornerRadius::same(10), chip);
+            if is_seen && !is_today {
+                ui.painter().rect_stroke(
+                    r,
+                    CornerRadius::same(10),
+                    Stroke::new(1.5_f32, bar_ink),
+                    StrokeKind::Inside,
+                );
+            }
+            let ink = if is_today { bar_bg } else { bar_ink };
+            ui.painter().text(
+                Pos2::new(r.center().x, r.min.y + 13.0),
+                Align2::CENTER_CENTER,
+                name,
+                FontId::proportional(11.0),
+                ink,
+            );
+            ui.painter().text(
+                Pos2::new(r.center().x, r.min.y + 30.0),
+                Align2::CENTER_CENTER,
+                if is_match {
+                    "partita".to_string()
                 } else {
-                    Color32::TRANSPARENT
+                    format!("g. {day}")
+                },
+                FontId::proportional(10.0),
+                if is_match && !is_today {
+                    Colors::ACCENT
+                } else {
+                    ink
                 },
             );
-            ui.painter().rect_stroke(
-                r,
-                CornerRadius::same(8),
-                Stroke::new(
-                    1.0_f32,
-                    if selected {
-                        Colors::ACCENT
-                    } else {
-                        Colors::LINE
-                    },
-                ),
-                StrokeKind::Middle,
-            );
-            ui.painter().text(
-                Pos2::new(r.center().x, r.min.y + 10.0),
-                Align2::CENTER_CENTER,
-                *name,
-                FontId::proportional(9.0),
-                Colors::MUTED,
-            );
-            ui.painter().text(
-                Pos2::new(r.center().x, r.center().y + 8.0),
-                Align2::CENTER_CENTER,
-                num.to_string(),
-                FontId::proportional(13.0),
-                Colors::TEXT,
-            );
         }
-        let left = Rect::from_min_max(
-            Pos2::new(full.min.x, cal.max.y),
-            Pos2::new(full.min.x + 120.0, full.max.y),
+        let adv = Rect::from_min_size(
+            Pos2::new(top.max.x - adv_w - 8.0, top.min.y + 4.0),
+            Vec2::new(adv_w, TOUCH - 4.0),
         );
-        let right = Rect::from_min_max(
-            Pos2::new(full.max.x - 220.0, cal.max.y),
-            Pos2::new(full.max.x, full.max.y),
-        );
-        let pitch = Rect::from_min_max(
-            Pos2::new(left.max.x + 4.0, cal.max.y + 4.0),
-            Pos2::new(right.min.x - 4.0, full.max.y - 44.0),
-        );
-        let bottom = Rect::from_min_max(
-            Pos2::new(left.max.x + 4.0, pitch.max.y + 4.0),
-            Pos2::new(right.min.x - 4.0, full.max.y),
+        let match_today = to_match == Some(0);
+        if ui
+            .interact(adv, ui.id().with("cadv"), Sense::click())
+            .clicked()
+        {
+            if match_today {
+                self.scenario = Scenario::Partita;
+            } else {
+                self.advance();
+            }
+        }
+        ui.painter()
+            .rect_filled(adv, CornerRadius::same(12), Colors::ACCENT);
+        ui.painter().text(
+            adv.center(),
+            Align2::CENTER_CENTER,
+            if match_today {
+                "Alla partita ›"
+            } else {
+                "Continua ›"
+            },
+            FontId::proportional(15.0),
+            Colors::HOME_TXT,
         );
 
+        // 2. The rail: black, fixed, the icons choose what fills the rest.
+        let body = Rect::from_min_max(Pos2::new(full.min.x, top.max.y), full.max);
+        let rail = Rect::from_min_max(body.min, Pos2::new(body.min.x + RAIL, body.max.y));
+        ui.painter()
+            .rect_filled(rail, CornerRadius::ZERO, Colors::RAIL);
         let tabs = [
-            RailIcon::Rosa,
-            RailIcon::Posta,
-            RailIcon::Giornata,
-            RailIcon::Istruzioni,
-            RailIcon::Statistiche,
+            (CTab::Giornata, RailIcon::Giornata, "Giorno"),
+            (CTab::Tattica, RailIcon::Lavagna, "Tattica"),
+            (CTab::Rosa, RailIcon::Rosa, "Rosa"),
+            (CTab::Classifica, RailIcon::Statistiche, "Classifica"),
         ];
-        for (i, icon) in tabs.iter().enumerate() {
+        for (i, (tab, icon, label)) in tabs.iter().enumerate() {
             let r = Rect::from_min_size(
-                Pos2::new(left.min.x + 8.0, left.min.y + 12.0 + i as f32 * 46.0),
-                Vec2::new(left.width() - 16.0, 38.0),
+                Pos2::new(rail.min.x + 6.0, rail.min.y + 8.0 + i as f32 * 62.0),
+                Vec2::new(RAIL - 12.0, 56.0),
             );
-            let active = i == 2;
-            ui.painter().rect_filled(
-                r,
-                CornerRadius::same(8),
-                if active {
-                    Colors::PANEL2
-                } else {
-                    Colors::PANEL
-                },
-            );
-            ui.painter().rect_stroke(
-                r,
-                CornerRadius::same(8),
-                Stroke::new(1.0_f32, if active { Colors::ACCENT } else { Colors::LINE }),
-                StrokeKind::Middle,
-            );
+            if ui
+                .interact(r, ui.id().with(("ctab", i)), Sense::click())
+                .clicked()
+            {
+                self.c_tab = *tab;
+                if *tab == CTab::Giornata {
+                    self.view_day = i32::try_from(today).unwrap_or(0);
+                }
+            }
+            let active = self.c_tab == *tab;
+            if active {
+                ui.painter()
+                    .rect_filled(r, CornerRadius::same(10), Colors::PANEL);
+                ui.painter().rect_filled(
+                    Rect::from_min_size(
+                        Pos2::new(rail.min.x, r.min.y + 10.0),
+                        Vec2::new(3.0, r.height() - 20.0),
+                    ),
+                    CornerRadius::same(2),
+                    Colors::ACCENT,
+                );
+            }
+            let color = if active {
+                Colors::ACCENT
+            } else {
+                Colors::MUTED
+            };
             draw_rail_icon(
                 ui,
-                r,
+                Rect::from_center_size(Pos2::new(r.center().x, r.min.y + 22.0), Vec2::splat(40.0)),
                 *icon,
-                if active { Colors::ACCENT } else { Colors::TEXT },
+                color,
+            );
+            ui.painter().text(
+                Pos2::new(r.center().x, r.max.y - 9.0),
+                Align2::CENTER_CENTER,
+                *label,
+                FontId::proportional(9.5),
+                color,
             );
         }
-        Self::paint_week_pitch(ui, pitch, false, self.phase);
+
+        // 3. The rest of the screen is the page the rail or the day chose.
+        let page = Rect::from_min_max(Pos2::new(rail.max.x, body.min.y), body.max).shrink(10.0);
+        match self.c_tab {
+            CTab::Giornata => self.page_giornata(ui, page, today),
+            CTab::Tattica => self.page_tattica(ui, page),
+            CTab::Rosa => self.page_rosa(ui, page),
+            CTab::Classifica => self.page_classifica(ui, page),
+        }
+    }
+
+    /// The tactics page: the board with the vice's eleven by shirt number,
+    /// the man tapped named above it, the phases as 48 px targets below.
+    fn page_tattica(&mut self, ui: &egui::Ui, page: Rect) {
+        const TOUCH: f32 = 48.0;
+        let board = Rect::from_min_max(
+            Pos2::new(page.min.x, page.min.y + 30.0),
+            Pos2::new(page.max.x, page.max.y - TOUCH - 8.0),
+        );
+        let xi = self.proposal_shirts();
+        if let Some(i) = Self::paint_board(ui, board, self.phase, &xi, self.picked) {
+            self.picked = if self.picked == Some(i) {
+                None
+            } else {
+                Some(i)
+            };
+        }
+        let picked = self.picked.and_then(|i| xi.get(i)).and_then(|(id, _)| {
+            self.career
+                .as_ref()?
+                .squad()
+                .into_iter()
+                .find(|m| m.id == *id)
+        });
+        let p = ui.painter();
+        let head = picked.as_ref().map_or_else(
+            || "La proposta del vice per la prossima partita · tocca un giocatore".to_string(),
+            |m| {
+                format!(
+                    "{} {} · {} · {}",
+                    m.shirt,
+                    m.name,
+                    role_it(&m.role),
+                    condition(m).0
+                )
+            },
+        );
+        fit_text(
+            p,
+            Pos2::new(page.min.x + 2.0, page.min.y + 4.0),
+            &head,
+            FontId::proportional(13.0),
+            if picked.is_some() {
+                Colors::TEXT
+            } else {
+                Colors::MUTED
+            },
+            page.width(),
+        );
         let phases = [
             (Phase::Con, "Con palla"),
-            (Phase::Trans, "Transiz."),
-            (Phase::Senza, "Senza"),
+            (Phase::Trans, "Transizione"),
+            (Phase::Senza, "Senza palla"),
         ];
-        let pw = bottom.width() / 4.0;
+        let seg = Rect::from_min_max(Pos2::new(page.min.x, page.max.y - TOUCH), page.max);
+        p.rect_filled(seg, CornerRadius::same(12), Colors::PANEL);
+        let pw = seg.width() / 3.0;
         for (i, (ph, lab)) in phases.iter().enumerate() {
             let r = Rect::from_min_size(
-                Pos2::new(bottom.min.x + i as f32 * pw + 4.0, bottom.min.y + 4.0),
-                Vec2::new(pw - 8.0, 32.0),
-            );
+                Pos2::new(seg.min.x + i as f32 * pw, seg.min.y),
+                Vec2::new(pw, seg.height()),
+            )
+            .shrink(4.0);
             if ui
                 .interact(r, ui.id().with(("cph", i)), Sense::click())
                 .clicked()
@@ -1275,130 +1420,416 @@ impl AndroidApp {
                 self.phase = *ph;
             }
             let active = self.phase == *ph;
-            ui.painter().rect_filled(
-                r,
-                CornerRadius::same(16),
-                if active {
-                    Colors::PANEL2
-                } else {
-                    Color32::TRANSPARENT
-                },
-            );
-            ui.painter().rect_stroke(
-                r,
-                CornerRadius::same(16),
-                Stroke::new(1.0_f32, if active { Colors::ACCENT } else { Colors::LINE }),
-                StrokeKind::Middle,
-            );
-            ui.painter().text(
+            if active {
+                p.rect_filled(r, CornerRadius::same(9), Colors::PANEL2);
+                p.rect_stroke(
+                    r,
+                    CornerRadius::same(9),
+                    Stroke::new(1.5_f32, Colors::ACCENT),
+                    StrokeKind::Inside,
+                );
+            }
+            p.text(
                 r.center(),
                 Align2::CENTER_CENTER,
                 *lab,
-                FontId::proportional(11.0),
-                Colors::TEXT,
+                FontId::proportional(13.0),
+                if active { Colors::TEXT } else { Colors::MUTED },
             );
         }
-        let adv = Rect::from_min_size(
-            Pos2::new(bottom.max.x - pw + 4.0, bottom.min.y + 4.0),
-            Vec2::new(pw - 8.0, 32.0),
-        );
-        if ui
-            .interact(adv, ui.id().with("cadv"), Sense::click())
-            .clicked()
-        {
-            self.advance();
-        }
-        ui.painter()
-            .rect_filled(adv, CornerRadius::same(16), Colors::ACCENT);
-        ui.painter().text(
-            adv.center(),
-            Align2::CENTER_CENTER,
-            "Continua",
-            FontId::proportional(11.0),
-            Color32::from_rgb(0x1A, 0x12, 0x06),
-        );
+    }
 
-        ui.painter().rect_filled(
-            right.shrink2(Vec2::new(4.0, 4.0)),
-            CornerRadius::same(10),
-            Colors::PANEL,
+    /// The shirts of the vice's eleven, in the order of the 4-4-2 grid.
+    fn proposal_shirts(&self) -> Vec<(u32, u32)> {
+        let Some(c) = self.career.as_ref() else {
+            return Vec::new();
+        };
+        let squad = c.squad();
+        c.proposal().map_or_else(Vec::new, |l| {
+            l.places
+                .iter()
+                .take(11)
+                .filter_map(|id| squad.iter().find(|m| m.id == *id).map(|m| (m.id, m.shirt)))
+                .collect()
+        })
+    }
+
+    /// The board with the eleven; returns the place tapped, if any.
+    fn paint_board(
+        ui: &egui::Ui,
+        area: Rect,
+        phase: Phase,
+        xi: &[(u32, u32)],
+        picked: Option<usize>,
+    ) -> Option<usize> {
+        // The pitch keeps its proportions (105 x 68), centred in the area.
+        let ratio = 105.0 / 68.0;
+        let (w, h) = if area.width() / area.height() > ratio {
+            (area.height() * ratio, area.height())
+        } else {
+            (area.width(), area.width() / ratio)
+        };
+        let rect = Rect::from_center_size(area.center(), Vec2::new(w, h));
+        let p = ui.painter_at(area);
+        p.rect_filled(
+            rect,
+            CornerRadius::same(6),
+            Color32::from_rgb(0x14, 0x35, 0x28),
         );
-        ui.painter().text(
-            Pos2::new(right.min.x + 14.0, right.min.y + 16.0),
+        let line = Stroke::new(1.5_f32, Color32::from_rgba_unmultiplied(233, 236, 239, 100));
+        let pitch = rect.shrink(8.0);
+        p.rect_stroke(pitch, CornerRadius::ZERO, line, StrokeKind::Middle);
+        p.line_segment(
+            [
+                Pos2::new(pitch.center().x, pitch.top()),
+                Pos2::new(pitch.center().x, pitch.bottom()),
+            ],
+            line,
+        );
+        p.circle_stroke(pitch.center(), pitch.height() * 9.15 / 68.0, line);
+        for (x0, dir) in [(pitch.left(), 1.0_f32), (pitch.right(), -1.0)] {
+            let bw = pitch.width() * 16.5 / 105.0;
+            let bh = pitch.height() * 40.3 / 68.0;
+            let box_rect = Rect::from_min_max(
+                Pos2::new(x0.min(x0 + dir * bw), pitch.center().y - bh / 2.0),
+                Pos2::new(x0.max(x0 + dir * bw), pitch.center().y + bh / 2.0),
+            );
+            p.rect_stroke(box_rect, CornerRadius::ZERO, line, StrokeKind::Middle);
+        }
+        let mut tapped = None;
+        for (i, (x, y)) in Self::week_pitch_positions(phase).iter().enumerate() {
+            let dot = Pos2::new(
+                pitch.left() + x * pitch.width(),
+                pitch.top() + y * pitch.height(),
+            );
+            let hit = Rect::from_center_size(dot, Vec2::splat(44.0));
+            if ui
+                .interact(hit, ui.id().with(("ctoken", i)), Sense::click())
+                .clicked()
+            {
+                tapped = Some(i);
+            }
+            let on = picked == Some(i);
+            if on {
+                p.circle_stroke(dot, 19.0, Stroke::new(2.0_f32, Colors::ACCENT));
+            }
+            p.circle_filled(dot, 15.0, Colors::HOME);
+            let label = xi
+                .get(i)
+                .map_or_else(|| "·".to_string(), |(_, s)| s.to_string());
+            p.text(
+                dot,
+                Align2::CENTER_CENTER,
+                label,
+                FontId::proportional(13.0),
+                Colors::HOME_TXT,
+            );
+        }
+        tapped
+    }
+
+    /// The day page: the day's appointments on the left (still the
+    /// prototype's, and it says so), the next match on the right.
+    fn page_giornata(&self, ui: &egui::Ui, page: Rect, today: u32) {
+        let p = ui.painter();
+        let split = page.min.x + page.width() * 0.56;
+        let left = Rect::from_min_max(page.min, Pos2::new(split - 6.0, page.max.y));
+        let right = Rect::from_min_max(Pos2::new(split + 6.0, page.min.y), page.max);
+        for r in [left, right] {
+            p.rect_filled(r, CornerRadius::same(12), Colors::PANEL);
+        }
+        let lc = left.shrink(14.0);
+        let seen = u32::try_from(self.view_day.max(0)).unwrap_or(0);
+        let title = match seen.saturating_sub(today) {
+            0 => "Oggi".to_string(),
+            1 => "Domani".to_string(),
+            n => format!("Tra {n} giorni"),
+        };
+        p.text(
+            lc.min,
             Align2::LEFT_TOP,
-            "Prossima partita",
-            FontId::proportional(13.0),
+            title,
+            FontId::proportional(17.0),
             Colors::TEXT,
         );
-        ui.painter().text(
-            Pos2::new(right.min.x + 14.0, right.min.y + 42.0),
-            Align2::LEFT_TOP,
-            format!("{} – Real Valcastello", self.club_name()),
-            FontId::proportional(15.0),
-            Colors::TEXT,
+        p.text(
+            Pos2::new(lc.max.x, lc.min.y + 4.0),
+            Align2::RIGHT_TOP,
+            "impegni: anteprima",
+            FontId::proportional(10.0),
+            Colors::ACCENT.gamma_multiply(0.8),
         );
-        ui.painter().text(
-            Pos2::new(right.min.x + 14.0, right.min.y + 68.0),
-            Align2::LEFT_TOP,
-            "Sabato 15 · 15:00 · in casa",
-            FontId::proportional(11.0),
-            Colors::MUTED,
-        );
-        // Giornata from the Android A prototype: time, coloured dot, label.
         let appointments = [
             (
                 "10:00",
                 Color32::from_rgb(0x5B, 0x8D, 0xEF),
-                "Video · Real Valcastello",
-                "Blocco basso, ampiezza stretta.",
+                "Video sull'avversario",
+                "Come si difendono e dove ripartono.",
             ),
             (
                 "11:00",
                 Color32::from_rgb(0x3E, 0x9B, 0x6B),
                 "Allenamento · senza palla",
-                "Pressione sul loro terzino.",
+                "La seduta scelta per oggi.",
             ),
             (
                 "15:00",
                 Color32::from_rgb(0x5B, 0x8D, 0xEF),
                 "Staff medico",
-                "Home 6 è stanco.",
+                "Chi è stanco e chi può giocare.",
+            ),
+            (
+                "17:00",
+                Color32::from_rgb(0xC9, 0x8B, 0x3E),
+                "Conferenza stampa",
+                "Le domande sulla prossima partita.",
             ),
         ];
-        let mut y = right.min.y + 96.0;
+        let mut y = lc.min.y + 34.0;
         for (time, dot, title, detail) in appointments {
-            ui.painter().text(
-                Pos2::new(right.min.x + 14.0, y),
+            if y + 40.0 > lc.max.y {
+                break;
+            }
+            p.text(
+                Pos2::new(lc.min.x, y + 2.0),
                 Align2::LEFT_TOP,
                 time,
-                FontId::monospace(11.0),
+                FontId::monospace(12.0),
                 Colors::MUTED,
             );
-            ui.painter()
-                .circle_filled(Pos2::new(right.min.x + 70.0, y + 5.0), 4.0, dot);
-            ui.painter().text(
-                Pos2::new(right.min.x + 82.0, y),
-                Align2::LEFT_TOP,
+            p.circle_filled(Pos2::new(lc.min.x + 54.0, y + 9.0), 4.5, dot);
+            fit_text(
+                p,
+                Pos2::new(lc.min.x + 68.0, y),
                 title,
-                FontId::proportional(12.0),
+                FontId::proportional(14.0),
+                Colors::TEXT,
+                lc.width() - 68.0,
+            );
+            fit_text(
+                p,
+                Pos2::new(lc.min.x + 68.0, y + 19.0),
+                detail,
+                FontId::proportional(11.5),
+                Colors::MUTED,
+                lc.width() - 68.0,
+            );
+            y += 50.0;
+        }
+
+        let rc = right.shrink(14.0);
+        p.text(
+            rc.min,
+            Align2::LEFT_TOP,
+            "PROSSIMA PARTITA",
+            FontId::proportional(10.5),
+            Colors::MUTED,
+        );
+        let (Some(c), Some(fx)) = (
+            self.career.as_ref(),
+            self.career.as_ref().and_then(Career::next_fixture),
+        ) else {
+            return;
+        };
+        let clubs = c.clubs();
+        let name = |id: u32| {
+            clubs
+                .get(id as usize)
+                .map_or("?", |cl| cl.name.as_str())
+                .to_string()
+        };
+        let mut y = rc.min.y + 24.0;
+        for club in [fx.home, fx.away] {
+            p.rect_filled(
+                Rect::from_min_size(Pos2::new(rc.min.x, y + 6.0), Vec2::splat(9.0)),
+                CornerRadius::same(2),
+                if club == c.club() {
+                    Colors::HOME
+                } else {
+                    Colors::AWAY
+                },
+            );
+            fit_text(
+                p,
+                Pos2::new(rc.min.x + 16.0, y),
+                &name(club),
+                FontId::proportional(17.0),
+                Colors::TEXT,
+                rc.width() - 16.0,
+            );
+            y += 26.0;
+        }
+        let place = if fx.home == c.club() {
+            "in casa"
+        } else {
+            "in trasferta"
+        };
+        let when = match fx.day.saturating_sub(today) {
+            0 => "oggi".to_string(),
+            1 => "domani".to_string(),
+            n => format!("tra {n} giorni"),
+        };
+        p.text(
+            Pos2::new(rc.min.x, y + 4.0),
+            Align2::LEFT_TOP,
+            format!("Giornata {} · {place} · {when}", fx.matchday + 1),
+            FontId::proportional(12.0),
+            Colors::MUTED,
+        );
+        y += 34.0;
+        p.line_segment(
+            [Pos2::new(rc.min.x, y), Pos2::new(rc.max.x, y)],
+            Stroke::new(1.0_f32, Colors::LINE),
+        );
+        y += 12.0;
+        let squad = c.squad();
+        let tired = squad.iter().filter(|m| m.tired >= 0.6).count();
+        let banned = squad.iter().filter(|m| m.banned).count();
+        for line in [
+            format!("{} giocatori in rosa", squad.len()),
+            format!("{tired} stanchi · {banned} squalificati"),
+        ] {
+            p.text(
+                Pos2::new(rc.min.x, y),
+                Align2::LEFT_TOP,
+                line,
+                FontId::proportional(12.5),
                 Colors::TEXT,
             );
-            ui.painter().text(
-                Pos2::new(right.min.x + 82.0, y + 16.0),
-                Align2::LEFT_TOP,
-                detail,
-                FontId::proportional(10.0),
-                Colors::MUTED,
-            );
-            ui.painter().line_segment(
-                [
-                    Pos2::new(right.min.x + 14.0, y + 38.0),
-                    Pos2::new(right.max.x - 14.0, y + 38.0),
-                ],
-                Stroke::new(1.0_f32, Colors::LINE),
-            );
-            y += 46.0;
+            y += 20.0;
         }
+    }
+
+    /// The squad page: every man as the coach sees him (plane C words for
+    /// the body), the vice's eleven first.
+    fn page_rosa(&self, ui: &mut egui::Ui, page: Rect) {
+        let Some(c) = self.career.as_ref() else {
+            return;
+        };
+        let xi = self.proposal_shirts();
+        let mut squad = c.squad();
+        squad.sort_by_key(|m| {
+            (
+                xi.iter().position(|(id, _)| *id == m.id).unwrap_or(99),
+                m.shirt,
+            )
+        });
+        ui.painter()
+            .rect_filled(page, CornerRadius::same(12), Colors::PANEL);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(page.shrink(12.0)), |ui| {
+            egui::ScrollArea::vertical()
+                .auto_shrink(false)
+                .show(ui, |ui| {
+                    egui::Grid::new("crosa")
+                        .spacing([16.0, 9.0])
+                        .striped(false)
+                        .show(ui, |ui| {
+                            for h in ["#", "GIOCATORE", "RUOLO", "ETÀ", "CONDIZIONE", "AMMONIZ."] {
+                                ui.label(egui::RichText::new(h).size(10.0).color(Colors::MUTED));
+                            }
+                            ui.end_row();
+                            for (n, m) in squad.iter().enumerate() {
+                                let (state, col) = condition(m);
+                                let first = n < 11;
+                                ui.label(
+                                    egui::RichText::new(m.shirt.to_string())
+                                        .monospace()
+                                        .size(13.0)
+                                        .color(if first { Colors::ACCENT } else { Colors::MUTED }),
+                                );
+                                ui.label(
+                                    egui::RichText::new(&m.name).size(13.5).color(Colors::TEXT),
+                                );
+                                ui.label(
+                                    egui::RichText::new(role_it(&m.role))
+                                        .size(12.5)
+                                        .color(Colors::MUTED),
+                                );
+                                ui.label(
+                                    egui::RichText::new(m.age.to_string())
+                                        .size(12.5)
+                                        .color(Colors::MUTED),
+                                );
+                                ui.label(egui::RichText::new(state).size(12.5).color(col));
+                                ui.label(
+                                    egui::RichText::new(m.cautions.to_string())
+                                        .size(12.5)
+                                        .color(Colors::MUTED),
+                                );
+                                ui.end_row();
+                            }
+                        });
+                });
+        });
+    }
+
+    /// The table page (plane B), the human club marked.
+    fn page_classifica(&self, ui: &mut egui::Ui, page: Rect) {
+        let Some(c) = self.career.as_ref() else {
+            return;
+        };
+        let clubs = c.clubs();
+        let mine = c.club();
+        let table = c.table();
+        ui.painter()
+            .rect_filled(page, CornerRadius::same(12), Colors::PANEL);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(page.shrink(12.0)), |ui| {
+            egui::ScrollArea::vertical()
+                .auto_shrink(false)
+                .show(ui, |ui| {
+                    egui::Grid::new("ctable")
+                        .spacing([18.0, 8.0])
+                        .show(ui, |ui| {
+                            for h in ["", "SQUADRA", "G", "V", "N", "P", "GF", "GS", "PT"] {
+                                ui.label(egui::RichText::new(h).size(10.0).color(Colors::MUTED));
+                            }
+                            ui.end_row();
+                            for (pos, line) in table.iter().enumerate() {
+                                let col = if line.club == mine {
+                                    Colors::ACCENT
+                                } else {
+                                    Colors::TEXT
+                                };
+                                let name = clubs
+                                    .get(line.club as usize)
+                                    .map_or("?", |cl| cl.name.as_str());
+                                let r = &line.row;
+                                ui.label(
+                                    egui::RichText::new((pos + 1).to_string())
+                                        .monospace()
+                                        .size(12.0)
+                                        .color(Colors::MUTED),
+                                );
+                                ui.label(egui::RichText::new(name).size(13.0).color(col));
+                                for v in [r.played, r.won, r.drawn, r.lost, r.scored, r.conceded] {
+                                    ui.label(
+                                        egui::RichText::new(v.to_string()).size(12.5).color(col),
+                                    );
+                                }
+                                ui.label(
+                                    egui::RichText::new(r.points.to_string())
+                                        .size(13.0)
+                                        .strong()
+                                        .color(col),
+                                );
+                                ui.end_row();
+                            }
+                        });
+                });
+        });
+    }
+}
+
+/// How a man is this morning, in words (plane C), with its colour.
+fn condition(m: &ds_career::SquadMan) -> (&'static str, Color32) {
+    if m.banned {
+        ("squalificato", Color32::from_rgb(0xE0, 0x6C, 0x6C))
+    } else if m.tired >= 0.6 {
+        ("stanco", Colors::ACCENT)
+    } else if m.tired >= 0.3 {
+        ("affaticato", Colors::MUTED)
+    } else {
+        ("fresco", Color32::from_rgb(0x6F, 0xC2, 0x8F))
     }
 }
 
@@ -1466,6 +1897,19 @@ mod tests {
         app.match_view.advance(1_000.0);
         assert_eq!(app.minute(), read(&app));
         assert_ne!(app.minute(), 0);
+    }
+
+    /// The board shows the vice's eleven, by the shirts of the squad, not
+    /// letters: eleven men, eleven different numbers.
+    #[test]
+    fn the_board_is_the_vices_eleven_by_shirt() {
+        let app = AndroidApp::default();
+        let xi = app.proposal_shirts();
+        assert_eq!(xi.len(), 11);
+        let mut shirts: Vec<u32> = xi.iter().map(|(_, s)| *s).collect();
+        shirts.sort_unstable();
+        shirts.dedup();
+        assert_eq!(shirts.len(), 11);
     }
 
     #[test]
