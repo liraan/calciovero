@@ -194,14 +194,14 @@ We measure the engine against real football; we do not tune it to a target.
   uncovered metric means investigate the behaviour of the players with
   partita vera and LUNA, never move a number.
 
-**Today (SIM 249, 42..101): 16 of 20 comparable metrics are covered with the tactic envelope, 12 of 20 with Mid/Normal alone.** Four metrics remain uncovered even with the envelope:
+**Today (SIM 252, 42..101): 16 of 20 comparable metrics are covered with the tactic envelope, 13 of 20 with Mid/Normal alone.** Four metrics remain uncovered even with the envelope:
 
 | Uncovered | Real range | Engine (Mid/Normal) | Engine tactic envelope |
 |---|---|---|---|
-| aerial duels | 25.16–78.50 | 4.83 | 3.68–10.43 |
-| ground duels | 24.71–210.17 | 186.47 | 125.72–284.78 |
-| throw-ins | 33.80–51.70 | 22.42 | 16.62–30.48 |
-| clearances | 20.88–61.58 | 21.70 | 18.52–31.00 |
+| aerial duels | 25.16–78.50 | 3.88 | 3.88–9.90 |
+| ground duels | 24.71–210.17 | 183.97 | 119.68–278.02 |
+| throw-ins | 33.80–51.70 | 21.12 | 15.62–30.45 |
+| clearances | 20.88–61.58 | 19.67 | 17.63–28.70 |
 
 Crosses, interceptions and the two stoppage-time rows are excluded: their
 definitions differ too much for a direct comparison. The full table, the

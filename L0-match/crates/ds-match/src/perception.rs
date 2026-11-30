@@ -73,17 +73,6 @@ pub fn nearest_opponents(
     nearest_teammates(spatial, opponents, from, n)
 }
 
-/// The agent nearest to a point, tie-broken by `PlayerId`. `None` if the
-/// spatial state is empty.
-#[must_use]
-pub fn nearest_to_point(spatial: &SpatialState, point: (i32, i32)) -> Option<PlayerId> {
-    spatial
-        .iter()
-        .map(|(id, a)| (distance_squared(point, a.position), *id))
-        .min_by(|a, b| a.0.cmp(&b.0).then(a.1.slot().cmp(&b.1.slot())))
-        .map(|(_, id)| id)
-}
-
 /// Half-angle of the vision cone, in degrees (MD-34). 55 = the "useful
 /// field of view" of a footballer (110 degrees total); the 180-degree
 /// passive field is not the selection. Arbitrary, declared, recalibratable.
@@ -363,15 +352,6 @@ mod tests {
         for w in list.windows(2) {
             assert!(w[0].distance_squared <= w[1].distance_squared);
         }
-    }
-
-    #[test]
-    fn nearest_to_point_is_deterministic() {
-        let (home, away) = (make_squad(0), make_squad(100));
-        let s = SpatialState::from_squads(&Pitch::default(), &home, &away);
-        let a = nearest_to_point(&s, s.ball());
-        let b = nearest_to_point(&s, s.ball());
-        assert_eq!(a, b);
     }
 
     #[test]

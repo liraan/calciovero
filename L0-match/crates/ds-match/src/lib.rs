@@ -49,9 +49,7 @@ pub use driver::{
     simulate_from_seed, simulate_from_seed_recorded, simulate_keyed, simulate_keyed_recorded,
 };
 pub use engine::{MatchEngine, TextMatchEngine};
-pub use perception::{
-    Neighbour, distance_squared, nearest_opponents, nearest_teammates, nearest_to_point,
-};
+pub use perception::{Neighbour, distance_squared, nearest_opponents, nearest_teammates};
 pub use record::{AgentFrame, BallFrame, TickRecord};
 pub use recording::{
     PackedRecord, RECORD_FORMAT_VERSION, RecordError, RecordHeader, RecordPhysics,
