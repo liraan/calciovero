@@ -199,9 +199,18 @@ pub fn count(events: &[MatchEvent]) -> MatchCounts {
 /// here the `Goal` event tells who scored (one event per score goal, DD-92).
 /// Own goals stay own goals, so a player's goals are his, not his team's.
 /// Shoot-out kicks are not the match's statistics (Law 10, T14).
+/// The pass an opponent cuts out is the passer's failed pass, not the
+/// interceptor's: the `Interception` tells him in `from` (RUN 105).
 #[must_use]
 pub fn count_by_actor(events: &[MatchEvent]) -> BTreeMap<ActorId, MatchCounts> {
     let won = won_duels(events);
+    let by_slot: BTreeMap<u64, ActorId> = events
+        .iter()
+        .filter_map(|e| match e.actor {
+            Some(a @ ActorId::Player(p)) => Some((u64::from(p.slot()), a)),
+            _ => None,
+        })
+        .collect();
     let mut total = MatchCounts::default();
     let mut per_actor: BTreeMap<ActorId, MatchCounts> = BTreeMap::new();
     let mut on_its_way = false;
@@ -213,10 +222,20 @@ pub fn count_by_actor(events: &[MatchEvent]) -> BTreeMap<ActorId, MatchCounts> {
             if e.event_type == EventType::Goal && e.half != Half::Shootout && !flag(e, "own_goal") {
                 c.add(Metric::Goals, 1.0);
             }
+            let passer = (e.event_type == EventType::Interception)
+                .then(|| e.fields.get("from").and_then(serde_json::Value::as_u64))
+                .flatten()
+                .and_then(|slot| by_slot.get(&slot).copied());
             for (m, value) in before {
                 let change = total.get(m) - value;
-                if change != 0.0 {
-                    c.add(m, change);
+                if change == 0.0 {
+                    continue;
+                }
+                match passer {
+                    Some(from) if m == Metric::Passes => {
+                        per_actor.entry(from).or_default().add(m, change);
+                    }
+                    _ => per_actor.entry(actor).or_default().add(m, change),
                 }
             }
         }
@@ -477,6 +496,39 @@ mod tests {
                 .count()) as f64;
         assert!(of(EventType::Interception) > 0);
         assert!((c.get(Metric::Passes) - told).abs() < 1e-9);
+    }
+
+    /// The pass an opponent cuts out is counted to the man who passed it,
+    /// never to the interceptor (RUN 105): per actor the passes are the
+    /// `Pass` events he told plus his passes cut out.
+    #[test]
+    fn an_intercepted_pass_is_the_passers() {
+        let ev = &*SEED42;
+        let per = count_by_actor(ev);
+        let slot = |a: ActorId| match a {
+            ActorId::Player(p) => Some(u64::from(p.slot())),
+            ActorId::Referee(_) => None,
+        };
+        let mut checked = 0;
+        for (actor, c) in &per {
+            let Some(s) = slot(*actor) else { continue };
+            let told = ev
+                .iter()
+                .filter(|e| e.half != Half::Shootout)
+                .filter(|e| e.event_type == EventType::Pass && e.actor == Some(*actor))
+                .count();
+            let cut = ev
+                .iter()
+                .filter(|e| e.half != Half::Shootout)
+                .filter(|e| e.event_type == EventType::Interception && !flag(e, "restart"))
+                .filter(|e| e.fields.get("from").and_then(serde_json::Value::as_u64) == Some(s))
+                .count();
+            #[allow(clippy::cast_precision_loss)]
+            let want = (told + cut) as f64;
+            assert!((c.get(Metric::Passes) - want).abs() < 1e-9, "{actor:?}");
+            checked += cut;
+        }
+        assert!(checked > 0);
     }
 
     /// A won take-on is a won attacking ground duel (Wyscout, DD-84). The
