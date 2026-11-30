@@ -111,9 +111,7 @@ impl MatchState {
             self.loose_from_contact(challenger, ball, duel.loose_speed_cm_per_tick);
             self.challenges.insert(challenger, tick + down);
         } else if outcome.winner == challenger {
-            self.flip_possession();
-            self.spatial.set_carrier(Some(challenger));
-            self.challenges.insert(carrier, tick + duel.retry_ticks);
+            self.strike_won_ball((carrier, challenger), ball, tick, &duel);
         } else if outcome.answer == Some(ds_calculator::duel::CarrierAnswer::TakeOn) {
             self.beaten_by_dribble(
                 ctx,
@@ -127,6 +125,26 @@ impl MatchState {
             // slide that missed leaves him on the ground longer.
             self.challenges.insert(challenger, tick + down);
         }
+    }
+
+    /// ADR-126: the defender who wins the tackle strikes the ball, he is
+    /// not handed it. It leaves along his line through the ball at the
+    /// contact's speed, as the contact nobody wins (`loose_from_contact`);
+    /// who has it then is who gets there first (ADR-052), him and his mates
+    /// included, and over the line it is out like any ball. Before, he had
+    /// it at his feet in the same tick: after a real won tackle the next
+    /// man on the ball is a mate 53% of the time, the winner 37%, an
+    /// opponent 9% (raw Wyscout, `L0-CALIBRATION.md`).
+    pub(crate) fn strike_won_ball(
+        &mut self,
+        (carrier, challenger): (PlayerId, PlayerId),
+        ball: (i32, i32),
+        tick: u64,
+        duel: &ds_calculator::duel::DuelBalance,
+    ) {
+        self.loose_from_contact(challenger, ball, duel.loose_speed_cm_per_tick);
+        // The man who lost it cannot win it back at once (no ping-pong).
+        self.challenges.insert(carrier, tick + duel.retry_ticks);
     }
 
     /// Of the men who chose to challenge and can reach the ball with a
@@ -473,6 +491,55 @@ mod tests {
             s.spatial.act(far),
             Some(OffBallAct::Challenge),
             "a man 150 cm out does not take the duel from one on the ball"
+        );
+    }
+
+    /// Twin (ADR-126): the same won tackle, the same two men, the same
+    /// speeds; only where it happens changes. Near the touchline, with the
+    /// defender coming from inside, the ball he strikes runs over the line;
+    /// in the middle of the pitch it stops inside. In both he is not handed
+    /// the ball: nobody has it at his feet after the contact.
+    #[test]
+    fn a_won_tackle_strikes_the_ball_and_near_the_line_it_goes_out() {
+        use crate::context::MatchContext;
+        use ds_stats::EventChain;
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let carrier = m.home.players[7].id;
+        let defender = m.away.players[6].id;
+        let mut hidden = ds_orchestrator::GroundTruth::for_match(42, &m);
+        let mut chain = EventChain::new();
+        let ctx = MatchContext {
+            match_: &m,
+            hidden: &mut hidden,
+            chain: &mut chain,
+            config: crate::context::MatchConfig::default(),
+        };
+        let (length, width) = crate::state::pitch_cm(&ctx);
+        let duel = ds_calculator::duel::DuelBalance::load();
+        // Where the ball stops if nobody touches it: v / (1 - friction).
+        let stops_at = |y: i32| {
+            let mut s = crate::state::MatchState::new(&m);
+            let (bx, by) = (length / 2, y);
+            assert!(s.spatial.set_position(carrier, (bx, by)));
+            assert!(s.spatial.set_position(defender, (bx, by + 80)));
+            s.spatial.set_ball_in_flight((bx, by, 0), (0, 0, 0));
+            s.spatial.set_carrier(Some(carrier));
+            s.strike_won_ball((carrier, defender), (bx, by), 10_000, &duel);
+            assert_eq!(
+                s.spatial.carrier(),
+                None,
+                "the winner is not handed the ball"
+            );
+            let vy = f64::from(s.spatial.ball_velocity().1);
+            let keep = f64::from(s.spatial.ground_friction_milli()) / 1000.0;
+            f64::from(by) + vy / (1.0 - keep)
+        };
+        assert!(stops_at(300) < 0.0, "near the line it runs out");
+        let middle = stops_at(width / 2);
+        assert!(
+            middle > 0.0 && middle < f64::from(width),
+            "in the middle it stays in"
         );
     }
 

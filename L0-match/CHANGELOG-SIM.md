@@ -42,6 +42,19 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 249 — the tackle moves the ball (ADR-126, DD-125)
+
+A ground tackle won handed the defender the ball at his feet in the same
+tick; after a real won tackle the next man on the ball is a mate 53% of the
+time, the winner 37%, an opponent 9% (raw Wyscout Serie A 2017-18). Now the
+defender's foot strikes the ball along his line through it at the contact's
+sourced speed (`loose_from_contact`, the Metrica median), and who has it is
+who gets there first. No new number (A5-bis). Twin
+`a_won_tackle_strikes_the_ball_and_near_the_line_it_goes_out`, red before
+(the winner had the ball) and green after. Golden L0/L1 and seeds
+regenerated (cup 43 → 58, level 43 → 45, kicks 43 → 58, header 46 → 42,
+decided 42). The measurement is in `L0-CALIBRATION.md` §249.
+
 ## 248 — the receiver reads what he saw, the header goes where he chose
 
 Three reading/physics bugs of DD-120: `arrival` now measures the opponent from the perceived scene instead of the real one (ADR-062); the high ball is imaged at the contact point of the sub-step instead of the end of the tick; and the landing chosen by `Actor::first_time` is used to direct the header instead of being discarded (ADR-064 step 4). No number, option or gate was added (A5-bis). Twins: `an_unseen_man_does_not_press_the_arrival`, `the_first_touch_is_imaged_at_the_contact_not_at_the_end_of_the_tick`, `the_header_goes_to_the_landing_he_chose`, each red before and green after. `aerial_duels` was investigated first as a bug: emission is complete, about 80% of high balls have no contender in a real match too, and the gap is a source unit (Wyscout halves per-player rows, openplay does not); declared as definition, no model change. Measurement in `L0-CALIBRATION.md` §248. Golden L0 and seeds regenerated (cup 43, level 43, kicks 43, header 46, decided 42).

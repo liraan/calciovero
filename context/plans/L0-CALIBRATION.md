@@ -1752,6 +1752,10 @@ ADR-071's amendment (off-ball place read by the player, not imposed)
 makes the ADR-070 pressure twin green again without touching seeds or assertions,
 and the count stays 6/22: the two causes are coupled in golden 165. In SIM 166 ADR-083 gives rolling back to the loose ball without new numbers; golden and count stay 6/22, and the maintainer in 2.5D sees the same scene: the defect is not that the ball is still, but that gaining possession is not yet a player's action with his abilities.
 
+## The measurement of 249
+
+ADR-126 (DD-125): the ground tackle won strikes the ball instead of handing it to the winner. Measured on 42..101 against the flattened bundle, two columns (DD-123): **16 of 20 comparable covered with the envelope** (as 248), **12 of 20 with Mid/Normal alone** (13 at 248: `corners` 6,92 → 6,62 falls under the union's 6,73 and is not tuned, A5-bis). What moved: `clearances` 16,88 → 21,70 (now inside one source's interval, cop 1/2, still uncovered for the envelope rule), `throw_ins` 20,47 → 22,42, `passes` 1087,00 → 1014,00 and `passes_accurate` 987,65 → 920,27 (both nearer the union), `goals` 3,63 → 3,53, `aerial_duels` 5,32 → 4,83, `ground_duels` 186,23 → 186,47. Uncovered: `aerial_duels`, `ground_duels`, `throw_ins`, `clearances`. The throw-ins move little, as the reading of order 9 foresaw: the larger cause is where the play lives (DD?-G), not the contact. Golden L0/L1 and seeds regenerated (cup 58, level 45, kicks 58, header 42, decided 42).
+
 ## `throw_ins` 20,47 against 42,75: where the ball goes out (2026-11-30, SIM 248, operator order 9)
 
 Read-only, no model change. Real side: the raw Wyscout soccer-logs Serie A 2017-18 (380 matches, CC BY 4.0), `tools/ds-reference/probes/wyscout_touchline.py`; engine side: SIM 248, seeds 42..61, `examples/throw_in_origin_probe.rs`, `duel_touchline_probe.rs`, `ball_lane_probe.rs`. The count is not the gap: the raw gives 42,72 throw-ins a match (the band's 42,75) and every engine exit over the touchline has its `ThrowIn` (`referee.rs:158-206`).
