@@ -42,6 +42,28 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 252 — the offer ties are read in no frame (the away side's advantage, closed)
+
+A man who offers for the pass moves away from his marker to the spot whose
+line from the carrier is most open (`TeamView::act_target`, five fixed
+rotations). When two spots were equally open — often: an opponent pressing
+the carrier from behind makes every line as open as the others — the tie
+went to the smaller pitch coordinate, which is towards its own goal line
+for the home side and forward for the away side. With its keeper on the
+ball the home back four stood on its own goal line (29 536 back-ticks
+within 3 m of it in 10 matches, the away side 5 984), the keeper passed to
+a full back by the corner flag and the ball ran over the line: 66 of the
+away side's 145 corners in 30 matches came from a home pressure with no
+act between. Now the tie goes to the first spot of the list (straight
+away, then 45, then 90 degrees), the same in every frame. No number
+(A5-bis). Twin `the_offer_is_the_same_for_the_two_sides` (the scene and its
+rotation by 180 degrees), red before (home (1005, 1162), towards its own
+goal), green after. Two identical squads, seeds 42..81: home wins 13 ->
+14, away 23 -> 14, goals 52/80 -> 67/66. With the real fixtures, corners
+home 2,23 -> 4,00, away 4,53 -> 4,08. Golden L0/L1 and seeds regenerated
+(cup 52 -> 49, level 52 -> 49, kicks 52 -> 49, header 59 -> 43, decided
+42). The measurement is in `L0-CALIBRATION.md` §252.
+
 ## 251 — each side stands in its own frame (the away side's advantage)
 
 `shape::place` read the width of the board on the absolute y for both

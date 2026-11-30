@@ -798,11 +798,17 @@ impl TeamView {
                         .min()
                         .unwrap_or(i64::MAX)
                 };
+                // Between two spots equally open, the first in the list:
+                // straight away, then 45, then 90 degrees. Before, the
+                // smaller pitch coordinate won, which is towards its own
+                // goal for the home side and forward for the away side
+                // (SIM 252: the home backs offered on their goal line).
                 spots
                     .iter()
                     .copied()
-                    .max_by(|a, b| open(*a).cmp(&open(*b)).then(b.cmp(a)))
-                    .unwrap_or(spots[0])
+                    .enumerate()
+                    .max_by(|(i, a), (j, b)| open(*a).cmp(&open(*b)).then(j.cmp(i)))
+                    .map_or(spots[0], |(_, p)| p)
             }),
             ds_orchestrator::OffBallAct::Run => self.last_line.map(|l| {
                 (
@@ -1995,6 +2001,45 @@ mod marking_tests {
 
     const PITCH_LENGTH: i32 = 10_500;
     const PITCH_WIDTH: i32 = 6_800;
+
+    /// Twin (SIM 252, the away side's advantage): the same scene for the
+    /// two sides, the away one turned round by 180 degrees. The keeper on
+    /// the ball, an opponent pressing him from behind, so every free line
+    /// from him is as open as the others: the back offers to the same spot
+    /// in his own frame. Before, the tie went to the smaller pitch
+    /// coordinate: towards his own goal line for the home back, forward for
+    /// the away one.
+    #[test]
+    fn the_offer_is_the_same_for_the_two_sides() {
+        let off = ds_calculator::offball::OffBallBalance::load();
+        let turn = |p: (i32, i32)| (PITCH_LENGTH - p.0, PITCH_WIDTH - p.1);
+        let (keeper, presser, me) = ((300, 3_400), (200, 3_400), (1_500, 1_500));
+        let mut home = block_view(vec![keeper, me], vec![presser], presser);
+        home.mate_carrier = Some(keeper);
+        home.carrier_at = None;
+        let mut away = block_view(
+            vec![turn(keeper), turn(me)],
+            vec![turn(presser)],
+            turn(presser),
+        );
+        away.forward = -1;
+        away.their_goal_x = 0;
+        away.lines = ds_orchestrator::read::lines(&away.opponents, -1);
+        away.mate_carrier = Some(turn(keeper));
+        away.carrier_at = None;
+        let size = (PITCH_LENGTH, PITCH_WIDTH);
+        let at_home = home
+            .act_target(ds_orchestrator::OffBallAct::Offer, me, &off, size)
+            .expect("a marker");
+        let at_away = away
+            .act_target(ds_orchestrator::OffBallAct::Offer, turn(me), &off, size)
+            .expect("a marker");
+        assert_eq!(at_home, turn(at_away), "home {at_home:?} away {at_away:?}");
+        assert!(
+            at_home.0 > me.0,
+            "straight away from the presser: {at_home:?}"
+        );
+    }
 
     /// The engine builds the scene; the actor chooses the place.
     fn closed_place(
