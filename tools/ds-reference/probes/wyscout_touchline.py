@@ -87,5 +87,28 @@ def main(path):
         print(f'  {k:6} m {100 * play_at[k] / plays:6.2f}%')
 
 
+def flank_passes(path):
+    """Accurate passes from tenth k (folded on the nearer touchline) that
+    reach the outer tenth of their own side."""
+    def tenth(y):
+        d = min(y, 100 - y)
+        return min(int(d / 10), 4) + 1
+    frm, out = Counter(), Counter()
+    for e in events(path):
+        if e['eventId'] != 8 or not any(t['id'] == 1801 for t in e['tags']):
+            continue
+        if len(e['positions']) < 2:
+            continue
+        a, b = e['positions'][0]['y'], e['positions'][1]['y']
+        k = tenth(a)
+        frm[k] += 1
+        if (a < 50) == (b < 50) and tenth(b) == 1:
+            out[k] += 1
+    print('real: accurate passes from tenth k reaching the outer tenth of its side')
+    for k in range(1, 6):
+        print(f'  from tenth {k}: {100 * out[k] / frm[k]:6.2f}% of {frm[k]}')
+
+
 if __name__ == '__main__':
     main(sys.argv[1])
+    flank_passes(sys.argv[1])
