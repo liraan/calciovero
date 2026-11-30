@@ -30,12 +30,105 @@ enum Phase {
     Trans,
     Senza,
 }
+/// The seat the human plays (decisions AI-AK): it decides the rooms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum CTab {
+enum Seat {
+    Allenatore,
+}
+
+/// A room of the rail (decision BP). Club and Io join when their modules
+/// exist: no dead icons (BO).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Room {
+    Oggi = 0,
+    Squadra = 1,
+    Tattica = 2,
+    Competizioni = 3,
+}
+
+impl Room {
+    /// The rooms a seat may enter, in the rail's order.
+    const fn of_seat(seat: Seat) -> &'static [Self] {
+        match seat {
+            Seat::Allenatore => &[Self::Oggi, Self::Squadra, Self::Tattica, Self::Competizioni],
+        }
+    }
+    const fn pages(self) -> &'static [Page] {
+        match self {
+            Self::Oggi => &[Page::Giornata, Page::Posta],
+            Self::Squadra => &[Page::Rosa],
+            Self::Tattica => &[Page::Lavagna],
+            Self::Competizioni => &[Page::Classifica, Page::Calendario],
+        }
+    }
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Oggi => "Oggi",
+            Self::Squadra => "Squadra",
+            Self::Tattica => "Tattica",
+            Self::Competizioni => "Gare",
+        }
+    }
+    const fn icon(self) -> RailIcon {
+        match self {
+            Self::Oggi => RailIcon::Giornata,
+            Self::Squadra => RailIcon::Rosa,
+            Self::Tattica => RailIcon::Lavagna,
+            Self::Competizioni => RailIcon::Statistiche,
+        }
+    }
+}
+
+/// A page of a room: at most five per room, two levels, never three.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Page {
     Giornata,
-    Tattica,
+    Posta,
     Rosa,
+    Lavagna,
     Classifica,
+    Calendario,
+}
+
+impl Page {
+    const fn room(self) -> Room {
+        match self {
+            Self::Giornata | Self::Posta => Room::Oggi,
+            Self::Rosa => Room::Squadra,
+            Self::Lavagna => Room::Tattica,
+            Self::Classifica | Self::Calendario => Room::Competizioni,
+        }
+    }
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Giornata => "Giornata",
+            Self::Posta => "Posta",
+            Self::Rosa => "Rosa",
+            Self::Lavagna => "Lavagna",
+            Self::Classifica => "Classifica",
+            Self::Calendario => "Calendario",
+        }
+    }
+}
+
+/// A message of the post, with the page it leads to.
+struct Message {
+    day: u32,
+    title: String,
+    detail: String,
+    to: Page,
+}
+
+/// The count of unread messages, on an icon or a tab.
+fn badge(p: &egui::Painter, at: Pos2, n: usize) {
+    p.circle_filled(at, 8.0, Colors::ACCENT);
+    p.text(
+        at,
+        Align2::CENTER_CENTER,
+        n.min(99).to_string(),
+        FontId::proportional(10.0),
+        Colors::HOME_TXT,
+    );
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ATab {
@@ -170,7 +263,9 @@ pub struct AndroidApp {
     view_day: i32,
     match_view: MatchView,
     quick: [bool; 6],
-    c_tab: CTab,
+    page: Page,
+    last_page: [Page; 4],
+    post_read: usize,
     picked: Option<usize>,
 }
 
@@ -190,13 +285,25 @@ impl Default for AndroidApp {
             view_day: selected_day,
             match_view: MatchView::new(42).expect("the seed's fixture"),
             quick: [true, false, false, false, false, false],
-            c_tab: CTab::Giornata,
+            page: Page::Giornata,
+            last_page: [Page::Giornata, Page::Rosa, Page::Lavagna, Page::Classifica],
+            post_read: 0,
             picked: None,
         }
     }
 }
 
 impl AndroidApp {
+    /// For the browser preview: the career moved on by `days` days, so the
+    /// post, the table and the calendar have something to show.
+    #[must_use]
+    pub fn after_days(days: u32) -> Self {
+        let mut app = Self::default();
+        for _ in 0..days {
+            app.advance();
+        }
+        app
+    }
     fn team_colors(&self) -> (Color32, Color32) {
         self.career.as_ref().map_or(
             (
@@ -1212,7 +1319,7 @@ impl AndroidApp {
                 .clicked()
             {
                 self.view_day = day as i32;
-                self.c_tab = CTab::Giornata;
+                self.open_page(Page::Giornata);
             }
             let chip = if is_today {
                 bar_ink
@@ -1283,32 +1390,27 @@ impl AndroidApp {
             Colors::HOME_TXT,
         );
 
-        // 2. The rail: black, fixed, the icons choose what fills the rest.
+        // 2. The rail: black, fixed, the rooms the seat may enter.
         let body = Rect::from_min_max(Pos2::new(full.min.x, top.max.y), full.max);
         let rail = Rect::from_min_max(body.min, Pos2::new(body.min.x + RAIL, body.max.y));
         ui.painter()
             .rect_filled(rail, CornerRadius::ZERO, Colors::RAIL);
-        let tabs = [
-            (CTab::Giornata, RailIcon::Giornata, "Giorno"),
-            (CTab::Tattica, RailIcon::Lavagna, "Tattica"),
-            (CTab::Rosa, RailIcon::Rosa, "Rosa"),
-            (CTab::Classifica, RailIcon::Statistiche, "Classifica"),
-        ];
-        for (i, (tab, icon, label)) in tabs.iter().enumerate() {
+        let unread = self.unread();
+        for (i, room) in Room::of_seat(Seat::Allenatore).iter().enumerate() {
             let r = Rect::from_min_size(
                 Pos2::new(rail.min.x + 6.0, rail.min.y + 8.0 + i as f32 * 62.0),
                 Vec2::new(RAIL - 12.0, 56.0),
             );
             if ui
-                .interact(r, ui.id().with(("ctab", i)), Sense::click())
+                .interact(r, ui.id().with(("croom", i)), Sense::click())
                 .clicked()
             {
-                self.c_tab = *tab;
-                if *tab == CTab::Giornata {
+                self.open_room(*room);
+                if *room == Room::Oggi {
                     self.view_day = i32::try_from(today).unwrap_or(0);
                 }
             }
-            let active = self.c_tab == *tab;
+            let active = self.page.room() == *room;
             if active {
                 ui.painter()
                     .rect_filled(r, CornerRadius::same(10), Colors::PANEL);
@@ -1326,29 +1428,178 @@ impl AndroidApp {
             } else {
                 Colors::MUTED
             };
+            let icon_at = Pos2::new(r.center().x, r.min.y + 22.0);
             draw_rail_icon(
                 ui,
-                Rect::from_center_size(Pos2::new(r.center().x, r.min.y + 22.0), Vec2::splat(40.0)),
-                *icon,
+                Rect::from_center_size(icon_at, Vec2::splat(40.0)),
+                room.icon(),
                 color,
             );
+            if *room == Room::Oggi && unread > 0 {
+                badge(ui.painter(), icon_at + Vec2::new(13.0, -10.0), unread);
+            }
             ui.painter().text(
                 Pos2::new(r.center().x, r.max.y - 9.0),
                 Align2::CENTER_CENTER,
-                *label,
+                room.label(),
                 FontId::proportional(9.5),
                 color,
             );
         }
 
-        // 3. The rest of the screen is the page the rail or the day chose.
-        let page = Rect::from_min_max(Pos2::new(rail.max.x, body.min.y), body.max).shrink(10.0);
-        match self.c_tab {
-            CTab::Giornata => self.page_giornata(ui, page, today),
-            CTab::Tattica => self.page_tattica(ui, page),
-            CTab::Rosa => self.page_rosa(ui, page),
-            CTab::Classifica => self.page_classifica(ui, page),
+        // 3. The rest: the room's pages as tabs, then the page.
+        let area = Rect::from_min_max(Pos2::new(rail.max.x, body.min.y), body.max).shrink(10.0);
+        let pages = self.page.room().pages();
+        let tabs = Rect::from_min_size(area.min, Vec2::new(area.width(), 40.0));
+        let mut x = tabs.min.x;
+        for (i, pg) in pages.iter().enumerate() {
+            let font = FontId::proportional(14.0);
+            let w = ui
+                .painter()
+                .layout_no_wrap(pg.label().to_string(), font.clone(), Colors::TEXT)
+                .size()
+                .x
+                + 32.0;
+            let r = Rect::from_min_size(Pos2::new(x, tabs.min.y), Vec2::new(w, 40.0));
+            x += w + 6.0;
+            if ui
+                .interact(r, ui.id().with(("cpage", i)), Sense::click())
+                .clicked()
+            {
+                self.open_page(*pg);
+            }
+            let on = self.page == *pg;
+            if on {
+                ui.painter()
+                    .rect_filled(r, CornerRadius::same(10), Colors::PANEL2);
+                ui.painter().rect_filled(
+                    Rect::from_min_size(
+                        Pos2::new(r.min.x + 12.0, r.max.y - 3.0),
+                        Vec2::new(w - 24.0, 2.5),
+                    ),
+                    CornerRadius::same(1),
+                    Colors::ACCENT,
+                );
+            }
+            ui.painter().text(
+                r.center(),
+                Align2::CENTER_CENTER,
+                pg.label(),
+                font,
+                if on { Colors::TEXT } else { Colors::MUTED },
+            );
+            if *pg == Page::Posta && unread > 0 {
+                badge(
+                    ui.painter(),
+                    Pos2::new(r.max.x - 8.0, r.min.y + 9.0),
+                    unread,
+                );
+            }
         }
+        let page = Rect::from_min_max(Pos2::new(area.min.x, tabs.max.y + 8.0), area.max);
+        match self.page {
+            Page::Giornata => self.page_giornata(ui, page, today),
+            Page::Posta => self.page_posta(ui, page),
+            Page::Lavagna => self.page_tattica(ui, page),
+            Page::Rosa => self.page_rosa(ui, page),
+            Page::Classifica => self.page_classifica(ui, page),
+            Page::Calendario => self.page_calendario(ui, page, today),
+        }
+    }
+
+    /// Opens a room on the page last seen in it.
+    fn open_room(&mut self, room: Room) {
+        let last = self.last_page[room as usize];
+        self.open_page(last);
+    }
+
+    /// Opens a page and remembers it for its room; the post read is read.
+    fn open_page(&mut self, page: Page) {
+        self.page = page;
+        self.last_page[page.room() as usize] = page;
+        if page == Page::Posta {
+            self.post_read = self.post().len();
+        }
+    }
+
+    /// The post not yet opened.
+    fn unread(&self) -> usize {
+        self.post().len().saturating_sub(self.post_read)
+    }
+
+    /// The post: what the season told about the human club, oldest first,
+    /// each with the page it leads to (the post routes the work).
+    fn post(&self) -> Vec<Message> {
+        let Some(c) = self.career.as_ref() else {
+            return Vec::new();
+        };
+        let mine = c.club();
+        let clubs = c.clubs();
+        let squad = c.squad();
+        let club = |id: u32| {
+            clubs
+                .get(id as usize)
+                .map_or("?", |cl| cl.name.as_str())
+                .to_string()
+        };
+        let man = |id: u32| squad.iter().find(|m| m.id == id).map(|m| m.name.clone());
+        let get = |fields: &[(String, String)], k: &str| {
+            fields
+                .iter()
+                .find(|(key, _)| key == k)
+                .and_then(|(_, v)| v.parse::<u32>().ok())
+        };
+        let mut out = Vec::new();
+        for e in c.events() {
+            match e.kind.as_str() {
+                "MatchPlayed" => {
+                    let (Some(h), Some(a), Some(hg), Some(ag)) = (
+                        get(&e.fields, "home"),
+                        get(&e.fields, "away"),
+                        get(&e.fields, "home_goals"),
+                        get(&e.fields, "away_goals"),
+                    ) else {
+                        continue;
+                    };
+                    if h == mine || a == mine {
+                        out.push(Message {
+                            day: e.day,
+                            title: format!("{} {hg} – {ag} {}", club(h), club(a)),
+                            detail: "Il risultato e la classifica aggiornata.".to_string(),
+                            to: Page::Calendario,
+                        });
+                    }
+                }
+                "Injury" => {
+                    if let (Some(name), Some(days)) = (
+                        get(&e.fields, "player").and_then(man),
+                        get(&e.fields, "days_out"),
+                    ) {
+                        out.push(Message {
+                            day: e.day,
+                            title: format!("Infortunio: {name}"),
+                            detail: format!("Lo staff medico lo tiene fuori {days} giorni."),
+                            to: Page::Rosa,
+                        });
+                    }
+                }
+                "Suspension" => {
+                    if let (Some(name), Some(n)) = (
+                        get(&e.fields, "player").and_then(man),
+                        get(&e.fields, "matches"),
+                    ) {
+                        out.push(Message {
+                            day: e.day,
+                            title: format!("Squalifica: {name}"),
+                            detail: format!("Salta {n} partite."),
+                            to: Page::Rosa,
+                        });
+                    }
+                }
+                _ => {}
+            }
+        }
+        out
     }
 
     /// The tactics page: the board with the vice's eleven by shirt number,
@@ -1815,6 +2066,138 @@ impl AndroidApp {
                                 ui.end_row();
                             }
                         });
+                });
+        });
+    }
+
+    /// The post: newest first; a tap opens the page the message is about.
+    fn page_posta(&mut self, ui: &mut egui::Ui, page: Rect) {
+        let post = self.post();
+        ui.painter()
+            .rect_filled(page, CornerRadius::same(12), Colors::PANEL);
+        let mut go = None;
+        ui.scope_builder(egui::UiBuilder::new().max_rect(page.shrink(10.0)), |ui| {
+            if post.is_empty() {
+                ui.label(
+                    egui::RichText::new(
+                        "Nessun messaggio: la stagione non ha ancora detto niente del club.",
+                    )
+                    .size(13.0)
+                    .color(Colors::MUTED),
+                );
+            }
+            egui::ScrollArea::vertical()
+                .auto_shrink(false)
+                .show(ui, |ui| {
+                    for m in post.iter().rev() {
+                        let resp = egui::Frame::NONE
+                            .inner_margin(egui::Margin::symmetric(8, 7))
+                            .corner_radius(8)
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        egui::RichText::new(format!("g. {}", m.day))
+                                            .monospace()
+                                            .size(11.0)
+                                            .color(Colors::MUTED),
+                                    );
+                                    ui.vertical(|ui| {
+                                        ui.label(
+                                            egui::RichText::new(&m.title)
+                                                .size(14.0)
+                                                .color(Colors::TEXT),
+                                        );
+                                        ui.label(
+                                            egui::RichText::new(&m.detail)
+                                                .size(11.5)
+                                                .color(Colors::MUTED),
+                                        );
+                                    });
+                                });
+                            })
+                            .response
+                            .interact(Sense::click());
+                        if resp.clicked() {
+                            go = Some(m.to);
+                        }
+                        ui.separator();
+                    }
+                });
+        });
+        if let Some(to) = go {
+            self.open_page(to);
+        }
+    }
+
+    /// The club's calendar: every match, played with its score, to come
+    /// with how far it is.
+    fn page_calendario(&self, ui: &mut egui::Ui, page: Rect, today: u32) {
+        let Some(c) = self.career.as_ref() else {
+            return;
+        };
+        let mine = c.club();
+        let clubs = c.clubs();
+        let club = |id: u32| {
+            clubs
+                .get(id as usize)
+                .map_or("?", |cl| cl.name.as_str())
+                .to_string()
+        };
+        let fixtures: Vec<_> = c
+            .fixtures()
+            .into_iter()
+            .filter(|f| f.home == mine || f.away == mine)
+            .collect();
+        ui.painter()
+            .rect_filled(page, CornerRadius::same(12), Colors::PANEL);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(page.shrink(12.0)), |ui| {
+            egui::ScrollArea::vertical()
+                .auto_shrink(false)
+                .show(ui, |ui| {
+                    egui::Grid::new("ccal").spacing([18.0, 8.0]).show(ui, |ui| {
+                        for h in ["GIORNATA", "", "PARTITA", "RISULTATO"] {
+                            ui.label(egui::RichText::new(h).size(10.0).color(Colors::MUTED));
+                        }
+                        ui.end_row();
+                        for f in &fixtures {
+                            let next = f.score.is_none() && f.day >= today;
+                            ui.label(
+                                egui::RichText::new((f.matchday + 1).to_string())
+                                    .monospace()
+                                    .size(12.0)
+                                    .color(Colors::MUTED),
+                            );
+                            ui.label(
+                                egui::RichText::new(if f.home == mine {
+                                    "casa"
+                                } else {
+                                    "trasferta"
+                                })
+                                .size(11.5)
+                                .color(Colors::MUTED),
+                            );
+                            ui.label(
+                                egui::RichText::new(format!("{} – {}", club(f.home), club(f.away)))
+                                    .size(13.0)
+                                    .color(Colors::TEXT),
+                            );
+                            let res = f.score.map_or_else(
+                                || match f.day.saturating_sub(today) {
+                                    0 => "oggi".to_string(),
+                                    1 => "domani".to_string(),
+                                    n => format!("tra {n} giorni"),
+                                },
+                                |(h, a)| format!("{h} – {a}"),
+                            );
+                            ui.label(egui::RichText::new(res).size(13.0).color(if next {
+                                Colors::ACCENT
+                            } else {
+                                Colors::TEXT
+                            }));
+                            ui.end_row();
+                        }
+                    });
                 });
         });
     }

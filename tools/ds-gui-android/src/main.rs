@@ -35,13 +35,18 @@ fn start() -> Result<(), JsValue> {
         .get_element_by_id("canvas")
         .ok_or("no canvas")?
         .dyn_into::<eframe::web_sys::HtmlCanvasElement>()?;
+    // `#giorni=N` opens the preview N days into the career.
+    let days = eframe::web_sys::window()
+        .and_then(|w| w.location().hash().ok())
+        .and_then(|h| h.strip_prefix("#giorni=").and_then(|n| n.parse().ok()))
+        .unwrap_or(0);
     let runner = eframe::WebRunner::new();
     wasm_bindgen_futures::spawn_local(async move {
         runner
             .start(
                 canvas,
                 eframe::WebOptions::default(),
-                Box::new(|_cc| Ok(Box::new(ds_gui_android::AndroidApp::default()))),
+                Box::new(move |_cc| Ok(Box::new(ds_gui_android::AndroidApp::after_days(days)))),
             )
             .await
             .expect("the egui web app starts");
