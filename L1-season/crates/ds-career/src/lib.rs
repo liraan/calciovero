@@ -119,7 +119,7 @@ fn plugins(pack: &Pack, club: u32) -> Vec<Box<dyn SeasonPlugin>> {
         Box::new(ds_coach::Coach::with_human(pack.clone(), club, Vec::new())),
         Box::new(ds_matchday::Matchday::new(pack.clone())),
         Box::new(ds_standings::Standings::default()),
-        Box::new(ds_body::Body::default()),
+        Box::new(ds_body::Body::new(pack.clone())),
         Box::new(ds_discipline::Discipline::default()),
         Box::new(ds_week::WeekPlugin::new(pack.clone())),
     ]
@@ -346,6 +346,9 @@ impl Career {
         let events = self.season.events();
         let mut today = ds_coach::today_for(events, self.club, opponent, next.day);
         today.unavailable = ds_discipline::banned_now(events);
+        today
+            .unavailable
+            .extend(ds_body::injured_on(events, next.day));
         today.tired = tired_now(events);
         Some(ds_coach::choose(&self.pack, self.seed, self.club, &today))
     }

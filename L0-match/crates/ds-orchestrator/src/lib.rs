@@ -1610,6 +1610,15 @@ impl GroundTruth {
         let proneness = f64::from(self.latents_for(fouled).physical.injury_proneness);
         ds_calculator::duel::contact_force_milli(approach_milli, proneness)
     }
+
+    /// How much `player`'s body weighs the day's muscle damage, `0.5 +
+    /// proneness` (ADR-125 §2-3: the body is read here, the body plugin
+    /// compares the weighed damage with its limit).
+    #[must_use]
+    pub fn muscle_weight(&mut self, player: PlayerId) -> f64 {
+        let proneness = f64::from(self.latents_for(player).physical.injury_proneness);
+        ds_calculator::duel::muscle_weight(proneness)
+    }
 }
 
 impl fmt::Debug for GroundTruth {

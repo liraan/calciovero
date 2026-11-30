@@ -776,8 +776,12 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 name = "ds-body"
 version = "0.1.0"
 dependencies = [
+ "ds-calculator",
  "ds-core",
+ "ds-orchestrator",
+ "ds-roster",
  "ds-season-api",
+ "ds-world",
  "serde",
  "serde_json",
 ]

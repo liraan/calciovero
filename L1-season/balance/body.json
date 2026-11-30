@@ -5,5 +5,9 @@
   "damage_recovery_hours": 120,
   "_damage_recovery_hours_source": "Ispirlidis I. et al. (2008). Time-course of changes in inflammatory and performance responses following a soccer game. Clinical Journal of Sport Medicine 18(5), 423-431: creatine kinase back to baseline by 96-120 h; the upper bound read here.",
   "left_after_recovery": 0.1,
-  "_left_after_recovery_source": "the reading of 'recovered' as 90% of the post-match value gone (declared, grade 3 for the 10%)"
+  "_left_after_recovery_source": "the reading of 'recovered' as 90% of the post-match value gone (declared, grade 3 for the 10%)",
+  "muscle_limit": null,
+  "_muscle_limit_source": "ADR-125 §6: grade 2 on the real effect, non-contact muscle injuries per team per season (UEFA Elite Club Injury Study, Ekstrand, Hägglund, Waldén 2011, BJSM 45(7) and AJSM 39(6)); unset until those numbers are verified, and while unset nobody is injured.",
+  "severity": null,
+  "_severity_source": "ADR-125 §5: the consensus severity classes (Fuller et al. 2006, BJSM 40(3)), as pairs [weighed damage over the limit, up to; days out]; unset with the limit."
 }

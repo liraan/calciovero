@@ -400,7 +400,15 @@ fn milli(v: i32) -> f32 {
 /// formula of the knock, here with the other formulas (ADR-112).
 #[must_use]
 pub fn contact_force_milli(approach_milli: i32, injury_proneness: f64) -> f64 {
-    f64::from(approach_milli) * (0.5 + injury_proneness)
+    f64::from(approach_milli) * muscle_weight(injury_proneness)
+}
+
+/// How much a body weighs what it is asked, `0.5 + proneness`: the same
+/// weight of the knock (ADR-066 §2), on the day's muscle damage between
+/// matches (ADR-125 §2).
+#[must_use]
+pub fn muscle_weight(injury_proneness: f64) -> f64 {
+    0.5 + injury_proneness
 }
 
 /// Whether a man goes up for a high ball a heavier rival can reach.

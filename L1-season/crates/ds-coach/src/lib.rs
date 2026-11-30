@@ -120,6 +120,17 @@ pub struct Today {
     pub tired: BTreeMap<u32, f64>,
 }
 
+/// Who may not play on `day`: the banned (`ds-discipline`) and the injured
+/// (`ds-body`, ADR-125 §4).
+#[must_use]
+pub fn unavailable_on(events: &[ds_season_api::SeasonEvent], day: u32) -> Vec<u32> {
+    let mut out = ds_discipline::unavailable_of(events, day);
+    out.extend(ds_body::injured_on(events, day));
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 /// The line-up `club`'s coach chooses from his squad (ADR-114 §3-4, §7) on
 /// a day like `today`.
 #[must_use]
@@ -333,7 +344,7 @@ pub fn today_for(events: &[SeasonEvent], club: u32, opponent: u32, day: u32) -> 
     };
     let tired = tired_on(events, day);
     Today {
-        unavailable: ds_discipline::unavailable_of(events, day),
+        unavailable: unavailable_on(events, day),
         pressure: if table.is_empty() {
             0.0
         } else {
@@ -474,7 +485,7 @@ impl SeasonPlugin for Coach {
                 clubs.push((a, h));
             }
         }
-        let unavailable = ds_discipline::unavailable_of(w.events(), w.day());
+        let unavailable = unavailable_on(w.events(), w.day());
         for (club, opponent) in clubs {
             let today = today_for(w.events(), club, opponent, w.day());
             let vice = choose(&self.pack, w.seed(), club, &today);

@@ -10,8 +10,14 @@ publish = false
 [dependencies]
 ds-season-api = { path = "../ds-season-api" }
 ds-core.workspace = true
+ds-world = { path = "../ds-world" }
+ds-roster = { path = "../ds-roster" }
+ds-orchestrator.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+ds-calculator.workspace = true
 
 [lints]
 workspace = true
