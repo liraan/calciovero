@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `c07b9cf` - "feat(ds-body): the day that breaks the muscle (ADR-125, mechanism off)"
+**Last commit verified:** `74a7741` - "docs: README at the SIM 248 measure and 744 tests"
 
 ## Active mandate (2026-11-16)
 
@@ -86,6 +86,13 @@ L2 no. First item executed: the merge of `docs/l1-europe-and-breaks` (the L1 pla
 ## For the maintainer
 
 - **2026-11-24.** L0 virtually closed (real closure at 22 of 22); L1 at steps 1-4 done, 5 and 6 at the first link; the world as a modifiable folder; press conferences in 0.2; modules with a more immediate version for Android. To review: ADR-113 and ADR-114 (delegated), the choice of real cities, regions and colors for the legal review (decision Q).
+
+- **2026-11-30, open DD? from opencode's RUN 102-106 (Claude Code's recommendation in brackets; nothing is implemented before the answer).**
+  - **DD?-A, the units of the sources (RUN 102/103).** `aerial_duels` (Wyscout one row per contest, openplay one per contestant) and `ground_duels` (openplay's `tackles` is a proxy) do not count the same thing; `clearances` and `throw_ins` mix definitions. Choose the mechanism: (a) a bound declared non-comparable is shown as a cross-check only and leaves the union, (b) a translation fixed in advance per source (e.g. aerial ÷ 2, from the definition, never from the band). [**(a)**: it changes no number and keeps A5-bis trivially; (b) only where the factor comes from the definition alone, as aerial.]
+  - **DD?-B, the independence of the sources (RUN 104).** Wyscout and openplay are the same league and season; if they are two transcriptions of the same provider, `cop=2` is worth less. [Keep `cop` diagnostic (DD-121) and let order 7 measure the raw per-match correlation before deciding anything.]
+  - **DD?-C, who gets the duel (RUN 105 bug 2).** Per player, the ground `Duel` goes to the carrier only. Wyscout gives every contestant his row. [**Both contestants, as Wyscout**: team totals stay one per contest, only the per-player rows change; tool only, no SIM.]
+  - **DD?-D, the scope of the 2017-18 replay (RUN 106, DD-123).** Per-match data (elevens, formation spells) are not in the repo: (A) fixtures only, (B) fixtures + elevens + formations from openplay, (C) also per-player characteristics from openplay derived on matchdays 1-19. [**B first**: formations are observed facts (rule 1); C after, once the 1-19 / 20-38 split is in place.]
+  - **DD?-E, real players in the vault (RUN 106).** Deriving latents of real players from openplay's per-player rows touches the vault (ADR-112) and the legal review (decision Q). [Not before the legal review: the replay runs with the game's own squads mapped to the real formations.]
 
 ## Decisions taken by Claude, to be reviewed
 
