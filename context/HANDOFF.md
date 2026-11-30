@@ -102,3 +102,4 @@ Claude Code scrive `READY <n> <hash>` in `target/claude-checkpoint.txt`; l'opera
 | 2026-11-25 | opencode | SIM 211: il rimbalzo dopo un blocco non torna subito a chi ha giocato; golden, semi, guard; misura 9 su 22 | `b619af3` |
 | 2026-11-25 | opencode | SIM 212: infortunio e cambio forzato sono un solo recupero; golden, semi, guard; misura 9 su 22 | `8bf5962` |
 | 2026-11-29 | Claude Code | SIM 248 misurato (42..101: 16 su 20 con l'envelope, 13 su 20 Mid/Normal); merge di `gui/refine-egui-studio`, `docs/gui-renders`, `feat/sql-stats-archive`; T12 chiuso nei documenti; DD-123 (la stagione 2017-18 rigiocata); il loop di opencode riavviato con ordini nuovi; questa pagina corretta (C2 e trailer) | vedi `git log` |
+| 2026-11-30 | Claude Code | loop notturno, giro 2: ADR-125 (anello 4 dell'allenatore, gli infortuni fra le partite, DD-124), soglia non fissata finché la fonte non è verificata; opencode al lavoro sull'ordine 1 | `a36be57` |
