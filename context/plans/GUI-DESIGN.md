@@ -27,7 +27,10 @@ Sostituisce, per Android, il cassetto della decisione BO.
 - **La barra è del ruolo che giochi:** le stanze sono quelle in cui il ruolo può entrare (AI-AK); una stanza compare solo quando il suo modulo esiste (BO).
 - **La posta smista il lavoro:** un messaggio apre la pagina di cui parla.
 - **Elenco a sinistra, dettaglio a destra;** la scheda giocatore copre la pagina, non le barre, e si chiude con indietro.
-- **In partita** il guscio resta: la barra in alto diventa punteggio e minuto, la barra nera campo, cronaca, statistiche, cambi, istruzioni.
+- **La home è la Tattica** (la lavagna), come sul desktop: è la prima icona della barra nera.
+- **In partita** il guscio resta: la barra in alto mostra punteggio, minuto, velocità e pausa al posto del calendario; la prima icona diventa **Partita** (Campo, Statistiche, Cronaca, Lavagna, Istruzioni) e le altre stanze restano raggiungibili. Il campo è fermo, intero, in 2.5D con la scelta "dall'alto"; le istruzioni rapide sono una pagina, non una colonna accanto al campo (maintainer, 2026-11-30).
+- **Le statistiche in evidenza:** contate dalla registrazione fino al minuto guardato (piano B, mai ritoccate), con la lettura del vice a parole accanto. Il senso da dare è quello di un deep simulator: tutto è misurato e ogni numero ha una lettura.
+- **Tre preset dello schermo** (Piccolo sotto 380 dp sul lato corto, Medio, Grande da 600 dp): stessa struttura, misure diverse; bersagli mai sotto 48 px, testi mai sotto 10 px.
 
 ## Le finestre e la scrivania (decisione BO, maintainer, 2026-11-24)
 
