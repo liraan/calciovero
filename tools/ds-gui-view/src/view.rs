@@ -786,7 +786,10 @@ mod tests {
     fn a_substitution_given_while_watching_changes_only_what_follows() {
         let mut v = view();
         v.tick = 18_000.0;
-        let seen: Vec<_> = v.records[..18_000].iter().map(|r| r.ball.position).collect();
+        let seen: Vec<_> = v.records[..18_000]
+            .iter()
+            .map(|r| r.ball.position)
+            .collect();
         let out = v.home_on_pitch()[5].id;
         let bench = v.home_bench();
         assert!(!bench.is_empty(), "the fixture has a bench");
@@ -796,7 +799,10 @@ mod tests {
             incoming: inc,
         });
         assert_eq!(v.subs_used(), 1);
-        let again: Vec<_> = v.records[..18_000].iter().map(|r| r.ball.position).collect();
+        let again: Vec<_> = v.records[..18_000]
+            .iter()
+            .map(|r| r.ball.position)
+            .collect();
         assert_eq!(seen, again, "the past does not change");
         v.tick = (v.len() - 1) as f64;
         assert!(v.home_on_pitch().iter().any(|m| m.id == inc));
