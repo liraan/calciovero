@@ -353,6 +353,15 @@ impl SeasonPlugin for Matchday {
         // Side by side (ADR-113 §7): each match reads only the season before
         // it. Every match is started before any is waited for: the collect is
         // the parallelism, not a needless one.
+        // The browser preview (wasm) has no threads: there the same matches
+        // are played one after the other, with the same results.
+        #[cfg(target_arch = "wasm32")]
+        let results: Vec<Result<Played, PluginError>> = today
+            .iter()
+            .zip(pairs.iter().copied())
+            .map(|(f, l)| play(pack, seed, f, l, start))
+            .collect();
+        #[cfg(not(target_arch = "wasm32"))]
         #[allow(clippy::needless_collect)]
         let results: Vec<Result<Played, PluginError>> = std::thread::scope(|s| {
             let handles: Vec<_> = today

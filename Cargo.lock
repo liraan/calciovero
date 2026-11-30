@@ -904,7 +904,9 @@ name = "ds-gui-android"
 version = "0.1.0"
 dependencies = [
  "ds-career",
+ "ds-core",
  "ds-gui-view",
+ "ds-model",
  "ds-world",
  "eframe",
  "egui",

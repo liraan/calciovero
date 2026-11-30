@@ -77,3 +77,4 @@ Earlier captures (until 2026-11-13) are in `git log -- process/captures/`.
 2026-11-27 18:54 | pause - | written | ca56e1a | 0 | - | context/captures/2026-11.md
 2026-11-30 20:38 | pause - | written | 8550fc9 | 3 | - | context/captures/2026-11.md
 2026-11-30 22:05 | pause - | written | 58a40e6 | 1 | - | context/captures/2026-11.md
+2026-11-30 22:17 | pause - | written | d657624 | 1 | - | context/captures/2026-11.md

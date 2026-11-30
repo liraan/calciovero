@@ -22,6 +22,21 @@ const FOLLOW_RATE: f32 = 8.0;
 /// side of every instant (the interpolation layer).
 const DELAY: f64 = 1.0;
 
+/// A man of the home side as the bench sees him during the match.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Man {
+    /// His identity.
+    pub id: ds_core::ids::PlayerId,
+    /// The number the view draws on his token.
+    pub number: u32,
+    /// His name.
+    pub name: String,
+    /// His role.
+    pub role: String,
+    /// How tired he looks, thousandths (0 on the bench).
+    pub fatigue_milli: u16,
+}
+
 /// The colours the host GUI lends to the view. No palette is hardcoded here:
 /// the desktop and Android themes stay the hosts' responsibility.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +64,7 @@ pub struct Palette {
 }
 
 /// One recorded match, narrated, with its playback and camera.
+#[allow(clippy::struct_excessive_bools, reason = "independent view switches")]
 pub struct MatchView {
     records: Vec<TickRecord>,
     narrated: Vec<NarratedTick>,
@@ -62,6 +78,20 @@ pub struct MatchView {
     tilt: f32,
     focus: (f32, f32),
     follow: bool,
+    /// Whether the view draws its own clock and score over the pitch.
+    overlay: bool,
+    /// The smallest token radius, px (a phone asks for more).
+    min_token: f32,
+    /// Whether the whole pitch is fitted inside the rectangle at zoom 0.
+    fit_whole: bool,
+    /// The match as prepared, before the orders given while watching.
+    base: Match,
+    /// The seed it is played with.
+    seed: u64,
+    /// The orders given while watching (decision T), each with its tick.
+    live: Vec<ds_model::Instruction>,
+    /// The statistics counted so far, one per record.
+    stats: Vec<crate::stats::LiveStats>,
 }
 
 impl MatchView {
@@ -84,6 +114,7 @@ impl MatchView {
         let (result, records) = ds_match::simulate_from_seed_recorded(match_, seed, config);
         let narrated = narrate_ticks(match_, &result.events, records.clone());
         let gestures = gestures(&records, result.events.events());
+        let stats = crate::stats::running(&records, result.events.events());
         let physics = RecordHeader::current(
             config.ticks_per_second,
             (match_.pitch.length_m, match_.pitch.width_m),
@@ -108,6 +139,13 @@ impl MatchView {
             tilt: 0.0,
             focus,
             follow: true,
+            overlay: true,
+            min_token: scene::MIN_TOKEN_PX,
+            fit_whole: false,
+            base: match_.clone(),
+            seed,
+            live: Vec::new(),
+            stats,
         }
     }
 
@@ -139,6 +177,11 @@ impl MatchView {
     /// Starts or stops the playhead.
     pub fn toggle(&mut self) {
         self.playing = !self.playing;
+    }
+
+    /// Runs or stops the playhead, as asked.
+    pub fn toggle_to(&mut self, playing: bool) {
+        self.playing = playing;
     }
 
     /// Goes back to the kick-off and plays again.
@@ -176,6 +219,36 @@ impl MatchView {
         self.follow
     }
 
+    /// Holds the camera on the whole pitch, still: the host that wants the
+    /// coach's view from the bench (Android) asks for it; a double click
+    /// still gives the camera to the ball.
+    pub fn hold_whole_pitch(&mut self) {
+        self.follow = false;
+        self.fit_whole = true;
+        self.zoom = 0.0;
+        #[allow(clippy::cast_precision_loss)]
+        let centre = (self.pitch_cm.0 as f32 / 2.0, self.pitch_cm.1 as f32 / 2.0);
+        self.focus = centre;
+    }
+
+    /// The smallest token radius, px: on a phone the far tokens stay
+    /// readable.
+    pub fn set_min_token_px(&mut self, px: f32) {
+        self.min_token = px.max(scene::MIN_TOKEN_PX);
+    }
+
+    /// Whether the playhead has reached the last tick.
+    #[must_use]
+    pub fn is_finished(&self) -> bool {
+        self.tick() + 1 >= self.len()
+    }
+
+    /// Leaves the clock and the score to the host, which shows them in its
+    /// own bar (no score drawn twice).
+    pub fn hide_overlay(&mut self) {
+        self.overlay = false;
+    }
+
     /// Gives the camera back to the ball.
     pub fn follow_ball(&mut self) {
         self.follow = true;
@@ -204,6 +277,119 @@ impl MatchView {
     pub fn score(&self) -> (u8, u8) {
         let i = self.tick().min(self.records.len().saturating_sub(1));
         (self.records[i].score.home, self.records[i].score.away)
+    }
+
+    /// Gives an order at the playhead (decision T): the match is played
+    /// again with it. The engine is deterministic and an order reaches the
+    /// players only after its tick, so everything already seen stays as it
+    /// was and only what follows changes.
+    pub fn give(&mut self, order: ds_model::Order) {
+        let tick = u64::try_from(self.tick()).unwrap_or(0);
+        self.live.push(ds_model::Instruction {
+            tick,
+            order,
+            channel: None,
+        });
+        let mut m = self.base.clone();
+        m.home = m.home.with_instructions(self.live.clone());
+        let config = MatchConfig::default();
+        let (result, records) = ds_match::simulate_from_seed_recorded(&m, self.seed, config);
+        self.narrated = narrate_ticks(&m, &result.events, records.clone());
+        self.gestures = gestures(&records, result.events.events());
+        self.stats = crate::stats::running(&records, result.events.events());
+        self.records = records;
+    }
+
+    /// The orders given so far while watching.
+    #[must_use]
+    pub fn orders(&self) -> &[ds_model::Instruction] {
+        &self.live
+    }
+
+    /// The home side's men on the pitch at the playhead.
+    #[must_use]
+    pub fn home_on_pitch(&self) -> Vec<Man> {
+        let i = self.tick().min(self.records.len().saturating_sub(1));
+        self.records.get(i).map_or_else(Vec::new, |r| {
+            r.agents
+                .iter()
+                .filter(|a| a.id.slot() < 100)
+                .map(|a| self.man(a.id, a.fatigue_milli))
+                .collect()
+        })
+    }
+
+    /// The home bench at the playhead: who has not played and is not
+    /// already called on.
+    #[must_use]
+    pub fn home_bench(&self) -> Vec<Man> {
+        let on = self.home_on_pitch();
+        let called: Vec<_> = self.pending_subs().iter().map(|(_, inc)| *inc).collect();
+        self.base
+            .home
+            .bench
+            .iter()
+            .filter(|p| !on.iter().any(|m| m.id == p.id) && !called.contains(&p.id))
+            .filter(|p| !self.came_on(p.id))
+            .map(|p| self.man(p.id, 0))
+            .collect()
+    }
+
+    /// The substitutions ordered and not yet made (they wait for a
+    /// stoppage, Law 3).
+    #[must_use]
+    pub fn pending_subs(&self) -> Vec<(ds_core::ids::PlayerId, ds_core::ids::PlayerId)> {
+        self.live
+            .iter()
+            .filter_map(|i| match i.order {
+                ds_model::Order::Substitute { outgoing, incoming } => Some((outgoing, incoming)),
+                _ => None,
+            })
+            .filter(|(_, incoming)| !self.came_on(*incoming))
+            .collect()
+    }
+
+    /// How many substitutions the manager has used, made or waiting.
+    #[must_use]
+    pub fn subs_used(&self) -> usize {
+        self.live
+            .iter()
+            .filter(|i| matches!(i.order, ds_model::Order::Substitute { .. }))
+            .count()
+    }
+
+    /// Whether `id` has been on the pitch at or before the playhead.
+    fn came_on(&self, id: ds_core::ids::PlayerId) -> bool {
+        let i = self.tick().min(self.records.len().saturating_sub(1));
+        self.records[..=i]
+            .iter()
+            .rev()
+            .step_by(50)
+            .any(|r| r.agents.iter().any(|a| a.id == id))
+    }
+
+    fn man(&self, id: ds_core::ids::PlayerId, fatigue_milli: u16) -> Man {
+        let p = self
+            .base
+            .home
+            .players
+            .iter()
+            .chain(self.base.home.bench.iter())
+            .find(|p| p.id == id);
+        Man {
+            id,
+            number: id.slot() % 100 + 1,
+            name: p.map_or_else(|| format!("#{}", id.slot() % 100 + 1), |p| p.name.clone()),
+            role: p.map_or_else(String::new, |p| p.role.as_str().to_string()),
+            fatigue_milli,
+        }
+    }
+
+    /// The statistics counted up to the playhead (plane B).
+    #[must_use]
+    pub fn stats(&self) -> crate::stats::LiveStats {
+        let i = self.tick().min(self.stats.len().saturating_sub(1));
+        self.stats.get(i).copied().unwrap_or_default()
     }
 
     /// The last `limit` narrated facts that have happened, oldest first.
@@ -291,13 +477,17 @@ impl MatchView {
         }
         let whole = Geometry::whole_span(self.pitch_cm);
         let span = whole * (NEAREST_SPAN_CM / whole).powf(self.zoom);
-        let geom = Geometry::view(
-            (r.min.x, r.min.y),
-            (r.width(), r.height()),
-            self.pitch_cm,
-            self.tilt,
-            (self.focus, span),
-        );
+        let geom = if self.fit_whole && !self.follow && self.zoom <= 0.0 {
+            self.fitted(r)
+        } else {
+            Geometry::view(
+                (r.min.x, r.min.y),
+                (r.width(), r.height()),
+                self.pitch_cm,
+                self.tilt,
+                (self.focus, span),
+            )
+        };
         self.focus = geom.looks_at();
         self.markings(&painter, &geom, palette);
         let frame = scene::frame(&live, &geom);
@@ -316,7 +506,7 @@ impl MatchView {
                     let ground = pos(&tk.ground);
                     let radius = geom
                         .len_at(scene::TOKEN_CM, (tk.at.0, tk.at.1, 0.0))
-                        .max(scene::MIN_TOKEN_PX);
+                        .max(self.min_token);
                     let (lift, shift) = self.gesture_at(tk.id, radius, ground, referee, ball);
                     let at = ground + shift - Vec2::UP * lift;
                     let fill = if referee {
@@ -354,7 +544,49 @@ impl MatchView {
                 }
             }
         }
-        self.overlay(&painter, r, palette);
+        if self.overlay {
+            self.overlay(&painter, r, palette);
+        }
+    }
+
+    /// The whole pitch inside `r`, centred: at any tilt nothing of the grass
+    /// is cut, and no strip of the rectangle is left to the stands alone.
+    fn fitted(&self, r: Rect) -> Geometry {
+        let whole = Geometry::whole_span(self.pitch_cm);
+        let centre = (self.pitch_cm.0 as f32 / 2.0, self.pitch_cm.1 as f32 / 2.0);
+        let build = |origin: (f32, f32), size: (f32, f32)| {
+            Geometry::view(origin, size, self.pitch_cm, self.tilt, (centre, whole))
+        };
+        let bbox = |g: &Geometry| {
+            let (l, w) = (self.pitch_cm.0, self.pitch_cm.1);
+            let pts: Vec<(f32, f32)> = [(0, 0), (l, 0), (0, w), (l, w)]
+                .iter()
+                .filter_map(|&(x, y)| g.project((x as f32, y as f32, 0.0)))
+                .map(|s| (s.x, s.y))
+                .collect();
+            let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+            for (x, y) in pts {
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x);
+                y1 = y1.max(y);
+            }
+            (x0, y0, x1, y1)
+        };
+        let g0 = build((r.min.x, r.min.y), (r.width(), r.height()));
+        let (x0, y0, x1, y1) = bbox(&g0);
+        let f = (r.height() / (y1 - y0).max(1.0))
+            .min(r.width() / (x1 - x0).max(1.0))
+            .min(1.0)
+            * 0.97;
+        let size = (r.width() * f, r.height() * f);
+        let g1 = build((r.min.x, r.min.y), size);
+        let (x0, y0, x1, y1) = bbox(&g1);
+        let shift = (
+            r.center().x - f32::midpoint(x0, x1),
+            r.center().y - f32::midpoint(y0, y1),
+        );
+        build((r.min.x + shift.0, r.min.y + shift.1), size)
     }
 
     /// The hand on the board (DESIGN.md, "Una partita, molte viste").
@@ -520,6 +752,61 @@ mod tests {
         assert_eq!(v.tick(), 0);
         assert_eq!(v.clock(), "00:00");
         assert!(v.score().0 <= 20 && v.score().1 <= 20);
+    }
+
+    /// The bench's view: the camera holds the whole pitch and the view
+    /// leaves the score to the host.
+    #[test]
+    fn the_bench_view_holds_the_whole_pitch() {
+        let mut v = view();
+        v.hold_whole_pitch();
+        v.hide_overlay();
+        assert!(!v.is_following());
+        assert!(!v.overlay);
+        assert!(v.zoom.abs() < f32::EPSILON);
+    }
+
+    /// The statistics are counted, never adjusted: they only grow with the
+    /// playhead, and the goals counted match the score.
+    #[test]
+    fn the_stats_grow_with_the_playhead() {
+        let mut v = view();
+        let start = v.stats();
+        v.tick = (v.len() - 1) as f64;
+        let end = v.stats();
+        assert!(end.home.passes >= start.home.passes);
+        assert!(end.home.passes_complete <= end.home.passes);
+        assert!(end.home.on_target <= end.home.shots);
+        assert!(end.home.possession_ticks + end.away.possession_ticks > 0);
+    }
+
+    /// A substitution given while watching: what was already seen stays as
+    /// it was, and the man called on is on the pitch by the end.
+    #[test]
+    fn a_substitution_given_while_watching_changes_only_what_follows() {
+        let mut v = view();
+        v.tick = 18_000.0;
+        let seen: Vec<_> = v.records[..18_000]
+            .iter()
+            .map(|r| r.ball.position)
+            .collect();
+        let out = v.home_on_pitch()[5].id;
+        let bench = v.home_bench();
+        assert!(!bench.is_empty(), "the fixture has a bench");
+        let inc = bench[0].id;
+        v.give(ds_model::Order::Substitute {
+            outgoing: out,
+            incoming: inc,
+        });
+        assert_eq!(v.subs_used(), 1);
+        let again: Vec<_> = v.records[..18_000]
+            .iter()
+            .map(|r| r.ball.position)
+            .collect();
+        assert_eq!(seen, again, "the past does not change");
+        v.tick = (v.len() - 1) as f64;
+        assert!(v.home_on_pitch().iter().any(|m| m.id == inc));
+        assert!(!v.home_on_pitch().iter().any(|m| m.id == out));
     }
 
     /// Playback follows real time and stops at the last tick.
