@@ -1,0 +1,16 @@
+[package]
+name = "ds-screens"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "What every screen of Calcio Vero - Deep Simulator shows of the career, read once: typed snapshots, the commands a screen sends, and the words apart (L1, ADR-131)."
+publish = false
+
+[dependencies]
+ds-career = { path = "../ds-career" }
+ds-world = { path = "../ds-world" }
+serde.workspace = true
+
+[lints]
+workspace = true

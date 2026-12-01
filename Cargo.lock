@@ -907,6 +907,7 @@ dependencies = [
  "ds-core",
  "ds-gui-view",
  "ds-model",
+ "ds-screens",
  "ds-world",
  "eframe",
  "egui",
@@ -922,6 +923,7 @@ dependencies = [
  "ds-body",
  "ds-career",
  "ds-gui-view",
+ "ds-screens",
  "ds-week",
  "ds-world",
  "eframe",
@@ -1048,6 +1050,15 @@ dependencies = [
  "ds-world",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ds-screens"
+version = "0.1.0"
+dependencies = [
+ "ds-career",
+ "ds-world",
+ "serde",
 ]
 
 [[package]]

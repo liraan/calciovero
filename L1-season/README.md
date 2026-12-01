@@ -30,6 +30,7 @@ never knows the season.
 | `ds-discipline` | cards counted over the season, bans |
 | `ds-week` | the week between matches: the sessions and their load |
 | `ds-career` | the playable career: one club in human hands, the agenda (ADR-129), save and load; what every screen reads |
+| `ds-screens` | what every screen shows of the career, read once (ADR-131): typed snapshots (the agenda, the post), the commands a screen sends, the words apart; the GUIs are adapters |
 
 ## Three rules you will meet here
 

@@ -9,7 +9,7 @@
 #![allow(clippy::suboptimal_flops)]
 #![allow(clippy::too_many_arguments)]
 
-use ds_career::{Absence, Career, Decision, News};
+use ds_career::Career;
 use ds_gui_view::{MatchView, Palette};
 use ds_world::Pack;
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2};
@@ -2254,95 +2254,32 @@ impl AndroidApp {
     /// The post: the career's agenda (ADR-129) as the phone tells it, the
     /// club's news oldest first, then the decision still open on top of
     /// the newest; each with the page it leads to (the post routes the
-    /// work). The news is the career's, not read again here (ADR-061).
+    /// work). The items and their words are `ds-screens`' (ADR-131): the
+    /// phone only chooses the page each one leads to.
     fn post(&self) -> Vec<Message> {
         let Some(c) = self.career.as_ref() else {
             return Vec::new();
         };
-        let clubs = c.clubs();
-        let squad = c.squad();
-        let club = |id: u32| {
-            clubs
-                .get(id as usize)
-                .map_or("?", |cl| cl.name.as_str())
-                .to_string()
-        };
-        let man = |id: u32| {
-            squad
-                .iter()
-                .find(|m| m.id == id)
-                .map_or_else(|| format!("no. {id}"), |m| m.name.clone())
-        };
-        let mut out: Vec<Message> = c
-            .news()
-            .into_iter()
-            .map(|n| match n {
-                News::Result(f) => {
-                    let (hg, ag) = f.score.unwrap_or((0, 0));
-                    Message {
-                        day: f.day,
-                        title: format!("{} {hg} – {ag} {}", club(f.home), club(f.away)),
-                        detail: "The result and the updated table.".to_string(),
-                        to: Page::Calendario,
-                    }
+        ds_screens::post(c)
+            .iter()
+            .map(|item| {
+                let line = ds_screens::words::line(item);
+                Message {
+                    day: item.day(),
+                    title: line.what,
+                    detail: line.detail,
+                    to: match item {
+                        ds_screens::Item::Lineup { .. } => Page::Lavagna,
+                        ds_screens::Item::Result { .. } | ds_screens::Item::Nothing { .. } => {
+                            Page::Calendario
+                        }
+                        ds_screens::Item::Injury { .. } | ds_screens::Item::Ban { .. } => {
+                            Page::Rosa
+                        }
+                    },
                 }
-                News::Injury {
-                    day,
-                    player,
-                    back_on,
-                } => Message {
-                    day,
-                    title: format!("Injury: {}", man(player)),
-                    detail: format!("The medical staff keep him out until day {back_on}."),
-                    to: Page::Rosa,
-                },
-                News::Ban {
-                    day,
-                    player,
-                    matches,
-                } => Message {
-                    day,
-                    title: format!("Suspension: {}", man(player)),
-                    detail: format!("He misses {matches} matches."),
-                    to: Page::Rosa,
-                },
             })
-            .collect();
-        for d in c.agenda().open {
-            match d {
-                Decision::Lineup { fixture, left, .. } => {
-                    let out_men: Vec<String> = left
-                        .iter()
-                        .map(|l| {
-                            let why = match l.why {
-                                Absence::Banned => "banned".to_string(),
-                                Absence::Injured => "injured".to_string(),
-                                Absence::Rested => {
-                                    format!("rested, {:.0}% tired", l.tired * 100.0)
-                                }
-                            };
-                            format!("{} ({why})", man(l.player))
-                        })
-                        .collect();
-                    out.push(Message {
-                        day: fixture.day,
-                        title: format!(
-                            "Line-up by day {}: {} – {}",
-                            fixture.day,
-                            club(fixture.home),
-                            club(fixture.away)
-                        ),
-                        detail: if out_men.is_empty() {
-                            "The vice proposes the eleven of the last match.".to_string()
-                        } else {
-                            format!("The vice proposes his eleven; out: {}.", out_men.join(", "))
-                        },
-                        to: Page::Lavagna,
-                    });
-                }
-            }
-        }
-        out
+            .collect()
     }
 
     /// The board: the pitch as large as the page's height allows, and in
@@ -3200,7 +3137,7 @@ mod tests {
         let app = AndroidApp::default();
         let post = app.post();
         let last = post.last().expect("the line-up is open");
-        assert!(last.title.starts_with("Line-up by day "), "{}", last.title);
+        assert!(last.title.starts_with("Line-up: "), "{}", last.title);
         assert_eq!(last.to, Page::Lavagna);
     }
 

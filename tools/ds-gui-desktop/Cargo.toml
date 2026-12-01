@@ -18,6 +18,7 @@ path = "src/lib.rs"
 
 [dependencies]
 ds-career = { path = "../../L1-season/crates/ds-career" }
+ds-screens = { path = "../../L1-season/crates/ds-screens" }
 ds-world = { path = "../../L1-season/crates/ds-world" }
 ds-week = { path = "../../L1-season/crates/ds-week" }
 ds-body = { path = "../../L1-season/crates/ds-body" }

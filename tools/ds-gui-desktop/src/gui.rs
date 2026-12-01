@@ -19,7 +19,7 @@
 #![allow(clippy::disallowed_methods)]
 #![allow(clippy::match_same_arms)]
 
-use ds_career::{Absence, Career, Decision, News, StopOn};
+use ds_career::Career;
 use ds_gui_view::{MatchView, Palette as ViewPalette};
 use ds_world::Pack;
 use eframe::egui::{
@@ -1452,23 +1452,28 @@ impl GuiApp {
             ui.label(RichText::new("Nessuna carriera.").color(pal.muted));
             return;
         };
-        let lines = agenda_lines(career);
-        for (when, what, detail) in &lines {
-            ui.label(RichText::new(when).monospace().color(pal.muted));
-            ui.label(RichText::new(what).strong());
-            if !detail.is_empty() {
-                ui.label(RichText::new(detail).color(pal.muted).size(10.5));
+        // ADR-131: the agenda is read once, by `ds-screens`; this sheet only
+        // shows its items in the table's words and sends its commands.
+        let screen = ds_screens::agenda(career);
+        for item in &screen.items {
+            let line = ds_screens::words::line(item);
+            ui.label(RichText::new(&line.when).monospace().color(pal.muted));
+            ui.label(RichText::new(&line.what).strong());
+            if !line.detail.is_empty() {
+                ui.label(RichText::new(&line.detail).color(pal.muted).size(10.5));
             }
         }
         ui.separator();
         ui.horizontal(|ui| {
-            if let Some(Decision::Lineup { proposal, .. }) = career.agenda().open.first().cloned() {
-                if ui.button("Accetta la proposta del vice").clicked() {
-                    let _ = career.give_lineup(&proposal.places, proposal.block, proposal.width);
-                }
+            if screen.waiting
+                && ui
+                    .button(ds_screens::words::label::ACCEPT_PROPOSAL)
+                    .clicked()
+            {
+                let _ = ds_screens::accept_proposal(career);
             }
-            if !career.is_over() && ui.button("Avanti fino alla prossima decisione ▸").clicked() {
-                let _ = career.run_until(StopOn::default());
+            if !screen.over && ui.button(ds_screens::words::label::CONTINUE).clicked() {
+                let _ = ds_screens::continue_to_next_decision(career);
             }
         });
     }
@@ -2415,124 +2420,31 @@ impl GuiApp {
     }
 }
 
-/// The agenda as the Posta sheet tells it, in Italian (ADR-129): for each
-/// item when, what, and the detail; the open decisions first, then the news.
-fn agenda_lines(c: &Career) -> Vec<(String, String, String)> {
-    let club_name = |id: u32| {
-        c.clubs()
-            .into_iter()
-            .find(|k| k.id == id)
-            .map_or_else(|| format!("club {id}"), |k| k.name)
-    };
-    let squad = c.squad();
-    let man = |id: u32| {
-        squad
-            .iter()
-            .find(|m| m.id == id)
-            .map_or_else(|| format!("n. {id}"), |m| m.name.clone())
-    };
-    let agenda = c.agenda();
-    let mut out = Vec::new();
-    for d in &agenda.open {
-        match d {
-            Decision::Lineup { fixture, left, .. } => {
-                let why: Vec<String> = left
-                    .iter()
-                    .map(|l| {
-                        let w = match l.why {
-                            Absence::Banned => "squalificato".to_string(),
-                            Absence::Injured => "infortunato".to_string(),
-                            Absence::Rested => {
-                                format!("a riposo, stanchezza {:.0}%", l.tired * 100.0)
-                            }
-                        };
-                        format!("{} ({w})", man(l.player))
-                    })
-                    .collect();
-                let detail = if why.is_empty() {
-                    "Il vice propone gli undici dell'ultima partita.".to_string()
-                } else {
-                    format!(
-                        "Il vice propone la sua formazione; fuori: {}.",
-                        why.join(", ")
-                    )
-                };
-                out.push((
-                    format!("entro il giorno {}", fixture.day),
-                    format!(
-                        "Formazione: {} – {}",
-                        club_name(fixture.home),
-                        club_name(fixture.away)
-                    ),
-                    detail,
-                ));
-            }
-        }
-    }
-    for n in &agenda.news {
-        let (what, detail) = match n {
-            News::Result(f) => {
-                let (h, a) = f.score.unwrap_or((0, 0));
-                (
-                    "Risultato".to_string(),
-                    format!("{} {h} – {a} {}", club_name(f.home), club_name(f.away)),
-                )
-            }
-            News::Injury {
-                player, back_on, ..
-            } => (
-                "Staff medico".to_string(),
-                format!(
-                    "{} è infortunato, rientra il giorno {back_on}.",
-                    man(*player)
-                ),
-            ),
-            News::Ban {
-                player, matches, ..
-            } => (
-                "Disciplina".to_string(),
-                format!("{} è squalificato per {matches} partite.", man(*player)),
-            ),
-        };
-        out.push((format!("giorno {}", n.day()), what, detail));
-    }
-    if out.is_empty() {
-        out.push((
-            format!("giorno {}", c.day()),
-            "Niente da decidere".to_string(),
-            String::new(),
-        ));
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// The Posta sheet tells the career's agenda (ADR-129): the line-up
-    /// first, with the two clubs' names; once accepted and played, the
-    /// result.
+    /// The Posta sheet tells the career's agenda (ADR-129), read by
+    /// `ds-screens` (ADR-131): the line-up first, with the two clubs' names;
+    /// once accepted and played, the result. Data, not the sheet's words.
     #[test]
     fn the_posta_tells_the_agenda() {
         let mut c = Career::new(Pack::v1(), 42, 0).expect("career");
-        let lines = agenda_lines(&c);
-        assert!(lines[0].1.starts_with("Formazione: "), "{lines:?}");
-        let proposal = c.proposal().expect("a proposal");
-        c.give_lineup(&proposal.places, proposal.block, proposal.width)
-            .expect("taken");
-        while !c.agenda().news.iter().any(|n| matches!(n, News::Result(_))) {
-            c.run_until(StopOn::default()).expect("runs");
-            if let Some(Decision::Lineup { proposal, .. }) = c.agenda().open.first().cloned() {
-                c.give_lineup(&proposal.places, proposal.block, proposal.width)
-                    .expect("taken");
-            }
-        }
+        let first = ds_screens::agenda(&c);
         assert!(
-            agenda_lines(&c).iter().any(|l| l.1 == "Risultato"),
+            matches!(first.items[0], ds_screens::Item::Lineup { .. }),
             "{:?}",
-            agenda_lines(&c)
+            first.items
         );
+        let mut screen = first;
+        while !screen
+            .items
+            .iter()
+            .any(|i| matches!(i, ds_screens::Item::Result { .. }))
+        {
+            ds_screens::accept_proposal(&mut c).expect("taken");
+            screen = ds_screens::continue_to_next_decision(&mut c).expect("runs");
+        }
     }
     #[test]
     fn the_shell_reads_real_facts() {

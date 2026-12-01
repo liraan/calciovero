@@ -18,6 +18,7 @@ path = "src/main.rs"
 
 [dependencies]
 ds-career = { path = "../../L1-season/crates/ds-career" }
+ds-screens = { path = "../../L1-season/crates/ds-screens" }
 ds-world = { path = "../../L1-season/crates/ds-world" }
 ds-gui-view.workspace = true
 ds-model.workspace = true
