@@ -2487,9 +2487,11 @@ fn agenda_lines(c: &Career) -> Vec<(String, String, String)> {
                     man(*player)
                 ),
             ),
-            News::Ban { player, .. } => (
+            News::Ban {
+                player, matches, ..
+            } => (
                 "Disciplina".to_string(),
-                format!("{} è squalificato.", man(*player)),
+                format!("{} è squalificato per {matches} partite.", man(*player)),
             ),
         };
         out.push((format!("giorno {}", n.day()), what, detail));

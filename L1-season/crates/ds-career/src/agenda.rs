@@ -80,6 +80,8 @@ pub enum News {
         day: u32,
         /// The man.
         player: u32,
+        /// The matches he misses.
+        matches: u32,
     },
 }
 
@@ -226,6 +228,13 @@ impl Career {
         }
     }
 
+    /// Every piece of the club's news this season, in the order told: the
+    /// post every screen shows (ADR-061: one core, every screen).
+    #[must_use]
+    pub fn news(&self) -> Vec<News> {
+        self.news_since(None)
+    }
+
     /// The day of the club's last match played, if any.
     fn last_match_day(&self) -> Option<u32> {
         self.fixtures()
@@ -273,6 +282,7 @@ impl Career {
             return Some(News::Ban {
                 day: e.day,
                 player: own(field(e, "player"))?,
+                matches: field(e, "matches")?,
             });
         }
         None

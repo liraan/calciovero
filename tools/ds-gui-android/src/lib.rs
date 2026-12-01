@@ -9,7 +9,7 @@
 #![allow(clippy::suboptimal_flops)]
 #![allow(clippy::too_many_arguments)]
 
-use ds_career::Career;
+use ds_career::{Absence, Career, Decision, News};
 use ds_gui_view::{MatchView, Palette};
 use ds_world::Pack;
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2};
@@ -2251,13 +2251,14 @@ impl AndroidApp {
         self.post().len().saturating_sub(self.post_read)
     }
 
-    /// The post: what the season told about the human club, oldest first,
-    /// each with the page it leads to (the post routes the work).
+    /// The post: the career's agenda (ADR-129) as the phone tells it, the
+    /// club's news oldest first, then the decision still open on top of
+    /// the newest; each with the page it leads to (the post routes the
+    /// work). The news is the career's, not read again here (ADR-061).
     fn post(&self) -> Vec<Message> {
         let Some(c) = self.career.as_ref() else {
             return Vec::new();
         };
-        let mine = c.club();
         let clubs = c.clubs();
         let squad = c.squad();
         let club = |id: u32| {
@@ -2266,61 +2267,79 @@ impl AndroidApp {
                 .map_or("?", |cl| cl.name.as_str())
                 .to_string()
         };
-        let man = |id: u32| squad.iter().find(|m| m.id == id).map(|m| m.name.clone());
-        let get = |fields: &[(String, String)], k: &str| {
-            fields
+        let man = |id: u32| {
+            squad
                 .iter()
-                .find(|(key, _)| key == k)
-                .and_then(|(_, v)| v.parse::<u32>().ok())
+                .find(|m| m.id == id)
+                .map_or_else(|| format!("no. {id}"), |m| m.name.clone())
         };
-        let mut out = Vec::new();
-        for e in c.events() {
-            match e.kind.as_str() {
-                "MatchPlayed" => {
-                    let (Some(h), Some(a), Some(hg), Some(ag)) = (
-                        get(&e.fields, "home"),
-                        get(&e.fields, "away"),
-                        get(&e.fields, "home_goals"),
-                        get(&e.fields, "away_goals"),
-                    ) else {
-                        continue;
-                    };
-                    if h == mine || a == mine {
-                        out.push(Message {
-                            day: e.day,
-                            title: format!("{} {hg} – {ag} {}", club(h), club(a)),
-                            detail: "The result and the updated table.".to_string(),
-                            to: Page::Calendario,
-                        });
+        let mut out: Vec<Message> = c
+            .news()
+            .into_iter()
+            .map(|n| match n {
+                News::Result(f) => {
+                    let (hg, ag) = f.score.unwrap_or((0, 0));
+                    Message {
+                        day: f.day,
+                        title: format!("{} {hg} – {ag} {}", club(f.home), club(f.away)),
+                        detail: "The result and the updated table.".to_string(),
+                        to: Page::Calendario,
                     }
                 }
-                "Injury" => {
-                    if let (Some(name), Some(days)) = (
-                        get(&e.fields, "player").and_then(man),
-                        get(&e.fields, "days_out"),
-                    ) {
-                        out.push(Message {
-                            day: e.day,
-                            title: format!("Injury: {name}"),
-                            detail: format!("The medical staff keep him out for {days} days."),
-                            to: Page::Rosa,
-                        });
-                    }
+                News::Injury {
+                    day,
+                    player,
+                    back_on,
+                } => Message {
+                    day,
+                    title: format!("Injury: {}", man(player)),
+                    detail: format!("The medical staff keep him out until day {back_on}."),
+                    to: Page::Rosa,
+                },
+                News::Ban {
+                    day,
+                    player,
+                    matches,
+                } => Message {
+                    day,
+                    title: format!("Suspension: {}", man(player)),
+                    detail: format!("He misses {matches} matches."),
+                    to: Page::Rosa,
+                },
+            })
+            .collect();
+        for d in c.agenda().open {
+            match d {
+                Decision::Lineup { fixture, left, .. } => {
+                    let out_men: Vec<String> = left
+                        .iter()
+                        .map(|l| {
+                            let why = match l.why {
+                                Absence::Banned => "banned".to_string(),
+                                Absence::Injured => "injured".to_string(),
+                                Absence::Rested => {
+                                    format!("rested, {:.0}% tired", l.tired * 100.0)
+                                }
+                            };
+                            format!("{} ({why})", man(l.player))
+                        })
+                        .collect();
+                    out.push(Message {
+                        day: fixture.day,
+                        title: format!(
+                            "Line-up by day {}: {} – {}",
+                            fixture.day,
+                            club(fixture.home),
+                            club(fixture.away)
+                        ),
+                        detail: if out_men.is_empty() {
+                            "The vice proposes the eleven of the last match.".to_string()
+                        } else {
+                            format!("The vice proposes his eleven; out: {}.", out_men.join(", "))
+                        },
+                        to: Page::Lavagna,
+                    });
                 }
-                "Suspension" => {
-                    if let (Some(name), Some(n)) = (
-                        get(&e.fields, "player").and_then(man),
-                        get(&e.fields, "matches"),
-                    ) {
-                        out.push(Message {
-                            day: e.day,
-                            title: format!("Suspension: {name}"),
-                            detail: format!("He misses {n} matches."),
-                            to: Page::Rosa,
-                        });
-                    }
-                }
-                _ => {}
             }
         }
         out
@@ -3172,6 +3191,17 @@ mod tests {
         for p in [Preset::Piccolo, Preset::Medio, Preset::Grande] {
             assert!(Metrics::of(p).item_max >= 48.0, "{p:?}");
         }
+    }
+
+    /// The post tells the career's agenda (ADR-129, ADR-061): the open
+    /// line-up is in it, leading to the board.
+    #[test]
+    fn the_post_tells_the_open_line_up() {
+        let app = AndroidApp::default();
+        let post = app.post();
+        let last = post.last().expect("the line-up is open");
+        assert!(last.title.starts_with("Line-up by day "), "{}", last.title);
+        assert_eq!(last.to, Page::Lavagna);
     }
 
     #[test]
