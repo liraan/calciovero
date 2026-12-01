@@ -1822,6 +1822,25 @@ Where the aerial duels come from in real football (raw Wyscout Serie A 2017-18, 
 
 **The common cause is DD?-G.** A space is worth the chance of a shot from it (ADR-052 §3): the box landing of a cross is worth the header, never the second ball or the shot that follows the knock-down; a flank spot is worth almost nothing. Option (b), "the best of its own shot and of what it offers next", needs **the chance that a ball delivered from a spot becomes a shot**: the engine has no scene-free measure of it (`distance_plausible` is 1 on almost the whole passing range, so using it would make every spot of the attacking half worth the penalty spot's shot). Option (a), "is the inside receiver freer than in a real match", needs tracking data (the Metrica sample games, read remotely on 30/11, not on this machine). Neither is guessed: nothing changed in the engine (A5-bis). **Next:** (1) fetch the Metrica sample tracking and measure the inside receiver's room against the engine's; (2) measure from raw Wyscout, per zone of delivery, the share of crosses and corners followed by a shot within a few seconds, as the declared source of "what a delivery offers next"; (3) then (b) with a twin and an amendment to ADR-052 §3.
 
+## What a delivery offers next: the source for DD?-G (b) (2026-12-01, read-only)
+
+Step (2) of the aerial findings above, done: `probes/wyscout_deliveries.py` on the raw Wyscout Serie A 2017-18 (380 matches), every pass by its kind and the zone it is played from (depth band; flank = the outer fifth on either side), and the share followed by a shot of the same side before the other side acts. The window is not chosen: 5, 10 and 15 seconds side by side.
+
+| Delivery | Per match | Shot within 5 / 10 / 15 s |
+|---|---|---|
+| open-play cross, last 17%, flank | 16,38 | 10,0% / 10,7% / 11,0% |
+| open-play cross, final third, flank | 8,65 | 10,6% / 11,4% / 11,7% |
+| open-play cross, last 17%, inside | 6,20 | 12,9% / 13,4% / 13,5% |
+| corner | 10,30 | 17,0% / 20,2% / 20,8% |
+| free-kick cross, final third, flank | 1,44 | 16,4% / 17,5% / 17,5% |
+| high pass, final third, inside | 4,52 | 7,6% / 11,0% / 11,8% |
+| other pass, final third, flank | 62,89 | 3,1% / 6,5% / 8,1% |
+| other pass, final third, inside | 71,22 | 9,1% / 13,5% / 15,1% |
+| other pass, last 17%, inside | 8,83 | 29,7% / 31,6% / 32,3% |
+| other pass, middle third, inside | 118,15 | 1,5% / 4,5% / 6,4% |
+
+What it says: a cross's answer is settled in five seconds (the share barely moves with the window), and it is about one in nine, a corner one in five. A ball crossed from the flank offers a shot about as often as a short pass inside the final third, and three times as often as a pass along the flank. In real football the flank is worth its delivery; in the engine a flank spot is worth only the shot from it (ADR-052 §3), almost nothing. This is the declared source option (b) needed; the window-free shares (crosses, set-piece deliveries) are the ones to read, the ground passes' shares depend on the window and are not a source. **Next:** (b) itself, with an amendment to ADR-052 §3 and a twin: a spot's value is the best of its own shot and of what its delivery offers next, the latter read from the actor's own scene, checked against this table (not tuned to it: A5-bis). Option (a) (the inside receiver's room, tracking data) stays open.
+
 ## The measurement of 254
 
 A header at goal is made hard by the opponents' pressure on the header, read like a kick's (`technique::header_pressure`, from `thought::kick_pressure_on` over the other side only); before, a binary "contested" counted any second man, a team-mate too (hidden-dice audit, night queue 2026-12-01). Twin: `a_mate_beside_him_is_no_pressure_on_his_header`. Measured on 42..101 against the flattened bundle with DD-128's definitions: **20 of 24 covered with the envelope** (as 253), **17 of 24 with Mid/Normal** (16 before). What moved: `goals` 2,93 -> 1,95 (union 2,68 ± 1,65, still inside), `penalties` 0,03 -> 0,15, `shots_on_target` 7,68, `crosses` 4,25 -> 4,05, `aerial_duels` 4,40 -> 4,92, `ground_duels` 183,30 -> 184,83, `throw_ins` 21,70 -> 20,83, `clearances` 20,03 -> 20,77, `interceptions` 74,10 -> 74,70. Uncovered as before: `crosses`, `aerial_duels`, `throw_ins`, `clearances` (DD?-G). Nothing tuned (A5-bis). Golden L0/L1 and seeds regenerated (cup 52, level 43, kicks 52, header 43).
