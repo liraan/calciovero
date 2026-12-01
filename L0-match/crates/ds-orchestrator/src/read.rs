@@ -640,10 +640,13 @@ fn imagined(scene: &PerceivedScene) -> Vec<ds_calculator::thought::Imagined> {
 }
 
 /// Where he expects the keeper to stand off his line when the ball is
-/// `d` cm from the goal, for a space he imagines and cannot see yet: a
-/// modern keeper comes out as the ball approaches (about 2 m, up to 6 m).
+/// `d` cm from the goal, for a space he imagines and cannot see yet: where
+/// keepers stand when a shot is struck, from a source (DD-130, SIM 256).
+/// Before, 2 m up to 6 m as the ball came near: inside 8 m the keeper he
+/// imagined stood on the shooter, and the space nearest the goal was worth
+/// no chance at all.
 pub(crate) fn keeper_off(d: f64) -> f64 {
-    (1.0 - d / 3000.0).clamp(0.0, 1.0).mul_add(400.0, 200.0)
+    mind().thought.keeper_off(d)
 }
 
 // The two shared measures live in `behaviour` (one definition, no copy);
@@ -2253,6 +2256,20 @@ mod shot_perception_tests {
             level_share: 0.0,
             reception: ReceptionReckoning::default(),
         }
+    }
+
+    /// Twin test (DD-130, SIM 256): the space nearest the goal is worth
+    /// the most. Two spaces on the goal's centre line, one in the six-yard
+    /// box and one at the edge of the area; only the distance changes.
+    /// Before, the keeper he imagined stood 5 m off his line as the ball
+    /// came near, on the shooter himself, and the six-yard box was worth
+    /// no chance at all, less than the edge of the area.
+    #[test]
+    fn the_six_yard_box_is_worth_more_than_the_edge_of_the_area() {
+        let (goal, own) = ((10500, 3400), (0, 3400));
+        let near = space_value((10000, 3400), goal, own);
+        let edge = space_value((8900, 3400), goal, own);
+        assert!(near > edge, "six-yard box {near} against the edge {edge}");
     }
 
     /// Twin test (LUNA, ADR-052, SIM 190): the pass to a mate is worth the

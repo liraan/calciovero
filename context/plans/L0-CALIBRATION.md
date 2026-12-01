@@ -1849,6 +1849,32 @@ A header at goal is made hard by the opponents' pressure on the header, read lik
 
 An aerial duel needs a contender of the other side (before, two team-mates who both reached the ball made one, and `against` could be the winner's own team-mate), and an exact tie in the air goes to the man nearer the ball (`AerialContender::distance_sq`; before, the first listed, home first). Hidden-dice audit, night queue 2026-12-01. Guards: `an_aerial_duel_is_between_the_two_sides`, `between_two_equals_in_the_air_the_nearer_wins`. Measured on 42..101 with DD-128's definitions: **20 of 24 covered with the envelope, 17 of 24 with Mid/Normal** (as 254). Only one row moves: `aerial_duels` 4,92 -> 3,67: a quarter of what the engine counted as air duels were two team-mates under the same ball. Every other metric is identical to 254 to the hundredth: no exact tie in the air decided a ball on these seeds. The gap to the real air duels (Wyscout 38,14 ± 12,98) is therefore wider than it looked, and still DD?-G's (few high balls, set pieces played safe). Nothing tuned (A5-bis). Golden L0 regenerated; seeds and the season golden unchanged.
 
+## The keeper he imagines: where keepers stand at the shot (2026-12-01, DD-130, SIM 256)
+
+Decomposing a cross's worth for DD?-G (b), in a temporary twin inside `read.rs` (not kept): a passer on the flank at 88 m, a striker at (98 m, 1 m off the centre line) and a mate at 22 m inside. The striker's space was worth **1,93**, the mate's 22 m out **8,05**. A sweep of `space_value` along the goal's centre line: 3 m 1,97, 5 m 1,95, 7 m 1,93, then 9 m **22,48**, 11 m 23,02, 16 m 16,74, 25 m 6,96. Inside 8 m the chance of the space was exactly zero. The cause is `read.rs::keeper_off`, the keeper imagined for a space not seen yet: declared at 2 m off his line, up to 6 m as the ball came near (`(1 − d/30 m) × 4 m + 2 m`), so at 7 m he met the shot 1,9 m from the shooter and at 3 m behind him, and `chance_with` saw no goal left to aim at.
+
+The source, read before anything was chosen: `probes/statsbomb_keeper_depth.py` on StatsBomb open data, Serie A 2015/16, the first 100 matches by id (StatsBomb Public Data User Agreement, with attribution; downloaded outside the repo), every open-play shot with one keeper in its freeze frame (2.476 shots), the keeper's depth along the line from the goal centre to the shooter:
+
+| Shooter's distance | Shots | Keeper along the line, median | Goals | StatsBomb xG |
+|---|---|---|---|---|
+| 0-4 m | 20 | 1,21 m | 70,0% | 0,625 |
+| 4-6 m | 67 | 1,42 m | 38,8% | 0,368 |
+| 6-8 m | 132 | 1,46 m | 23,5% | 0,193 |
+| 8-10 m | 200 | 1,98 m | 14,5% | 0,138 |
+| 10-12 m | 197 | 2,19 m | 14,2% | 0,128 |
+| 12-14 m | 180 | 3,24 m | 11,7% | 0,116 |
+| 14-17 m | 292 | 3,33 m | 8,6% | 0,086 |
+| 17-20 m | 284 | 3,14 m | 5,3% | 0,059 |
+| 20-25 m | 556 | 2,83 m | 3,6% | 0,035 |
+| 25-30 m | 379 | 2,37 m | 1,8% | 0,021 |
+| 30-40 m | 169 | 2,09 m | 0,6% | 0,010 |
+
+The real keeper never stands 5-6 m out at a shot; near the goal he stays near his line, and the chance of a shot rises as the distance falls. The medians are now `thought.json` `keeper_off_cm` (each at its band's middle, straight between them, flat beyond the ends). The goals and xG columns are context only: the engine's chance is still computed from its own kick and save, never fitted to them (A5-bis). After: the six-yard box is worth more than the edge of the area (twin `the_six_yard_box_is_worth_more_than_the_edge_of_the_area`).
+
+## The measurement of 256
+
+The keeper imagined for a space not seen yet stands where keepers stand at a shot (DD-130, the section above). Measured on 42..101 against the flattened bundle with DD-128's definitions: **20 of 24 covered with the envelope** (as 255); with the Mid/Normal value inside the union's interval, 19 of 24 (out: `passes_accurate`, `crosses`, `aerial_duels`, `throw_ins`, `saves`). What moved from 255: `goals` 1,95 -> 1,77 (union 2,68 ± 1,65, inside), `shots_on_target` 7,68 -> 6,28, `penalties` 0,15 -> 0,22, `crosses` 4,05 -> 4,08, `aerial_duels` 3,67 -> 3,30, `ground_duels` 184,83 -> 178,18, `throw_ins` 20,83 -> 22,07, `clearances` 20,77 -> 22,38 (Mid/Normal now inside the union, the envelope still short of the rule's two sources), `interceptions` 74,70 -> 77,78. Uncovered as before: `crosses`, `aerial_duels`, `throw_ins`, `clearances`. The six-yard box now has its worth, yet the crosses do not move: what keeps the play off the flank is not the landing's value alone, and fewer shots reach the target (the spaces near the goal now draw shots a keeper in view still saves). Read, not tuned (A5-bis). Golden L0/L1, the season golden and the seeds regenerated (cup 46, level 46, kicks 46, header 46, decided 42).
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.

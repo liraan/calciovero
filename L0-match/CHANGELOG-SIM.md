@@ -42,6 +42,27 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 256 — the keeper he imagines stands where keepers stand (DD-130)
+
+For a space he cannot see yet (a pass's landing, a run's end, a shot with
+the keeper out of sight) a player imagines the keeper `keeper_off(d)` off
+his line along the line to the ball. It was declared, 2 m up to 6 m as the
+ball came near: inside 8 m the keeper he imagined stood on the shooter, and
+the space nearest the goal was worth no chance at all (the six-yard box
+1,95 against 16,7 at the edge of the area). Now it is read from a source:
+the medians of StatsBomb open data, Serie A 2015/16, 100 matches, where the
+keeper stood along that line when an open-play shot was struck, by the
+shooter's distance (1,2 m inside 6 m, about 3,3 m at 13-20 m, 2,1 m at 35 m;
+`balance/thought.json` `keeper_off_cm`, straight between the pairs). The
+seen keeper is unchanged: a shot at a keeper in view reads where he is.
+Found decomposing a cross's worth for DD?-G (b): a ball crossed onto the
+penalty spot's line inside 8 m was worth less than one 22 m out. No number
+chosen by looking at a metric (A5-bis). Twin
+`the_six_yard_box_is_worth_more_than_the_edge_of_the_area`, red before
+(1,95 against 16,7), green after. Golden L0/L1, the season golden and the
+seeds regenerated (cup 52 -> 46, level 43 -> 46, kicks 52 -> 46, header
+43 -> 46, decided 42). The measurement is in `L0-CALIBRATION.md` §256.
+
 ## 255 — the air is contested between the two sides, and a tie goes to the nearer (the hidden-dice audit)
 
 Two arbitrary choices in the air. An aerial duel was emitted whenever a

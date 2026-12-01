@@ -43,6 +43,10 @@ pub struct ThoughtBalance {
     /// line it plays past (ADR-052 §3: a line passed is a line the
     /// opponents must recover).
     pub line_break_milli: i32,
+    /// Where he expects the keeper to stand for a space he cannot see yet
+    /// (DD-130): pairs (shooter's distance from the goal centre, keeper's
+    /// depth along the line to the shooter), cm, from a source.
+    pub keeper_off_cm: [[f64; 2]; 11],
     /// How high he believes a keeper reaches with his hands and a jump, cm:
     /// computed, not declared (a reference keeper's height, his arms and an
     /// average jump, `save.json` and `duel.json`), set by the caller.
@@ -116,6 +120,24 @@ impl ThoughtBalance {
         let theirs =
             self.believed_reaction_ticks + their_cm / self.believed_speed_cm_per_tick.max(1.0);
         self.confidence(theirs - mine)
+    }
+
+    /// Where he expects the keeper to stand off his line, cm, along the
+    /// line to a shooter `distance_cm` from the goal (DD-130): straight
+    /// between the declared pairs, flat beyond the first and the last.
+    #[must_use]
+    pub fn keeper_off(&self, distance_cm: f64) -> f64 {
+        let k = &self.keeper_off_cm;
+        let (first, last) = (k[0], k[k.len() - 1]);
+        if distance_cm <= first[0] {
+            return first[1];
+        }
+        k.windows(2)
+            .find(|w| distance_cm <= w[1][0])
+            .map_or(last[1], |w| {
+                let s = (distance_cm - w[0][0]) / (w[1][0] - w[0][0]).max(1.0);
+                s.mul_add(w[1][1] - w[0][1], w[0][1])
+            })
     }
 
     /// What a space is worth to the side attacking `goal`, in units of
