@@ -102,6 +102,10 @@ pub struct AerialContender {
     pub step: usize,
     /// Whether he is inside his reach, not merely shoulder to shoulder.
     pub within_reach: bool,
+    /// How far his body is from the ball where he meets it, cm squared
+    /// (SIM 255: the last tie of the air, read on the pitch, not in the
+    /// order the squads are listed).
+    pub distance_sq: i64,
 }
 
 impl GroundTruth {
@@ -765,7 +769,7 @@ impl GroundTruth {
     #[must_use]
     pub fn resolve_aerial(&mut self, contenders: &[AerialContender]) -> Option<PlayerId> {
         let b = self.duel_balance;
-        let mut best: Option<(bool, usize, f32, PlayerId)> = None;
+        let mut best: Option<(bool, usize, f32, i64, PlayerId)> = None;
         for c in contenders {
             let l = self.latents_for(c.id);
             let mut f = b.aerial_force(
@@ -777,15 +781,21 @@ impl GroundTruth {
             if c.hands {
                 f += f32::from(i16::try_from(b.keeper_hands_bonus_milli).unwrap_or(0)) / 1000.0;
             }
-            let better = best.is_none_or(|(near, step, bf, _)| {
+            // Between two equally strong at the same step, the one nearer the
+            // ball (SIM 255). Before, the first listed, and the home squad is
+            // listed first: every exact tie in the air went home.
+            let better = best.is_none_or(|(near, step, bf, bd, _)| {
                 (c.within_reach && !near)
-                    || (c.within_reach == near && (c.step < step || (c.step == step && f > bf)))
+                    || (c.within_reach == near
+                        && (c.step < step
+                            || (c.step == step
+                                && f.total_cmp(&bf).then(bd.cmp(&c.distance_sq)).is_gt())))
             });
             if better {
-                best = Some((c.within_reach, c.step, f, c.id));
+                best = Some((c.within_reach, c.step, f, c.distance_sq, c.id));
             }
         }
-        best.map(|(_, _, _, id)| id)
+        best.map(|(_, _, _, _, id)| id)
     }
 
     /// How `defender` goes into a challenge (ADR-042 §2, amended): standing,
@@ -2621,6 +2631,7 @@ mod choice_filter_tests {
             hands: false,
             step,
             within_reach,
+            distance_sq: 0,
         };
         assert_eq!(
             g.resolve_aerial(&[at(weak, 1, true), at(strong, 3, true)]),
@@ -2636,6 +2647,35 @@ mod choice_filter_tests {
             g.resolve_aerial(&[at(strong, 1, false), at(weak, 3, true)]),
             Some(weak),
             "inside reach wins over a shoulder-to-shoulder man"
+        );
+    }
+
+    /// SIM 255 twin: two men equally strong in the air (one identity in two
+    /// places, one per side), meeting the ball at the same step: the one
+    /// nearer the ball wins it, whichever is listed first. Before, the first
+    /// listed won, and the home squad is listed first.
+    #[test]
+    fn between_two_equals_in_the_air_the_nearer_wins() {
+        let mut g = GroundTruth::new(42, MatchId::new(1, 0));
+        let (home, away) = (PlayerId::new(3, 0), PlayerId::new(103, 0));
+        g.vault.register_keys([(away, home)]);
+        let at = |id, distance_sq| AerialContender {
+            id,
+            height_cm: 180.0,
+            hands: false,
+            step: 1,
+            within_reach: true,
+            distance_sq,
+        };
+        assert_eq!(
+            g.resolve_aerial(&[at(home, 900), at(away, 400)]),
+            Some(away),
+            "the nearer away man wins, though listed second"
+        );
+        assert_eq!(
+            g.resolve_aerial(&[at(away, 900), at(home, 400)]),
+            Some(home),
+            "and the nearer home man, the same"
         );
     }
 }

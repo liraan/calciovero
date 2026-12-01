@@ -42,6 +42,22 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 255 — the air is contested between the two sides, and a tie goes to the nearer (the hidden-dice audit)
+
+Two arbitrary choices in the air. An aerial duel was emitted whenever a
+second man reached the ball, a team-mate too, with `against` the first
+other contender, who could be the winner's own team-mate: now a duel needs
+a contender of the other side, and `against` is one of them. And
+`resolve_aerial` broke an exact tie (same reach, same step, same aerial
+force) by the order of the contenders, home listed first: now the one
+whose body is nearer the ball where he meets it (`distance_sq`, read on the
+pitch). No number added (A5-bis). Guards: `an_aerial_duel_is_between_the_two_sides`
+(seed 42) and the twin `between_two_equals_in_the_air_the_nearer_wins`
+(one identity in two places, one per side; listed both ways); the twin is
+red before by construction (the first listed won). Golden L0 regenerated; the seeds
+and the season golden do not move. The measurement is in
+`L0-CALIBRATION.md` §255.
+
 ## 254 — a team-mate is no pressure on a header (the hidden-dice audit)
 
 The header at goal took its pressure as 100 when any other man could reach

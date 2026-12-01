@@ -82,3 +82,5 @@ Earlier captures (until 2026-11-13) are in `git log -- process/captures/`.
 2026-12-01 00:05 | pause - | written | 19f7c1f | 1 | - | context/captures/2026-12.md
 2026-12-01 00:47 | pause - | written | 3adac72 | 1 | - | context/captures/2026-12.md
 2026-12-01 08:10 | pause - | written | 1bbd7fb | 1 | - | context/captures/2026-12.md
+2026-12-01 09:25 | pause - | written | 6d79edb | 1 | - | context/captures/2026-12.md
+2026-12-01 09:29 | pause - | written | 6d79edb | 1 | - | context/captures/2026-12.md

@@ -103,6 +103,7 @@ impl MatchState {
                         hands,
                         step,
                         within_reach: d2 <= reach * reach,
+                        distance_sq: d2,
                     };
                     if c.within_reach {
                         contenders.push(c);
@@ -319,11 +320,14 @@ impl MatchState {
             return;
         };
         let home = m.home.players.iter().any(|p| p.id == winner);
-        if contenders.len() > 1 {
-            let against = contenders
-                .iter()
-                .find(|c| c.id != winner)
-                .map_or(0, |c| c.id.slot());
+        // A duel is a contest between the two sides (SIM 255): two team-mates
+        // who both reach the ball are not one. Before, any second man made
+        // it a duel, and its `against` could be the winner's own team-mate.
+        let rival = contenders
+            .iter()
+            .find(|c| crate::perception::team_of(c.id) != crate::perception::team_of(winner));
+        if let Some(rival) = rival {
+            let against = rival.id.slot();
             self.emit_event(
                 ctx,
                 tick,

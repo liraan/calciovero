@@ -207,3 +207,31 @@ fn a_take_on_won_is_told_at_the_contact() {
     }
     assert!(told > 0, "a match with no take-on won");
 }
+
+/// SIM 255: an aerial duel is a contest between the two sides. Before, any
+/// second man who reached the ball made it one, a team-mate too, and its
+/// `against` could be the winner's own team-mate.
+#[test]
+fn an_aerial_duel_is_between_the_two_sides() {
+    let seed = 42;
+    let m = match_fixture(seed).expect("fixture");
+    let r = simulate_from_seed(&m, seed, MatchConfig::default());
+    let side = |slot: u64| slot / 100;
+    let mut duels = 0;
+    for e in r.events.events() {
+        if e.event_type != EventType::Duel
+            || e.fields.get("aerial").and_then(serde_json::Value::as_bool) != Some(true)
+        {
+            continue;
+        }
+        duels += 1;
+        let winner = e.fields["winner_slot"].as_u64().expect("winner_slot");
+        let against = e.fields["against"].as_u64().expect("against");
+        assert_ne!(
+            side(winner),
+            side(against),
+            "an aerial duel between team-mates: {winner} against {against}"
+        );
+    }
+    assert!(duels > 0, "seed 42 has aerial duels");
+}
