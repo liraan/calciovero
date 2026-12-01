@@ -1175,7 +1175,7 @@ impl MatchState {
     /// Law 3 (SIM 232): the gloves are the fact, not the squad's first slot;
     /// after a send-off in play that slot is an outfield man who does press.
     /// A dead ball is kicked unchallenged (Laws 13-14).
-    fn kick_pressure_on(
+    pub(crate) fn kick_pressure_on(
         &self,
         ctx: &MatchContext<'_>,
         opponents: &[PlayerId],

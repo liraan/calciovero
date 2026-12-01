@@ -159,6 +159,31 @@ impl MatchState {
         ctx.hidden.choose_header_shot(winner, &scene, (bx, by))
     }
 
+    /// The pressure on a header at goal (SIM 254): the measure of a shot
+    /// from the feet (`kick_pressure_on`), the nearest opponent within the
+    /// kick's pressure radius, read at the ball. Before, any other man who
+    /// could reach the ball made it 100 and nobody 0: a team-mate jumping
+    /// with him spoiled his aim as an opponent did, and an opponent a step
+    /// away weighed as one on his back.
+    pub(crate) fn header_pressure(
+        &self,
+        ctx: &MatchContext<'_>,
+        winner: PlayerId,
+        at: (i32, i32),
+    ) -> i32 {
+        let home = crate::perception::team_of(winner) == 0;
+        let opponents: Vec<PlayerId> = if home {
+            &ctx.match_.away
+        } else {
+            &ctx.match_.home
+        }
+        .players
+        .iter()
+        .map(|p| p.id)
+        .collect();
+        i32::try_from(self.kick_pressure_on(ctx, &opponents, at, false)).unwrap_or(100)
+    }
+
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
     fn header_at_goal_aimed(
         &mut self,
@@ -170,11 +195,8 @@ impl MatchState {
         (aim_y, power, contact_height, _speed): (f64, f64, f64, f64),
     ) {
         let home = ctx.match_.home.players.iter().any(|p| p.id == winner);
-        let contested = self
-            .aerial_contenders(ctx, tick, (bx, by, bz), 0)
-            .iter()
-            .any(|c| c.id != winner);
-        let difficulty = if contested { 100 } else { 0 };
+        let _ = tick;
+        let difficulty = self.header_pressure(ctx, winner, (bx, by));
         let ctx_shot = ds_orchestrator::ShotContext {
             shooter: winner,
             foot: None,
@@ -1533,6 +1555,47 @@ mod tests {
     /// at their true positions. Before, `header_shot_choice` read the true
     /// positions and gave the blind man the same answer as the one who
     /// looked.
+    /// SIM 254 twin: the same header at goal, a man a step beside the
+    /// winner; only who he is changes. A team-mate puts no pressure on the
+    /// header, an opponent does, by the same measure as a shot from the feet.
+    /// Before, any man who could reach the ball made it 100, the team-mate
+    /// too.
+    #[test]
+    fn a_mate_beside_him_is_no_pressure_on_his_header() {
+        use crate::context::MatchContext;
+        use crate::state::{MatchState, Possession};
+        use ds_stats::EventChain;
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let winner = m.home.players[9].id;
+        let mate = m.home.players[10].id;
+        let opponent = m.away.players[4].id;
+        let length = i32::from(m.pitch.length_m) * 100;
+        let centre = i32::from(m.pitch.width_m) * 100 / 2;
+        let at = (length - 900, centre);
+        let pressure = |other: ds_core::ids::PlayerId| {
+            let mut hidden = ds_orchestrator::GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: crate::context::MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            s.possession = Possession::Home;
+            // Everyone else far from the ball: only the man beside him counts.
+            for p in m.home.players.iter().chain(m.away.players.iter()) {
+                s.spatial.set_position(p.id, (length / 2, 100));
+            }
+            s.spatial.set_position(winner, at);
+            s.spatial.set_position(other, (at.0 + 60, centre));
+            s.header_pressure(&ctx, winner, at)
+        };
+        assert_eq!(pressure(mate), 0, "a team-mate beside him is no pressure");
+        assert!(pressure(opponent) > 0, "an opponent beside him is");
+    }
+
     #[test]
     fn an_unseen_defender_does_not_close_the_header_at_goal() {
         use crate::context::MatchContext;

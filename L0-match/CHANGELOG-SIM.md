@@ -42,6 +42,21 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 254 — a team-mate is no pressure on a header (the hidden-dice audit)
+
+The header at goal took its pressure as 100 when any other man could reach
+the ball and 0 when none could: a team-mate jumping with the winner spoiled
+his aim as an opponent did, and an opponent a step away weighed as one on
+his back. A shot from the feet reads the nearest opponent within the kick's
+pressure radius (`kick_pressure_on`); the header now reads the same
+measure at the ball (`header_pressure`), opponents only. No number added
+(A5-bis). Twin `a_mate_beside_him_is_no_pressure_on_his_header` (the same
+header, a man a step beside him; only who he is changes), red by
+construction before (the team-mate within reach made it 100), green
+after. Golden L0/L1 and seeds regenerated (cup 44 -> 52, level 44 -> 43,
+kicks 44 -> 52, header 42 -> 43, decided 42). The measurement is in
+`L0-CALIBRATION.md` §254.
+
 ## 253 — the corridors are read from his left (the repo audit, B1 and B2)
 
 Two more readings of the pitch in its own frame instead of the side's,
