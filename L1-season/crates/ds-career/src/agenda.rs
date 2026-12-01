@@ -349,6 +349,48 @@ mod tests {
         assert_eq!(career.agenda().open, Vec::<Decision>::new());
     }
 
+    /// The club's news reads a ban and an injury of its own men, with the
+    /// matches he misses and the day he is back; another club's man is not
+    /// its news.
+    #[test]
+    fn a_ban_and_an_injury_of_his_own_men_are_his_news() {
+        let career = Career::new(pack(4), 42, 1).expect("a career");
+        let men = career.own_men();
+        let other = ds_roster::make_squad(&career.pack, career.seed, 0)[0].id;
+        let event = |kind: &str, player: u32, extra: (&str, &str)| SeasonEvent {
+            day: 3,
+            moment: ds_season_api::Moment::AfterMatch,
+            plugin: "test",
+            kind: kind.to_string(),
+            fields: vec![
+                ("player".to_string(), player.to_string()),
+                (extra.0.to_string(), extra.1.to_string()),
+            ],
+        };
+        let fixtures = career.fixtures();
+        let read = |e: SeasonEvent| career.news_of(&e, &men, &fixtures);
+        assert_eq!(
+            read(event(ds_discipline::SUSPENSION, men[0], ("matches", "2"))),
+            Some(News::Ban {
+                day: 3,
+                player: men[0],
+                matches: 2
+            })
+        );
+        assert_eq!(
+            read(event(ds_body::INJURY, men[1], ("back_on", "9"))),
+            Some(News::Injury {
+                day: 3,
+                player: men[1],
+                back_on: 9
+            })
+        );
+        assert_eq!(
+            read(event(ds_discipline::SUSPENSION, other, ("matches", "1"))),
+            None
+        );
+    }
+
     /// Principle 8: with nothing to stop for, time runs to the line-up's
     /// deadline and no further, the match not yet played; given, it runs
     /// on, and with results chosen it stops at the club's match, told.
