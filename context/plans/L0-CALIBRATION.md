@@ -1912,6 +1912,10 @@ What it says, one cause at a time:
 
 **The chain, effects to cause:** few lofts (21 high balls a match against 157) -> few crosses, few air duels, few defensive headers (clearances), few balls going out (throw-ins). The lofts are few because a ball in the air is read without the next play a ball on the ground is read with, and half the men do not see it. Nothing changed (A5-bis). **What would follow** (a decision of the doctrine, ADR-101's §Consequences and DD-76): the same reading for the same mate on the ground and in the air (and for the clearance's landing), together with a missed ball that goes out where its line leaves the pitch (the restart the Laws give), so that SIM 213's objection is answered rather than ignored; and the loft out of the "few would see" filter where it is a cross or a long ball.
 
+## The measurement of 258
+
+A missed long ball may go out (DD-132), the first step of the causes above. Measured on 42..101 with DD-128's definitions: **20 of 24 covered with the envelope** (as 257). The four move a little, all towards the real: `throw_ins` 21,33 -> 22,17, `aerial_duels` 3,72 -> 3,98, `crosses` 3,88 -> 3,95, `clearances` 20,77 -> 21,37; `goals` 1,95 -> 1,90, `shots_on_target` 6,17 -> 6,63. Alone, this step only makes a risky ball a little cheaper; it is the condition of the next (the controlled loft read with the mate's next pass, SIM 259). Read, not tuned (A5-bis).
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.

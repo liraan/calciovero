@@ -154,7 +154,7 @@ fn header_offside_calls(seed: u64) -> usize {
         .count()
 }
 
-const HEADER_OFFSIDE_SEED: u64 = 50;
+const HEADER_OFFSIDE_SEED: u64 = 56;
 
 #[test]
 fn a_header_from_offside_is_called() {

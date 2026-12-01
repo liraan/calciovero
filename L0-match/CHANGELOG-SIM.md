@@ -42,6 +42,25 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 258 — a missed long ball may go out (DD-132)
+
+The first step of the cause analysis of the four uncovered metrics
+(maintainer, 2026-12-01). A lofted ball nobody takes was imagined as the
+opponents' ball where it came down, or in his own goal: the passer never
+saw it run on over a line. Now `goes_out_at` follows it along its line as
+far as the air leaves it rolling; if it leaves the pitch the loss is the
+restart the Laws give the opponents, read where it is played: their
+throw-in on the touchline (Law 15), their goal kick from their goal area
+(Law 16), their corner, read at his penalty area line as for the
+clearance behind his goal (Law 17, DD-10). No number added. This answers
+SIM 213's objection to the loft's lookahead (the next step, SIM 259).
+Twin `a_long_ball_missed_near_the_touchline_is_their_throw_in`, red
+before (the loss stayed where the ball came down). The guard
+`every_goal_is_a_ball_over_the_line_between_the_posts` now takes the
+first match with a goal from seed 42 on (seed 42 ends 0-0). Golden L0/L1,
+the season golden and the seeds regenerated (cup 42, level 42, kicks 42,
+header 56, decided 43). The measurement is in `L0-CALIBRATION.md` §258.
+
 ## 257 — a place without the ball is worth the ball he can give from it (ADR-130, DD-131)
 
 DD?-G option (b). A man of the side with the ball chose his place by the

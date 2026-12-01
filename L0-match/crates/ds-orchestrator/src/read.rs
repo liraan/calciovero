@@ -290,7 +290,75 @@ fn lofted_missed_at(
     if runs_into_goal(from, to, scene.own_goal, run_on) {
         scene.own_goal
     } else {
-        to
+        goes_out_at(scene, from, to, run_on).unwrap_or(to)
+    }
+}
+
+/// Where the opponents' ball is, if a ball from `from` that nobody takes
+/// at `to` runs on `run_on` cm along its line and leaves the pitch before
+/// it stops (DD-132, SIM 258): the restart the Laws give them, read where
+/// it is played. Over a touchline, their throw-in where it went out (Law
+/// 15); over the goal line he attacks, their goal kick from their goal area
+/// (Law 16); over his own goal line beside the posts, their corner, whose
+/// danger is the cross into his area, read at the penalty area line as for
+/// the clearance behind his goal (Law 17, DD-10). `None` if it stops on
+/// the pitch. Before, a missed long ball was always the opponents' ball
+/// where it came down, though in a real match many go out, and the
+/// restart costs less than the ball lost in play (SIM 213's objection to
+/// the loft's lookahead).
+#[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)] // cm on a pitch
+fn goes_out_at(
+    scene: &PerceivedScene,
+    from: (i32, i32),
+    to: (i32, i32),
+    run_on: f64,
+) -> Option<(i32, i32)> {
+    let law = ds_calculator::laws::law1();
+    let length = f64::from((scene.goal.0 - scene.own_goal.0).abs());
+    let width = f64::from(scene.own_goal.1 * 2);
+    let (dx, dy) = (f64::from(to.0 - from.0), f64::from(to.1 - from.1));
+    let norm = dmath::hypot(dx, dy);
+    if norm < 1.0 {
+        return None;
+    }
+    let (ux, uy) = (dx / norm, dy / norm);
+    let (x0, y0) = (f64::from(to.0), f64::from(to.1));
+    // The first line its run crosses, as a share of the run.
+    let cross = |p0: f64, u: f64, edge: f64| {
+        if u.abs() < 1e-9 {
+            f64::INFINITY
+        } else {
+            let s = (edge - p0) / u;
+            if s >= 0.0 { s } else { f64::INFINITY }
+        }
+    };
+    let sx = cross(x0, ux, if ux > 0.0 { length } else { 0.0 });
+    let sy = cross(y0, uy, if uy > 0.0 { width } else { 0.0 });
+    let s = sx.min(sy);
+    if s > run_on {
+        return None;
+    }
+    let forward = if scene.goal.0 >= scene.own_goal.0 {
+        1
+    } else {
+        -1
+    };
+    if sy <= sx {
+        let x = ux.mul_add(s, x0).round() as i32;
+        let y = if uy > 0.0 { scene.own_goal.1 * 2 } else { 0 };
+        return Some((x, y));
+    }
+    let x_out = (if ux > 0.0 { length } else { 0.0 }) as i32;
+    if x_out == scene.goal.0 {
+        Some((
+            scene.goal.0 - forward * law.goal_area_depth_cm,
+            scene.goal.1,
+        ))
+    } else {
+        Some((
+            scene.own_goal.0 + forward * law.penalty_area_depth_cm,
+            scene.own_goal.1,
+        ))
     }
 }
 
@@ -2256,6 +2324,25 @@ mod shot_perception_tests {
             level_share: 0.0,
             reception: ReceptionReckoning::default(),
         }
+    }
+
+    /// Twin test (DD-132, SIM 258): a long ball nobody takes runs on and
+    /// may leave the pitch. The same loft from the same spot, landing 3 m
+    /// from the touchline or 30 m from it, along the same line: only where
+    /// it comes down changes. Near the line it runs out and the opponents'
+    /// ball is a throw-in on the touchline; before, it was always theirs
+    /// where it came down, in play.
+    #[test]
+    fn a_long_ball_missed_near_the_touchline_is_their_throw_in() {
+        let mut s = scene_with(Some(3400));
+        // The engine's own air, as the match gives it.
+        s.reception.air_keep = mind().thought.air_keep;
+        let from = (5000, 3300);
+        let flight = 15.0;
+        let near = lofted_missed_at(&s, from, (8000, 300), flight);
+        assert_eq!(near.1, 0, "near the line it goes out: {near:?}");
+        let inside = lofted_missed_at(&s, from, (5900, 2400), flight);
+        assert_eq!(inside, (5900, 2400), "far from the line it stops in play");
     }
 
     /// Twin test (DD-130, SIM 256): the space nearest the goal is worth
