@@ -80,3 +80,4 @@ Earlier captures (until 2026-11-13) are in `git log -- process/captures/`.
 2026-11-30 22:17 | pause - | written | d657624 | 1 | - | context/captures/2026-11.md
 2026-11-30 22:53 | pause - | written | a07b1f5 | 1 | - | context/captures/2026-11.md
 2026-12-01 00:05 | pause - | written | 19f7c1f | 1 | - | context/captures/2026-12.md
+2026-12-01 00:47 | pause - | written | 3adac72 | 1 | - | context/captures/2026-12.md

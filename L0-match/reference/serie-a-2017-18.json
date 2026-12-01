@@ -17,7 +17,7 @@
     },
     "crosses": {
       "mean": 33.832,
-      "note": "Wyscout counts open-play crosses only; the engine marks every kick that is a cross by its geometry, corners included. Not comparable as they stand.",
+      "note": "Open-play crosses on both sides: the engine counts a pass with the `cross` qualifier (ADR-072) that is not the kick of a restart (DD-128).",
       "sd": 8.781
     },
     "fouls": {
@@ -43,7 +43,7 @@
     },
     "interceptions": {
       "mean": 89.855,
-      "note": "Wyscout tags 'interception' on many events (any pass read and cut); the engine counts each interception as a choice. Not comparable.",
+      "note": "Both sides count each opponent's pass read and cut once, whatever the touch that cuts it (Wyscout's tag 1401; the engine's `Interception`, told before the cutter's choice, DD-128).",
       "sd": 13.967
     },
     "offsides": {
@@ -85,12 +85,12 @@
     },
     "stoppage_first_half_min": {
       "mean": 1.488,
-      "note": "Wyscout: the last recorded event of the half, never the whistle; a lower bound on time played after the 45th, not the referee's added time.",
+      "note": "Both sides: the last recorded act of the half, never the whistle (Wyscout's log; the engine measured the same way, DD-128). A lower bound on time played after the 45th.",
       "sd": 1.353
     },
     "stoppage_second_half_min": {
       "mean": 4.083,
-      "note": "Wyscout: the last recorded event of the half, never the whistle; a lower bound on time played after the 45th, not the referee's added time.",
+      "note": "Both sides: the last recorded act of the half, never the whistle (Wyscout's log; the engine measured the same way, DD-128). A lower bound on time played after the 45th.",
       "sd": 1.609
     },
     "take_ons_won": {

@@ -184,9 +184,9 @@ fn won_duels(events: &[MatchEvent]) -> HashSet<(Option<ActorId>, u64)> {
 pub fn count(events: &[MatchEvent]) -> MatchCounts {
     let won = won_duels(events);
     let mut c = MatchCounts::default();
-    let mut on_its_way = false;
+    let mut run = Running::default();
     for e in events {
-        count_one(&mut c, e, &won, &mut on_its_way);
+        count_one(&mut c, e, &won, &mut run);
     }
     c
 }
@@ -213,10 +213,29 @@ pub fn count_by_actor(events: &[MatchEvent]) -> BTreeMap<ActorId, MatchCounts> {
         .collect();
     let mut total = MatchCounts::default();
     let mut per_actor: BTreeMap<ActorId, MatchCounts> = BTreeMap::new();
-    let mut on_its_way = false;
+    let mut run = Running::default();
     for e in events {
         let before: Vec<(Metric, f64)> = Metric::ALL.iter().map(|&m| (m, total.get(m))).collect();
-        count_one(&mut total, e, &won, &mut on_its_way);
+        count_one(&mut total, e, &won, &mut run);
+        // A duel is one per contest for the side, but each of the two men
+        // played it (Wyscout's per-player rows, DD?-C): the man it was
+        // against has it too. Only the per-player view; the totals above
+        // keep one per contest.
+        if e.event_type == EventType::Duel {
+            if let Some(other) = e
+                .fields
+                .get("against")
+                .and_then(serde_json::Value::as_u64)
+                .and_then(|slot| by_slot.get(&slot).copied())
+            {
+                let m = if flag(e, "aerial") {
+                    Metric::AerialDuels
+                } else {
+                    Metric::GroundDuels
+                };
+                per_actor.entry(other).or_default().add(m, 1.0);
+            }
+        }
         if let Some(actor) = e.actor {
             let c = per_actor.entry(actor).or_default();
             if e.event_type == EventType::Goal && e.half != Half::Shootout && !flag(e, "own_goal") {
@@ -243,11 +262,49 @@ pub fn count_by_actor(events: &[MatchEvent]) -> BTreeMap<ActorId, MatchCounts> {
     per_actor
 }
 
+/// What the counting carries from one event to the next.
+#[derive(Debug, Default)]
+struct Running {
+    /// The last shot, while it is still on its way on target.
+    on_its_way: bool,
+    /// A restart was given and its kick is still to come: the next pass is
+    /// that kick, not open play (Wyscout's crosses are open-play only).
+    restart_kick: bool,
+    /// The minute of the last recorded act of the half, the way Wyscout's
+    /// log ends a half (its last event, never the whistle).
+    last_act: f64,
+}
+
+/// Whether Wyscout's log would hold a row for this event: the acts on the
+/// ball, the fouls and the restarts. The whistles, cards, substitutions,
+/// pressures and the engine's derived qualifiers are not rows of their own.
+const fn recorded_act(t: EventType) -> bool {
+    matches!(
+        t,
+        EventType::Pass
+            | EventType::Shot
+            | EventType::Duel
+            | EventType::Dribble
+            | EventType::Tackle
+            | EventType::Foul
+            | EventType::Clearance
+            | EventType::Interception
+            | EventType::Block
+            | EventType::Save
+            | EventType::Corner
+            | EventType::FreeKick
+            | EventType::ThrowIn
+            | EventType::GoalKick
+            | EventType::Penalty
+            | EventType::KickOff
+    )
+}
+
 fn count_one(
     c: &mut MatchCounts,
     e: &MatchEvent,
     won_duels: &HashSet<(Option<ActorId>, u64)>,
-    on_its_way: &mut bool,
+    run: &mut Running,
 ) {
     // Law 10: the shoot-out decides the winner after the whistle. Its
     // kicks are not shots, saves or goals of the match (T14).
@@ -258,15 +315,33 @@ fn count_one(
     // outfield player blocks is off target, as Wyscout and StatsBomb count
     // it (2026-11-16; before, a blocked shot aimed inside the goal counted
     // on target).
-    if e.event_type == EventType::Block && e.fields.get("pass").is_none() && *on_its_way {
+    if e.event_type == EventType::Block && e.fields.get("pass").is_none() && run.on_its_way {
         c.add(Metric::ShotsOnTarget, -1.0);
-        *on_its_way = false;
+        run.on_its_way = false;
+    }
+    let restart_kick = run.restart_kick;
+    if matches!(e.event_type, EventType::Pass | EventType::Shot) {
+        run.restart_kick = false;
+    }
+    if matches!(
+        e.event_type,
+        EventType::Corner
+            | EventType::FreeKick
+            | EventType::ThrowIn
+            | EventType::GoalKick
+            | EventType::Penalty
+            | EventType::KickOff
+    ) {
+        run.restart_kick = true;
+    }
+    if recorded_act(e.event_type) && matches!(e.half, Half::First | Half::Second) {
+        run.last_act = minutes(e);
     }
     match e.event_type {
         EventType::Shot => {
             c.add(Metric::Shots, 1.0);
-            *on_its_way = flag(e, "on_target");
-            if *on_its_way {
+            run.on_its_way = flag(e, "on_target");
+            if run.on_its_way {
                 c.add(Metric::ShotsOnTarget, 1.0);
             }
         }
@@ -276,9 +351,10 @@ fn count_one(
             if flag(e, "complete") {
                 c.add(Metric::PassesAccurate, 1.0);
             }
-            // A cross is a pass with its qualifier (ADR-072): before,
-            // the dead `EventType::Cross` was counted, always 0.
-            if flag(e, "cross") {
+            // A cross is a pass with its qualifier (ADR-072), in open play
+            // as Wyscout counts it: the kick of a corner or a free kick is
+            // its restart, not an open-play cross (DD-128).
+            if flag(e, "cross") && !restart_kick {
                 c.add(Metric::Crosses, 1.0);
             }
         }
@@ -335,9 +411,11 @@ fn count_one(
                 c.add(Metric::OwnGoals, 1.0);
             }
         }
-        EventType::HalfTime => c.add(Metric::StoppageFirstHalf, (minutes(e) - 45.0).max(0.0)),
+        // The half as Wyscout's log ends it: its last recorded act, not the
+        // whistle (DD-128; before, the whistle, which the source never has).
+        EventType::HalfTime => c.add(Metric::StoppageFirstHalf, (run.last_act - 45.0).max(0.0)),
         EventType::FullTime if e.half == Half::Second => {
-            c.add(Metric::StoppageSecondHalf, (minutes(e) - 45.0).max(0.0));
+            c.add(Metric::StoppageSecondHalf, (run.last_act - 45.0).max(0.0));
         }
         _ => {}
     }
@@ -670,6 +748,9 @@ mod tests {
     /// makes belongs to the actor who caused it, except the two whistle
     /// minutes, which belong to nobody (ADR-116's actor filter). Goals are
     /// a score, not an event count; `the_scorers_explain_the_score` covers them.
+    /// A duel is the exception by definition (DD?-C, DD-128): one per contest
+    /// for the match, but both men played it, so the players' rows add up to
+    /// twice the contests.
     #[test]
     fn the_actors_explain_the_match_counts() {
         let ev = &*SEED42;
@@ -684,12 +765,85 @@ mod tests {
                 continue;
             }
             let sum: f64 = by.values().map(|c| c.get(m)).sum();
-            assert!((sum - total.get(m)).abs() < 1e-9, "{}", m.key());
+            // The second man of each duel whose event says who he was.
+            let second: usize = match m {
+                Metric::AerialDuels | Metric::GroundDuels => ev
+                    .iter()
+                    .filter(|e| {
+                        e.event_type == EventType::Duel
+                            && flag(e, "aerial") == (m == Metric::AerialDuels)
+                            && e.fields
+                                .get("against")
+                                .and_then(serde_json::Value::as_u64)
+                                .is_some()
+                    })
+                    .count(),
+                _ => 0,
+            };
+            let second = f64::from(u32::try_from(second).expect("a match's duels fit"));
+            assert!(
+                (sum - total.get(m) - second).abs() < 1e-9,
+                "{}: players {sum}, match {}, second men {second}",
+                m.key(),
+                total.get(m)
+            );
         }
         for c in by.values() {
             assert!(c.get(Metric::StoppageFirstHalf).abs() < 1e-9);
             assert!(c.get(Metric::StoppageSecondHalf).abs() < 1e-9);
         }
+    }
+
+    /// One event of seed 42 of this type, as a template to reshape.
+    fn one_of(t: EventType) -> MatchEvent {
+        SEED42
+            .iter()
+            .find(|e| e.event_type == t)
+            .unwrap_or_else(|| panic!("seed 42 has a {t:?}"))
+            .clone()
+    }
+
+    fn at(mut e: MatchEvent, half: Half, minute: u8, second: u8) -> MatchEvent {
+        e.half = half;
+        e.timestamp_minute = minute;
+        e.timestamp_second = second;
+        e
+    }
+
+    /// DD-128 twin: the same crossed pass, once kicked from a corner and once
+    /// in open play. Wyscout counts open-play crosses only, so only the
+    /// second is a cross (before, both were).
+    #[test]
+    fn the_corner_kick_is_not_an_open_play_cross() {
+        let mut cross = one_of(EventType::Pass);
+        cross
+            .fields
+            .as_object_mut()
+            .expect("pass fields")
+            .insert("cross".to_owned(), serde_json::json!(true));
+        let corner = one_of(EventType::Corner);
+        let from_corner = count(&[corner, cross.clone()]);
+        let open_play = count(&[cross]);
+        assert!(from_corner.get(Metric::Crosses).abs() < 1e-12);
+        assert!((open_play.get(Metric::Crosses) - 1.0).abs() < 1e-12);
+        assert!((from_corner.get(Metric::Passes) - 1.0).abs() < 1e-12);
+    }
+
+    /// DD-128 twin: the half ends, as Wyscout's log ends it, at its last
+    /// recorded act, not at the whistle. The same half with a last pass at
+    /// 46:30 and the whistle at 47:30 (a substitution between) gives 1.5
+    /// minutes after the 45th, not 2.5.
+    #[test]
+    fn the_half_ends_at_its_last_recorded_act() {
+        let pass = at(one_of(EventType::Pass), Half::First, 46, 30);
+        let sub = at(one_of(EventType::Substitution), Half::First, 47, 0);
+        let whistle = at(one_of(EventType::HalfTime), Half::First, 47, 30);
+        let c = count(&[pass, sub, whistle]);
+        assert!(
+            (c.get(Metric::StoppageFirstHalf) - 1.5).abs() < 1e-9,
+            "{}",
+            c.get(Metric::StoppageFirstHalf)
+        );
     }
 
     #[test]

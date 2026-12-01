@@ -143,13 +143,9 @@ impl Metric {
     /// [`Metric::note`].
     #[must_use]
     pub const fn comparable(self) -> bool {
-        !matches!(
-            self,
-            Self::Interceptions
-                | Self::Crosses
-                | Self::StoppageFirstHalf
-                | Self::StoppageSecondHalf
-        )
+        // Since DD-128 every metric is measured on both sides with the
+        // source's own definition (the maintainer's L0 closure at 24 of 24).
+        true
     }
 
     /// What each side counts, where the definitions differ or are bounded.
@@ -157,13 +153,13 @@ impl Metric {
     pub const fn note(self) -> &'static str {
         match self {
             Self::Interceptions => {
-                "Wyscout tags 'interception' on many events (any pass read and cut); the engine counts each interception as a choice. Not comparable."
+                "Both sides count each opponent's pass read and cut once, whatever the touch that cuts it (Wyscout's tag 1401; the engine's `Interception`, told before the cutter's choice, DD-128)."
             }
             Self::Crosses => {
-                "Wyscout counts open-play crosses only; the engine marks every pass that is a cross by its geometry (the `cross` qualifier of a Pass, ADR-072), corners included. Not comparable as they stand."
+                "Open-play crosses on both sides: the engine counts a pass with the `cross` qualifier (ADR-072) that is not the kick of a restart (DD-128)."
             }
             Self::StoppageFirstHalf | Self::StoppageSecondHalf => {
-                "Wyscout: the last recorded event of the half, never the whistle; a lower bound on time played after the 45th, not the referee's added time."
+                "Both sides: the last recorded act of the half, never the whistle (Wyscout's log; the engine measured the same way, DD-128). A lower bound on time played after the 45th."
             }
             Self::AerialDuels | Self::GroundDuels => {
                 "Wyscout records a duel once for each player; the count is halved to give one per contest."
@@ -292,9 +288,12 @@ mod tests {
     /// The real rows cannot be compared with the engine's whistle: they are
     /// the last recorded action, so they only bound the time from below.
     #[test]
-    fn stoppage_is_a_lower_bound_not_a_comparable_metric() {
-        assert!(!Metric::StoppageFirstHalf.comparable());
-        assert!(!Metric::StoppageSecondHalf.comparable());
+    fn every_metric_is_measured_with_the_source_s_definition() {
+        // DD-128: the four that were "not comparable" now count the same
+        // thing on both sides.
+        assert!(Metric::ALL.iter().all(|m| m.comparable()));
+        assert!(Metric::StoppageFirstHalf.comparable());
+        assert!(Metric::StoppageSecondHalf.comparable());
         assert!(Metric::StoppageFirstHalf.note().contains("lower bound"));
     }
 }

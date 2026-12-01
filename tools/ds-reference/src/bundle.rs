@@ -35,6 +35,20 @@ pub struct Manifest {
     /// Shown in `bounds`, never counted in `cop` or `covered`.
     #[serde(default)]
     cross_checks: BTreeMap<String, Truth>,
+    /// A source whose unit is not the metric's, translated by its definition
+    /// alone (DD?-A, DD-128): source id, then metric key. Never read from a
+    /// band: the factor is what the definition says, written beside why.
+    #[serde(default)]
+    units: BTreeMap<String, BTreeMap<String, Unit>>,
+}
+
+/// The translation of one source's metric into the metric's own unit.
+#[derive(Debug, Deserialize)]
+pub struct Unit {
+    /// What multiplies the source's mean and sd.
+    factor: f64,
+    /// Why, from the two definitions.
+    why: String,
 }
 
 /// A metric's sources: a list, or the old single string.
@@ -171,6 +185,26 @@ fn interval(id: &str, key: &str, row: &Value) -> Result<(f64, f64), String> {
     Ok((mean - sd, mean + sd))
 }
 
+/// A source's row in the metric's unit: mean and sd by the declared factor,
+/// and the reason written into the row, so the bound shows it.
+fn translated(row: &Value, unit: Option<&Unit>) -> Value {
+    let Some(unit) = unit else {
+        return row.clone();
+    };
+    let mut out = row.clone();
+    for field in ["mean", "sd"] {
+        if let Some(v) = row[field].as_f64() {
+            out[field] = Value::from(v * unit.factor);
+        }
+    }
+    let definition = row["definition"].as_str().unwrap_or_default();
+    out["definition"] = Value::from(format!(
+        "{definition}; translated x{} ({})",
+        unit.factor, unit.why
+    ));
+    out
+}
+
 /// A bound carries its source's own definition, so a different definition is
 /// visible to the reader instead of being silently discarded.
 fn as_bound(id: &str, row: &Value, role: &str, low: f64, high: f64) -> Value {
@@ -271,7 +305,7 @@ pub fn build(manifest: &Manifest, sources: &BTreeMap<String, Value>) -> Result<V
         let mut high = f64::NEG_INFINITY;
         let mut display = None;
         let mut comparable = m.comparable();
-        let mut note = m.note();
+        let mut note = m.note().to_owned();
         for (position, id) in ids.iter().enumerate() {
             let source = manifest
                 .sources
@@ -312,7 +346,8 @@ pub fn build(manifest: &Manifest, sources: &BTreeMap<String, Value>) -> Result<V
                         .to_owned(),
                 );
             }
-            let row = &doc["metrics"][m.key()];
+            let unit = manifest.units.get(id).and_then(|u| u.get(m.key()));
+            let row = &translated(&doc["metrics"][m.key()], unit);
             let (lo, hi) = interval(id, m.key(), row)?;
             low = low.min(lo);
             high = high.max(hi);
@@ -320,10 +355,9 @@ pub fn build(manifest: &Manifest, sources: &BTreeMap<String, Value>) -> Result<V
             if position == 0 {
                 display = Some((row["mean"].clone(), row["sd"].clone()));
                 comparable = row["comparable"].as_bool().unwrap_or(comparable);
-                note = row["note"]
-                    .as_str()
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or(note);
+                if let Some(own) = row["note"].as_str().filter(|s| !s.is_empty()) {
+                    own.clone_into(&mut note);
+                }
             }
         }
         for id in manifest
@@ -923,6 +957,36 @@ mod tests {
         }
     }
 
+    /// DD?-A, DD-128: openplay's aerials count both contestants; the metric
+    /// is one per contest, so its row is halved by definition and the bound
+    /// says why.
+    #[test]
+    fn openplay_aerials_are_halved_by_their_definition() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../L0-match/reference");
+        let path = format!("{dir}/bundle.json");
+        let manifest = read_manifest(&path).unwrap();
+        let sources = load_sources(&path, &manifest).unwrap();
+        let built = build(&manifest, &sources).unwrap();
+        let aerial = &built["metrics"][Metric::AerialDuels.key()]["bounds"];
+        let open = aerial
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|b| b["source"] == "openplay-2017-18")
+            .expect("openplay is truth for aerial duels");
+        let raw = &sources["openplay-2017-18"]["metrics"][Metric::AerialDuels.key()];
+        let (mean, sd) = (raw["mean"].as_f64().unwrap(), raw["sd"].as_f64().unwrap());
+        let (low, high) = ((mean - sd) * 0.5, f64::midpoint(mean, sd));
+        assert!((open["low"].as_f64().unwrap() - low).abs() < 1e-9);
+        assert!((open["high"].as_f64().unwrap() - high).abs() < 1e-9);
+        assert!(
+            open["definition"]
+                .as_str()
+                .unwrap()
+                .contains("translated x0.5")
+        );
+    }
+
     #[test]
     fn the_real_bundle_unions_openplay_and_keeps_the_aggregate_out_of_truth() {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../L0-match/reference");
@@ -931,9 +995,14 @@ mod tests {
         let sources = load_sources(&path, &manifest).unwrap();
         let built = build(&manifest, &sources).unwrap();
 
+        // DD-128: openplay is no truth where its own definition counts
+        // another act (tackles, set-piece crosses, a narrower interception).
         let one_source = [
             Metric::StoppageFirstHalf.key(),
             Metric::StoppageSecondHalf.key(),
+            Metric::GroundDuels.key(),
+            Metric::Crosses.key(),
+            Metric::Interceptions.key(),
         ];
         let cross_checked = [
             Metric::Goals.key(),
@@ -964,15 +1033,18 @@ mod tests {
         assert_eq!(declared["granularity"], "aggregate");
         assert_eq!(declared["actor_attributable"], false);
 
+        // DD-128: openplay's crosses include set pieces, so it is no truth
+        // for the open-play metric; its own definition still says so.
         let crosses = &built["metrics"][Metric::Crosses.key()]["bounds"];
-        let openplay = crosses
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|b| b["source"] == "openplay-2017-18")
-            .unwrap();
         assert!(
-            openplay["definition"]
+            crosses
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|b| b["source"] != "openplay-2017-18")
+        );
+        assert!(
+            sources["openplay-2017-18"]["metrics"][Metric::Crosses.key()]["definition"]
                 .as_str()
                 .unwrap()
                 .contains("set pieces included")

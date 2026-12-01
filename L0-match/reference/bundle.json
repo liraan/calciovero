@@ -40,9 +40,9 @@
     "penalties": ["wyscout-2017-18", "openplay-2017-18"],
     "passes": ["wyscout-2017-18", "openplay-2017-18"],
     "passes_accurate": ["wyscout-2017-18", "openplay-2017-18"],
-    "crosses": ["wyscout-2017-18", "openplay-2017-18"],
+    "crosses": ["wyscout-2017-18"],
     "aerial_duels": ["wyscout-2017-18", "openplay-2017-18"],
-    "ground_duels": ["wyscout-2017-18", "openplay-2017-18"],
+    "ground_duels": ["wyscout-2017-18"],
     "take_ons_won": ["wyscout-2017-18", "openplay-2017-18"],
     "fouls": ["wyscout-2017-18", "openplay-2017-18"],
     "yellow_cards": ["wyscout-2017-18", "openplay-2017-18"],
@@ -53,7 +53,7 @@
     "free_kicks": ["wyscout-2017-18", "openplay-2017-18"],
     "offsides": ["wyscout-2017-18", "openplay-2017-18"],
     "clearances": ["wyscout-2017-18", "openplay-2017-18"],
-    "interceptions": ["wyscout-2017-18", "openplay-2017-18"],
+    "interceptions": ["wyscout-2017-18"],
     "saves": ["wyscout-2017-18", "openplay-2017-18"],
     "stoppage_first_half_min": ["wyscout-2017-18"],
     "stoppage_second_half_min": ["wyscout-2017-18"]
@@ -66,5 +66,18 @@
     "fouls": ["football-data-2017-18"],
     "yellow_cards": ["football-data-2017-18"],
     "red_cards": ["football-data-2017-18"]
+  },
+  "units": {
+    "openplay-2017-18": {
+      "aerial_duels": {
+        "factor": 0.5,
+        "why": "openplay counts an aerial once for each of the two contestants; the metric is one per contest (DD?-A, DD-128)"
+      }
+    }
+  },
+  "truth_notes": {
+    "ground_duels": "openplay-2017-18 is left out: its figure is attempted tackles, another act, not another count of the ground duel (its own definition: PROXY; DD?-A, DD-128).",
+    "crosses": "openplay-2017-18 is left out: its crosses include set pieces, the metric is open-play crosses (its own definition; DD-128).",
+    "interceptions": "openplay-2017-18 is left out: its own definition says Wyscout counts any interception and it does not, so it counts a narrower act (DD-128)."
   }
 }

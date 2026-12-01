@@ -1799,6 +1799,21 @@ The offer's ties read in no frame (`TeamView::act_target`): the home back four n
 
 The corridors are read from his left as he attacks (`offball::corridors_from_his_left`) and a pass to a man no longer on the pitch goes ahead in the passer's direction: the repo audit's B1 and B2, the same family as 251/252. Measured on 42..101 against the flattened bundle, two columns (DD-123): **16 of 20 comparable covered with the envelope**, **13 of 20 with Mid/Normal** (both as 252). What moved: `goals` 3,23 -> 2,93 (the union's 2,68), `penalties` 0,08 -> 0,03 (still inside the union, 2/2), `aerial_duels` 3,88 -> 4,40, `clearances` 19,67 -> 20,03, `throw_ins` 21,12 -> 21,70, `crosses` 6,93 -> 6,60, `interceptions` 70,88 -> 74,10. Uncovered as before: `aerial_duels`, `ground_duels`, `throw_ins`, `clearances`. Nothing tuned (A5-bis). Golden L0/L1 and seeds regenerated (cup 44, level 44, kicks 44, header 42, decided 42).
 
+## DD-128: every metric measured with the source's definition (2026-12-01, SIM 253, no model change)
+
+The maintainer's closure (24 of 24, `CLAUDE.md`) asks the four "not comparable" to be made comparable by measuring the engine with the source's own definition, fixed before measuring. Done in `tools/ds-reference` only, the engine untouched:
+- **crosses**: open-play on both sides; the engine's pass with the `cross` qualifier is not counted when it is the kick of a restart (corner, free kick, throw-in, goal kick, kick-off).
+- **interceptions**: both count each opponent's pass read and cut once, whatever touch cuts it (Wyscout tag 1401; the engine's `Interception`, told before the cutter's choice): the same act, now comparable.
+- **stoppage**: both from the last recorded act of the half (pass, shot, duel, foul, restart...), not the whistle, as Wyscout's log ends a half.
+- **openplay's definitions** read literally: its aerials count both contestants, translated ×0.5 by definition in the manifest (`units`, DD?-A); its ground duels are attempted tackles (its own word: PROXY), its crosses include set pieces, its interceptions are narrower than Wyscout's: for those three it is no longer a truth source (`truth_notes` in `bundle.json`).
+- **per player** (DD?-C): a duel is credited to both contestants where the event names the second man; the match keeps one per contest.
+
+Guards: `the_corner_kick_is_not_an_open_play_cross`, `the_half_ends_at_its_last_recorded_act`, `openplay_aerials_are_halved_by_their_definition`, `every_metric_is_measured_with_the_source_s_definition`, and the per-player partition test (red before by construction: the corner cross counted 1, the half 2,5 minutes).
+
+**Measured on 42..101, SIM 253: all 24 comparable; 20 of 24 covered with the envelope, 16 of 24 with Mid/Normal.** Newly covered: `ground_duels` (183,30 against Wyscout 182,63 ± 27,54), `interceptions` (74,10, envelope 68,08–88,13 against 75,89–103,83), the two stoppage times (1,87 and 4,42 against 1,49 ± 1,35 and 4,08 ± 1,61). Uncovered: `crosses` (4,25 open-play against 33,83: the play does not go wide, DD?-G), `aerial_duels` (4,40 against Wyscout 38,14 ± 12,98 and openplay halved 25,95 ± 8,68), `throw_ins` (21,70), `clearances` (20,03). Nothing tuned (A5-bis).
+
+Where the aerial duels come from in real football (raw Wyscout Serie A 2017-18, `probes/wyscout_aerials.py`): after a goal kick the next act is an air duel 60% of the time, a corner 52%, a launch 45%, a free-kick cross 44%, an open-play cross 17%, a high pass 16%.
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.
