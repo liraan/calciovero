@@ -1875,6 +1875,43 @@ The real keeper never stands 5-6 m out at a shot; near the goal he stays near hi
 
 The keeper imagined for a space not seen yet stands where keepers stand at a shot (DD-130, the section above). Measured on 42..101 against the flattened bundle with DD-128's definitions: **20 of 24 covered with the envelope** (as 255); with the Mid/Normal value inside the union's interval, 19 of 24 (out: `passes_accurate`, `crosses`, `aerial_duels`, `throw_ins`, `saves`). What moved from 255: `goals` 1,95 -> 1,77 (union 2,68 ± 1,65, inside), `shots_on_target` 7,68 -> 6,28, `penalties` 0,15 -> 0,22, `crosses` 4,05 -> 4,08, `aerial_duels` 3,67 -> 3,30, `ground_duels` 184,83 -> 178,18, `throw_ins` 20,83 -> 22,07, `clearances` 20,77 -> 22,38 (Mid/Normal now inside the union, the envelope still short of the rule's two sources), `interceptions` 74,70 -> 77,78. Uncovered as before: `crosses`, `aerial_duels`, `throw_ins`, `clearances`. The six-yard box now has its worth, yet the crosses do not move: what keeps the play off the flank is not the landing's value alone, and fewer shots reach the target (the spaces near the goal now draw shots a keeper in view still saves). Read, not tuned (A5-bis). Golden L0/L1, the season golden and the seeds regenerated (cup 46, level 46, kicks 46, header 46, decided 42).
 
+## The measurement of 257
+
+A place without the ball is worth the ball he can give from it (ADR-130, DD-131, DD?-G option (b)). Measured on 42..101 with DD-128's definitions: **20 of 24 covered with the envelope** (as 256). What moved from 256: `goals` 1,77 -> 1,95, `aerial_duels` 3,30 -> 3,72, `crosses` 4,08 -> 3,88, `clearances` 22,38 -> 20,77, `interceptions` 77,78 -> 75,48, `ground_duels` 178,18 -> 174,40. The flank pass (`flank_pass_probe`, seeds 42..61) does not move: from the second tenth 12,21% at 256, 10,90% at 257 (real 24,10%). Option (b) on the place is right by ADR-101's reading and changes almost nothing: the flank is not lost where the man without the ball stands. Read, not tuned (A5-bis).
+
+## The four uncovered as effects: what enters the decision (2026-12-01, read-only, SIM 257)
+
+The maintainer's order (2026-12-01): treat `crosses`, `aerial_duels`, `throw_ins` and `clearances` as effects and go back to the causes through everything that enters the player's decision, with LUNA and partita vera. A temporary trace (not kept) printed every on-ball decision of 20 matches (seeds 42..61, 43.816 decisions): the scene, every candidate's worth and whether the read filter hid it, the chosen act, and for each lofted candidate its terms (sure, gain, loss, contested, offside).
+
+What the man with the ball chooses, by zone (open play; P pass, L loft, T through, C carry, H hold, S shot):
+
+| Zone | Decisions | P | L | T | C | H | S | best loft would top if seen |
+|---|---|---|---|---|---|---|---|---|
+| final third, flank | 426 | 56,1% | 3,8% | 2,3% | 14,3% | 6,1% | 1,6% | 5,4% |
+| final third, inside | 2.853 | 34,1% | 2,3% | 3,5% | 33,3% | 1,0% | 9,7% | 2,5% |
+| middle third, flank | 2.127 | 48,5% | 1,6% | 3,3% | 41,4% | 1,6% | 0 | 3,7% |
+| middle third, inside | 6.803 | 59,9% | 3,3% | 5,2% | 25,3% | 1,5% | 0 | 4,9% |
+| own third, flank | 6.149 | 35,3% | 1,3% | 1,8% | 59,4% | 0,5% | 0 | 2,6% |
+| own third, inside | 23.936 | 46,7% | 1,7% | 1,5% | 47,4% | 0,8% | 0 | 5,7% |
+
+The best loft he did not play, its terms (medians) against the act he chose:
+
+| Zone | sure | gain at landing | loss | contested | its worth | chosen worth |
+|---|---|---|---|---|---|---|
+| final third, flank | 0,36 | 5,45 | 1,77 | 53% | 1,43 | 5,92 |
+| middle third, inside | 0,71 | 1,81 | 2,27 | 30% | 0,98 | 2,38 |
+| own third, inside | 1,00 | 1,27 | 2,32 | 24% | 1,15 | 1,52 |
+
+What it says, one cause at a time:
+
+1. **The read filter hides the loft from about half the men** (`choice.rs`, the options "few would see": a loft's visibility is the man's creativity, hidden below 1 − game reading). Where creativity < 1 − reading every loft is hidden (17.585 decisions), at equality 61%, above it none. With LUNA the finger is the label "loft"; the moon of a cross from the flank or a long ball from the back is an option every player sees in a real match. But it is not the main cause: seen, the best loft would top the choice only 2,5-5,7% of the time.
+2. **The main cause is the value: the same mate is worth more on the ground than in the air.** In his own third the best loft is sure (1,00: the mate arrives first) and is worth its landing's space, 1,27; the ground pass he plays instead is worth 1,52, because it is worth the receiver's next pass too (ADR-101, OI-116) and the loft is not (ADR-101 §Consequences, DD-76, SIM 213). The moon is the same, the mate with the ball where it arrives; the finger, ground or air, changes how much of his future the passer reads. On the flank in the final third the cross (worth 1,43) loses to a ground pass worth 5,92 for the same reason.
+3. **The clearance is offered and never chosen.** In his own third under pressure a clearance is offered in 41,8% of the decisions and chosen in 0,2% (median worth −2,22 against 1,32 for the act chosen, a pass 78%, a carry 11%). It is read like the loft: the landing's bare space, no next ball; and into touch it is worth `expected(0, 0, loss)`, the loss of the opponents' ball at the touchline, with nothing for the stop and the shape he recovers.
+4. **No missed ball goes out.** `missed_at` and `lofted_missed_at` place a missed ball where it was cut or came down, or in his own goal; neither sees the touchlines or the goal lines. In a real match a long ball missed often goes out (a throw-in, a goal kick), which costs less than the ball lost in play; in the thought it costs the same. SIM 213 removed the loft's lookahead because the corners rose with it (SIM 210: corners 7,23 -> 18,97, with crosses 7,8 -> 14,2, aerial duels 6,6 -> 11,0, throw-ins 19,1 -> 33,4 all towards the real), and named this as the reason: the ball can leave the pitch before the receiver plays.
+5. **A side finding: the carry.** In his own third a man carries the ball 47-59% of the time; in a real match defenders pass or clear. To be read separately.
+
+**The chain, effects to cause:** few lofts (21 high balls a match against 157) -> few crosses, few air duels, few defensive headers (clearances), few balls going out (throw-ins). The lofts are few because a ball in the air is read without the next play a ball on the ground is read with, and half the men do not see it. Nothing changed (A5-bis). **What would follow** (a decision of the doctrine, ADR-101's §Consequences and DD-76): the same reading for the same mate on the ground and in the air (and for the clearance's landing), together with a missed ball that goes out where its line leaves the pitch (the restart the Laws give), so that SIM 213's objection is answered rather than ignored; and the loft out of the "few would see" filter where it is a cross or a long ball.
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.

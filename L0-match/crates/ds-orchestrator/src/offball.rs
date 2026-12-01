@@ -714,6 +714,54 @@ pub struct OfferPlaceScene<'a> {
     pub ours_vel: &'a [(i32, i32)],
 }
 
+/// What a place is worth to the side with the ball, as the man who would
+/// hold it reads it (ADR-071, ADR-052): its value to the side, as free as
+/// he would be there, by how clean the line from the carrier is, how far a
+/// pass must go (ADR-040) and the lines it plays past. ADR-130 (DD-131): a
+/// place is worth at least the best ball he could give from it, read with
+/// the same measure from that place to each mate where the mate stands, one
+/// step and no more, as a pass is worth the mate's next pass (ADR-101).
+/// Before, a place was worth only the shot from it, and a place on the
+/// flank, from which the ball is delivered, was worth almost nothing.
+#[allow(clippy::cast_precision_loss)]
+fn offer_worth(scene: &OfferPlaceScene<'_>, p: (i32, i32)) -> f64 {
+    let (length, width) = scene.pitch;
+    let goal = (scene.their_goal_x, width / 2);
+    let other = (length - scene.their_goal_x, width / 2);
+    let free = |at: (i32, i32)| {
+        1.0 - scene
+            .opponents
+            .iter()
+            .copied()
+            .min_by_key(|o| distance_squared(*o, at))
+            .map_or(0.0, |o| crate::read::soon(o, at))
+    };
+    // A ball from `from` to `to` worth `worth` there: within the reach of a
+    // pass (the plausible distance of ADR-040; a space he cannot be played
+    // into gives his side nothing now), past their lines (ADR-052: the
+    // pocket), free there, along a clean line.
+    let reached = |from: (i32, i32), to: (i32, i32), worth: f64| {
+        let reach = crate::read::distance_plausible(distance_squared(from, to).isqrt());
+        worth
+            * crate::read::line_break(from, to, &scene.lines, scene.forward)
+            * free(to)
+            * crate::read::line_quality(from, to, scene.opponents)
+            * reach
+    };
+    let next = scene
+        .ours
+        .iter()
+        .copied()
+        .filter(|q| *q != scene.me && *q != p)
+        .map(|q| reached(p, q, crate::read::space_value(q, goal, other)))
+        .fold(0.0, f64::max);
+    reached(
+        scene.carrier,
+        p,
+        crate::read::space_value(p, goal, other).max(next),
+    )
+}
+
 /// The place a man of the side with the ball holds.
 ///
 /// ADR-071, SIM 152: from his role's zone `anchor` (the shape), the space worth most to
@@ -737,7 +785,6 @@ pub fn choose_offer_place(
     let OfferPlaceScene {
         me,
         anchor,
-        carrier,
         ball,
         back_line,
         block_depth,
@@ -753,28 +800,7 @@ pub fn choose_offer_place(
     let perceived_last = scene.last_line.map(|l| l + scene.forward * line_misread_cm);
     let corridor = (width / 5).max(1);
     let line = (block_depth / 3).max(1);
-    let goal = (scene.their_goal_x, width / 2);
-    let other = (length - scene.their_goal_x, width / 2);
-    let value = |p: (i32, i32)| {
-        let free = 1.0
-            - scene
-                .opponents
-                .iter()
-                .copied()
-                .min_by_key(|o| distance_squared(*o, p))
-                .map_or(0.0, |o| crate::read::soon(o, p));
-        // Within the reach of a pass from the carrier (the plausible
-        // distance of ADR-040): a space he cannot be played into gives
-        // his side nothing now.
-        let reach = crate::read::distance_plausible(distance_squared(carrier, p).isqrt());
-        crate::read::space_value(p, goal, other)
-            // ADR-052: a place a pass can reach past their lines is
-            // worth what those lines must recover from (the pocket).
-            * crate::read::line_break(carrier, p, &scene.lines, scene.forward)
-            * free
-            * crate::read::line_quality(carrier, p, scene.opponents)
-            * reach
-    };
+    let value = |p: (i32, i32)| offer_worth(scene, p);
     // Never two in the same corridor on the same line. Strato 3: a
     // teammate I know (intesa high enough) is also predicted where he is
     // going, so the space he will occupy counts as crowded for me too.
@@ -1281,6 +1307,47 @@ mod tests {
         let at_away = choose_offer_place(&away, 0, 0.0);
         assert_ne!(at_home, me, "he leaves the man on his zone");
         assert_eq!(at_home, turn(at_away), "home {at_home:?} away {at_away:?}");
+    }
+
+    /// Twin (ADR-130, DD-131, SIM 257): a place is worth the ball he can
+    /// give from it. The same place on the flank, the same carrier, the
+    /// same opponents; only one mate changes, free in the box or deep in
+    /// his own half. Before, a place was worth only the shot from it, and
+    /// the two were worth the same: the mates did not enter its value.
+    #[test]
+    fn a_place_on_the_flank_is_worth_the_ball_he_can_give_from_it() {
+        let (length, width) = (10_500, 6_800);
+        let me = (8_000, 500);
+        let carrier = (6_000, 2_000);
+        let opponents = [(7_000, 3_000), (8_000, 5_500), (10_400, 3_400)];
+        let vel = [(0, 0); 3];
+        let worth = |mate: (i32, i32)| {
+            let ours = [me, carrier, mate];
+            let s = OfferPlaceScene {
+                me,
+                anchor: me,
+                carrier,
+                ball: carrier,
+                back_line: false,
+                block_depth: 3_000,
+                onside_margin_cm: 100,
+                pitch: (length, width),
+                intesa: 0.0,
+                forward: 1,
+                their_goal_x: length,
+                last_line: Some(10_000),
+                lines: crate::read::lines(&opponents[..2], 1),
+                opponents: &opponents,
+                ours: &ours,
+                ours_vel: &vel,
+            };
+            offer_worth(&s, me)
+        };
+        let (in_the_box, deep) = (worth((9_500, 3_000)), worth((3_000, 3_400)));
+        assert!(
+            in_the_box > deep,
+            "with a free mate in the box {in_the_box}, with him deep {deep}"
+        );
     }
 
     /// Twin (SIM 253, the side's frame), for the place he closes: the

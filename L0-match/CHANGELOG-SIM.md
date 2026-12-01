@@ -42,6 +42,20 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 257 — a place without the ball is worth the ball he can give from it (ADR-130, DD-131)
+
+DD?-G option (b). A man of the side with the ball chose his place by the
+value of its space alone, a shot's: a place on the flank was worth almost
+nothing. Now `offball::offer_worth` reads a place as at least the best ball
+he could give from it to a mate where the mate stands, with the same
+measure the place itself is read with from the carrier, one step (ADR-101's
+reading carried to ADR-071). No number added; when the next ball is worth
+less than the place's own space the reading is unchanged to the bit. Twin
+`a_place_on_the_flank_is_worth_the_ball_he_can_give_from_it`, red before
+by construction (the mates did not enter a place's value). Golden L0/L1,
+the season golden and the seeds regenerated (cup 63, level 44, kicks 63,
+header 50, decided 42). The measurement is in `L0-CALIBRATION.md` §257.
+
 ## 256 — the keeper he imagines stands where keepers stand (DD-130)
 
 For a space he cannot see yet (a pass's landing, a run's end, a shot with
