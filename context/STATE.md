@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `3415177` - "docs(readme): the measure as it stands (SIM 253, DD-128)"
+**Last commit verified:** `7219d78` - "fix(technique): a header at goal is pressed by the opponents only (SIM 254)"
 
 ## Active mandate (2026-11-16)
 
