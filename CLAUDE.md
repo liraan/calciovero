@@ -27,8 +27,8 @@ Respond in Italian. Work autonomously; ask only for choices that touch the doctr
 - **Languages:** rust (primary), bash, contract, css, gitattributes, gitignore, html, image, javascript, js, json, markdown, pdf, toml, yaml
 - **Entry points:** `L0-match/crates/ds-orchestrator/examples/bench_resolve.rs`, `L1-season/crates/ds-world/src/main.rs`, `tools/ds-demo/src/main.rs`, `tools/ds-gui-android/src/main.rs`, `tools/ds-gui-android/src/main.rs`, `tools/ds-gui-android/src/main.rs`, `tools/ds-gui-desktop/src/main.rs`, `tools/ds-gui-desktop/src/main.rs`, `tools/ds-reference/examples/aerial_origin_probe.rs`, `tools/ds-reference/examples/seed_scan_probe.rs`, `tools/ds-reference/src/main.rs`, `tools/ds-test-runner/src/main.rs`
 - **Most-referenced symbols:** `iter` (577 usages), `Debug` (556 usages), `Clone` (526 usages), `PlayerId` (465 usages), `EventType` (361 usages), `Copy` (351 usages), `PartialEq` (339 usages), `Eq` (273 usages), `Deserialize` (229 usages), `b` (175 usages)
-- **Graph size:** 14739 nodes, 65238 edges
-- **Breakdown:** 44 builtins, 236 constants, 1 contracts, 2483 docs, 1411 fields, 537 files, 1755 functions, 17 generic_params, 22 images, 9 interfaces, 837 methods, 246 packages, 2135 params, 8 todos, 993 types, 4005 variables
+- **Graph size:** 15154 nodes, 68933 edges (2026-12-01, after excluding the preview backups and `.opencode/`)
+- **Breakdown:** 255 constants, 2576 docs, 1481 fields, 619 files, 1819 functions, 17 generic_params, 36 images, 16 imports, 9 interfaces, 894 methods, 2 modules, 248 packages, 2321 params, 8 todos, 688 types, 4165 variables
 
 ## MANDATORY: Use Gortex MCP tools instead of Read/Grep/Glob
 

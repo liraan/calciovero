@@ -74,6 +74,8 @@ Un solo scrittore alla volta (decisione O). Quando Claude Code non c'è e il mai
 - Le partite di `ds-demo` non sono quelle delle fixture di `ds-reference`: per indagare sulla misura, usa le fixture (`ds_fixtures::match_fixture`).
 - Le sonde nella cartella `tools/ds-reference/examples/` restano fuori dal commit e senza avvisi di clippy (`#![allow(clippy::all, clippy::pedantic)]` in testa).
 
+- **Il demone di Gortex può cadere** (2026-12-01: `daemon not reachable`, poi una chiamata MCP rifiutata per sessione azzerata). Verifica con `gortex daemon status`; se è giù, il maintainer permette di riavviarlo con `gortex daemon start` (in background: resta in primo piano finché vive). Le esclusioni dell'indice per questo repo (i backup delle anteprime, `.opencode/`) sono nella configurazione globale di Gortex (`gortex config exclude list`), non nel repo; il `_runtime` delle anteprime resta indicizzato per scelta del maintainer, e i suoi 3 contratti WebSocket orfani sono falsi positivi.
+
 ## 7. Il protocollo con Claude Code presente
 
 Dal 2026-11-25: il ciclo a oltranza di [`context/prompts/OPENCODE-LOOP.md`](prompts/OPENCODE-LOOP.md). Claude Code scrive gli ordini in `target/opencode-orders.md`; l'operatore appende i rapporti in `target/opencode-log.md`, uno sotto l'altro. Il vecchio scambio a checkpoint (`claude-checkpoint.txt`, `opencode-run.txt`) è superato. **L'operatore non scrive né pusha su `main` mentre Claude Code è attivo** (RULES C1, decisione O): il 2026-11-29 tre commit su `main` sono arrivati da opencode con trailer sbagliati; non si ripete. Ordini riscritti il 2026-11-29 per SIM 248 (misura della stagione, unità delle fonti, statistiche per giocatore, fattibilità di DD-123).
