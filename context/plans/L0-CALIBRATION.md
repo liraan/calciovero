@@ -1916,6 +1916,10 @@ What it says, one cause at a time:
 
 A missed long ball may go out (DD-132), the first step of the causes above. Measured on 42..101 with DD-128's definitions: **20 of 24 covered with the envelope** (as 257). The four move a little, all towards the real: `throw_ins` 21,33 -> 22,17, `aerial_duels` 3,72 -> 3,98, `crosses` 3,88 -> 3,95, `clearances` 20,77 -> 21,37; `goals` 1,95 -> 1,90, `shots_on_target` 6,17 -> 6,63. Alone, this step only makes a risky ball a little cheaper; it is the condition of the next (the controlled loft read with the mate's next pass, SIM 259). Read, not tuned (A5-bis).
 
+## The measurement of 259
+
+The long ball he controls is worth his next pass (DD-133, ADR-101 amendment), the second step of the causes above. Measured on 42..101 with DD-128's definitions: **21 of 24 covered with the envelope** (20 at 258); with the Mid/Normal value inside the union's interval, 20 of 24 (out: `passes_accurate` 926,50 just above 925,07, `crosses`, `aerial_duels`, `throw_ins`). Newly covered: `throw_ins` 22,17 -> 28,87 (envelope 28,42-37,60). What else moved from 258: `shots` 23,10 -> 25,72 (real 25,32), `shots_on_target` 6,63 -> 8,97 (real 8,68), `corners` 8,10 -> 12,80 (real 10,32, inside), `saves` 3,58 -> 3,98, `goal_kicks` 15,23 -> 16,57, `offsides` 6,42 -> 5,30, `aerial_duels` 3,98 -> 4,32, `crosses` 3,95 -> 4,25; `clearances` 21,37 -> 21,52; `goals` 1,90 -> 1,93. SIM 210's corners do not come back (18,97 then): SIM 258 answered their cause. `lofted_ball_probe` (seeds 42..51): 33,7 balls above head height a match (21 at 253, real 157), but only 4% end in an air duel (real 16%): 88% come down with no opponent within 3 m. The long ball now goes where nobody of theirs gets in time; in a real match those landings are rarer, the defending block being tighter: the receiver's room, option (a), the tracking data. Read, not tuned (A5-bis).
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.

@@ -42,6 +42,23 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 259 — the long ball he controls is worth his next pass (DD-133, ADR-101 amendment)
+
+The second step of the cause analysis of the four uncovered metrics. The
+trace showed the same mate worth more served on the ground than in the
+air: a ground pass was worth its receiver's next pass (ADR-101), a loft
+only its landing (DD-76, SIM 213). Now a lofted ball the mate controls
+where it comes down (not contested) is worth the best of its landing and
+his next pass, as the ground pass is; a contested ball stays worth its
+landing (a header is not a ball at his feet; the guard
+`a_long_ball_does_not_read_past_the_landing` is kept for it). SIM 213's
+objection is answered by SIM 258. No number added. Twin
+`a_long_ball_he_controls_is_worth_his_next_pass` (the same loft, the same
+opponents and lines; only a free mate ahead of the target or nobody),
+red before (6,61 both), green after. Golden L0/L1, the season golden and
+the seeds regenerated (cup 49, level 49, kicks 49, header 44, decided 42).
+The measurement is in `L0-CALIBRATION.md` §259.
+
 ## 258 — a missed long ball may go out (DD-132)
 
 The first step of the cause analysis of the four uncovered metrics

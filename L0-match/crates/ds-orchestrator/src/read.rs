@@ -1892,11 +1892,9 @@ fn pass_candidates(
             } else {
                 0.0
             };
-            // ADR-101 §Conseguenze leaves the lofted branch out of OI-116:
-            // the ball may leave the pitch before the man can make that next
-            // pass, and `lofted_missed_at` only sees his own goal. SIM 210
-            // valued the receiver's next pass here; SIM 213 restores the
-            // landing as the gain. The ground pass keeps its lookahead.
+            // ADR-101 §Conseguenze left the lofted branch out of OI-116 (SIM
+            // 213, DD-76); its amendment of 2026-12-01 (DD-133) brings the
+            // controlled loft in, below.
             // DD 2 grades the room where the ball lands when he must control
             // it there (ADR-058). In a contested air ball the marker is
             // already read by `wins`/`aerial_share` (OI-102, DD-86): grading
@@ -1906,9 +1904,21 @@ fn pass_candidates(
             } else {
                 freedom_share(landing_freedom)
             };
-            let gain = space_value(tpos, scene.goal, scene.own_goal)
-                * line_break(pos, tpos, &opponent_lines.0, opponent_lines.1)
-                * room;
+            // DD-133 (ADR-101 amendment, SIM 259): a ball he controls where
+            // it comes down is worth his next pass too, read as for the
+            // ground pass: the same mate with the ball where it arrives,
+            // whether it came along the ground or through the air. A
+            // contested ball stays worth its landing: won in the air it is
+            // a header or a knock-down, not a ball at his feet. A missed
+            // ball that runs out is the opponents' restart (DD-132), the
+            // objection that removed SIM 210's lookahead.
+            let landing = space_value(tpos, scene.goal, scene.own_goal);
+            let there = if lookahead && !contested && sure > 0.0 {
+                landing.max(receiver_best_pass(scene, *id, tpos, risk_appetite, balance))
+            } else {
+                landing
+            };
+            let gain = there * line_break(pos, tpos, &opponent_lines.0, opponent_lines.1) * room;
             let geom = worth_of(
                 scene,
                 sure,
@@ -3576,11 +3586,12 @@ mod shot_perception_tests {
                 .map_or(0.0, |c| c.geometric)
         }
 
-        /// Twin test (ADR-101 §Conseguenze; SIM 210 reverted by SIM 213):
-        /// the same long ball to the same target man, and only the pass that
-        /// man will have where it comes down changes — his next mate free,
-        /// or that mate marked. The loft still reads the landing, not a
-        /// next pass that may never happen because the ball goes out first.
+        /// Twin test (ADR-101 §Conseguenze; SIM 210 reverted by SIM 213;
+        /// kept for the contested ball by DD-133): the same long ball to the
+        /// same target man, a defender at his shoulder, and only the pass
+        /// that man will have where it comes down changes — his next mate
+        /// free, or that mate marked. A ball won in the air is a header or a
+        /// knock-down, not a ball at his feet: the loft reads the landing.
         #[test]
         fn a_long_ball_does_not_read_past_the_landing() {
             let target = PlayerId::new(7, 0);
@@ -3605,6 +3616,31 @@ mod shot_perception_tests {
             assert_eq!(
                 free, guarded,
                 "the loft reads the landing, not the next pass"
+            );
+        }
+
+        /// Twin test (DD-133, ADR-101 amendment, SIM 259): the same long
+        /// ball to the same target man, nobody near where it comes down, the
+        /// same opponents (so the same lines), and only the pass that man
+        /// will have changes — a mate free ahead of him, or nobody there. He
+        /// controls it at his feet, so the ball in the air is worth his next
+        /// pass as the ball on the ground is. Before, the two were equal
+        /// (SIM 213: the loft read only its landing).
+        #[test]
+        fn a_long_ball_he_controls_is_worth_his_next_pass() {
+            let target = PlayerId::new(7, 0);
+            let next = PlayerId::new(8, 0);
+            // The only defender far from the landing, the same in both.
+            let mut alone = scene((8000, 3400), Some((3000, 6000)));
+            alone.motion.insert(PlayerId::new(105, 0), (0, 0));
+            let mut with_mate = alone.clone();
+            with_mate.teammates.push(next);
+            with_mate.positions.insert(next, (9000, 4400));
+            let free = loft_salience_to(&with_mate, target);
+            let nothing = loft_salience_to(&alone, target);
+            assert!(
+                free > nothing,
+                "a free next mate makes the long ball worth more: {free} vs {nothing}"
             );
         }
 
