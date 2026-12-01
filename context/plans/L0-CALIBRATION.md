@@ -1814,6 +1814,14 @@ Guards: `the_corner_kick_is_not_an_open_play_cross`, `the_half_ends_at_its_last_
 
 Where the aerial duels come from in real football (raw Wyscout Serie A 2017-18, `probes/wyscout_aerials.py`): after a goal kick the next act is an air duel 60% of the time, a corner 52%, a launch 45%, a free-kick cross 44%, an open-play cross 17%, a high pass 16%.
 
+## The aerial duels: few high balls, and the set piece played safe (2026-12-01, SIM 253, read-only)
+
+**Not the second man.** `examples/lofted_ball_probe.rs` (seeds 42..51): the engine plays about **21 balls a match above head height**; real football about 157 (raw Wyscout: high passes 71,6, crosses 33,8, launches 21,2, goal kicks 17,2, corners 10,3, free-kick crosses 3,6). When the engine's ball is high, it ends in an aerial duel as often as a real high pass (12% against 16%): when the ball is in the air the second man is there. The duels are missing because the balls are.
+
+**The set pieces are played safe.** `examples/restart_kick_probe.rs` (seeds 42..61): after a **corner** the kick is a cross 17% of the time, it reaches a mate 89%, it is followed by an aerial duel 0% (real: an air duel follows 52%, and a corner is a delivery into the box almost always); after a **goal kick** an aerial duel 0% (real 60%), the keeper plays short or to a free mate. The taker weighs a contested delivery (`read.rs`, the lofted branch: `aerial_share`, the landing's `space_value`) against a sure pass whose receiver's next pass is read (OI-116 lookahead), and the sure pass wins.
+
+**The common cause is DD?-G.** A space is worth the chance of a shot from it (ADR-052 §3): the box landing of a cross is worth the header, never the second ball or the shot that follows the knock-down; a flank spot is worth almost nothing. Option (b), "the best of its own shot and of what it offers next", needs **the chance that a ball delivered from a spot becomes a shot**: the engine has no scene-free measure of it (`distance_plausible` is 1 on almost the whole passing range, so using it would make every spot of the attacking half worth the penalty spot's shot). Option (a), "is the inside receiver freer than in a real match", needs tracking data (the Metrica sample games, read remotely on 30/11, not on this machine). Neither is guessed: nothing changed in the engine (A5-bis). **Next:** (1) fetch the Metrica sample tracking and measure the inside receiver's room against the engine's; (2) measure from raw Wyscout, per zone of delivery, the share of crosses and corners followed by a shot within a few seconds, as the declared source of "what a delivery offers next"; (3) then (b) with a twin and an amendment to ADR-052 §3.
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.
