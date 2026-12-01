@@ -8,6 +8,9 @@
 
 use std::collections::BTreeMap;
 
+mod agenda;
+pub use agenda::{Absence, Agenda, Decision, Left, News, StopOn};
+
 use ds_season::{Season, SeasonError, SeasonSave};
 use ds_season_api::{MATCH_PLAYED, SeasonEvent, SeasonPlugin};
 use ds_world::{Club, Pack};
@@ -471,7 +474,7 @@ mod tests {
     use super::*;
     use ds_season_api::MATCH_PLAYED;
 
-    fn pack(clubs: usize) -> ds_world::Pack {
+    pub fn pack(clubs: usize) -> ds_world::Pack {
         ds_world::Pack::from_files(|name| {
             let text = ds_world::Pack::v1_file(name)?;
             match name {
