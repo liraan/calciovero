@@ -11,7 +11,7 @@
 *No star ratings. No hidden dice. No secrets you are not allowed to read.*
 
 [![Status](https://img.shields.io/badge/status-early_prototype-orange)](#where-we-are-honestly)
-[![Tests](https://img.shields.io/badge/tests-750_passing-brightgreen)](https://github.com/liraan/calciovero)
+[![Tests](https://img.shields.io/badge/tests-769_passing-brightgreen)](https://github.com/liraan/calciovero)
 [![License](https://img.shields.io/badge/license-MIT_OR_Apache--2.0-blue)](LICENSE-MIT)
 [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen)](#build-it-with-us)
 [![Built with](https://img.shields.io/badge/docs-AI--assisted-purple)](#ai-disclosure)
@@ -146,7 +146,7 @@ classic Italian ones. The longer version is in
 the first season is being built: twenty invented clubs (real cities and
 colours, invented names), their squads, a calendar, every match played by
 the engine, the standings, a coach who picks his eleven and his plan, the
-body carried from one match to the next, cautions and bans. Engine version **253**; **750
+body carried from one match to the next, cautions and bans, and the coach's agenda (what to decide by when, with the assistant's proposal). Engine version **255**; **769
 tests** and a health check run on every commit.
 
 ### The road, level by level
@@ -157,7 +157,7 @@ The game is built in four concentric levels; each one widens the previous and de
 |---|---|---|---|
 | **L0 · The match** | twenty-two players who think, a ball with physics, the Laws, the bench | 🟡 all 24 metrics comparable; 20 of 24 covered by the source range and the tactic envelope; the four left share one declared cause | [`L0-CALIBRATION`](context/plans/L0-CALIBRATION.md), [`CODE-AUDIT`](context/plans/CODE-AUDIT.md) |
 | **L0 · Plugins** | the match split into plugins behind one contract, the commentary out of the engine | ✅ done ([ADR-063](doctrine/adr/063-the-match-split-into-plugins.md)) | [`PLUGINS`](context/plans/PLUGINS.md) |
-| **L1 · The season** | three divisions and the cup in the real Italian format, every match played by the engine | 🟡 in progress: the season contract ([ADR-113](doctrine/adr/113-the-season-contract.md)), the world as an editable folder, squads, calendar, matchday, standings; the coach ([ADR-114](doctrine/adr/114-an-actor-of-every-kind.md)) and the body, first rings | [`L1`](context/plans/L1.md) |
+| **L1 · The season** | three divisions and the cup in the real Italian format, every match played by the engine | 🟡 in progress: the season contract ([ADR-113](doctrine/adr/113-the-season-contract.md)), the world as an editable folder, squads, calendar, matchday, standings; the coach ([ADR-114](doctrine/adr/114-an-actor-of-every-kind.md)) to his seventh ring, the agenda ([ADR-129](doctrine/adr/129-the-agenda.md)); the body, cards and bans. A season against 11 real Serie A seasons: 1 of 6 statistics in band (draws), the rest near (away wins 34.5% against 31%, 2.36 goals a match against 2.77) | [`L1`](context/plans/L1.md) |
 | **L2 · The career** | contracts, market, scouts, academy, growth, finances, the dressing room, the coach's life | ⬜ planned | [ADR-060](doctrine/adr/060-the-season-is-true-the-career-builds.md) |
 | **L3 · Make it yours** | editor for every value, packs, a local importer for your own data, external plugins in WebAssembly | ⬜ planned | [decisions](context/plans/DECISIONS-2026-11-15.md) |
 | **Interface** | desktop prototype: the Lavagna board, post-its and phase formations, now playing a real recorded match in the shared 2.5D view (camera, playback, gestures from events); bench and orders still from the prototypes | 🟡 | [`DESIGN`](context/plans/GUI-DESIGN.md), [`prototypes`](context/previews/gui-from-maintainer/README.md) |
@@ -194,14 +194,14 @@ We measure the engine against real football; we do not tune it to a target.
   uncovered metric means investigate the behaviour of the players with
   partita vera and LUNA, never move a number.
 
-**Today (SIM 253, 42..101): all 24 metrics are measured on both sides with the source's own definition; 20 of 24 are covered with the tactic envelope, 16 of 24 with Mid/Normal alone.** Four remain uncovered even with the envelope:
+**Today (SIM 255, 42..101): all 24 metrics are measured on both sides with the source's own definition; 20 of 24 are covered with the tactic envelope, 17 of 24 with Mid/Normal alone.** Four remain uncovered even with the envelope:
 
 | Uncovered | Real range | Engine (Mid/Normal) | Engine tactic envelope |
 |---|---|---|---|
-| open-play crosses | 25.05–42.61 | 4.25 | 3.58–5.10 |
-| aerial duels | 18.18–51.12 | 4.40 | 4.13–10.00 |
-| throw-ins | 33.80–51.70 | 21.70 | 16.98–30.68 |
-| clearances | 20.88–61.58 | 20.03 | 17.55–28.40 |
+| open-play crosses | 25.05–42.61 | 4.05 | 3.65–5.17 |
+| aerial duels | 18.18–51.12 | 3.67 | 2.88–7.55 |
+| throw-ins | 33.80–51.70 | 20.83 | 16.25–31.12 |
+| clearances | 20.88–61.58 | 20.77 | 17.03–29.12 |
 
 The four share one cause, measured: the play rarely goes wide and the ball
 is rarely played high (about 21 high balls a match against about 157 in real
@@ -292,13 +292,14 @@ pointing inward.
 ```
 doctrine/    the rules everything obeys: foundations, vision, decisions (ADRs)
 L0-match/    the match: its spec, its design notes, its parameters, its engine
+L1-season/   the season around the match: the world, squads, calendar, coach, body, discipline, the career
 tools/       the window, demo, fixtures, test harness, test runner, the reference measure
 context/     how the work is done: the bookmark, the rules, the plans, the ideas, the scripts
 ```
 
 Start with [`doctrine/00-foundations.md`](doctrine/00-foundations.md),
 then [`doctrine/STRUCTURE.md`](doctrine/STRUCTURE.md) and
-[`L0-match/README.md`](L0-match/README.md). Four ideas you will meet
+[`L0-match/README.md`](L0-match/README.md), [`L1-season/README.md`](L1-season/README.md). Each level depends only on the ones inside it: L1 uses the match, the match never knows the season. Four ideas you will meet
 everywhere:
 
 - **One man, one actor.** The same player reads the scene and plays it in
