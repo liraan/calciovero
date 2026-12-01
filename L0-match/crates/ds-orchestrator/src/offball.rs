@@ -531,6 +531,20 @@ impl crate::GroundTruth {
     }
 }
 
+/// His corridor and the two beside it, from his left to his right as he
+/// attacks (SIM 253). Between two places worth the same the first wins, so
+/// the order is read in the side's own frame: the home side attacks `+x`
+/// and its left is the high `y`. Before, both sides went by the pitch's
+/// `y`, so the tie went to the home side's right and the away side's left.
+fn corridors_from_his_left(k0: i32, forward: i32) -> Vec<i32> {
+    let ks: Vec<i32> = ((k0 - 1).max(0)..=(k0 + 1).min(4)).collect();
+    if forward > 0 {
+        ks.into_iter().rev().collect()
+    } else {
+        ks
+    }
+}
+
 /// The facts the engine hands the actor to value the place he would hold
 /// (ADR-043 Option B): only positions and the coach's geometry, no choice.
 pub struct ClosedPlaceScene<'a> {
@@ -609,7 +623,7 @@ pub fn choose_closed_place(scene: &ClosedPlaceScene<'_>) -> (i32, i32) {
     };
     let k0 = (anchor.1 / corridor).clamp(0, 4);
     let mut candidates = Vec::new();
-    for k in (k0 - 1).max(0)..=(k0 + 1).min(4) {
+    for k in corridors_from_his_left(k0, forward) {
         for step in [0, 1, -1] {
             let y = if k == k0 {
                 anchor.1
@@ -814,7 +828,7 @@ pub fn choose_offer_place(
         }
     }
     let mut options: Vec<(f64, (i32, i32))> = Vec::new();
-    for k in (k0 - 1).max(0)..=(k0 + 1).min(4) {
+    for k in corridors_from_his_left(k0, scene.forward) {
         let y = if k == k0 {
             anchor.1
         } else {
@@ -1215,6 +1229,102 @@ mod tests {
 
     /// With a teammate on the ball, a marked player near him gets free; a
     /// free one far from the play holds (P1, ADR-051).
+    /// Twin (SIM 253, the side's frame): the same scene for the two sides,
+    /// the away one turned round by 180 degrees, symmetric about the
+    /// pitch's long axis so the corridors either side of his are worth the
+    /// same. He offers to the same place in his own frame. Before, the tie
+    /// went to the first corridor by the pitch's `y`: his right for the
+    /// home side, his left for the away side.
+    #[test]
+    fn the_offer_place_is_the_same_for_the_two_sides() {
+        let (length, width) = (10_500, 6_800);
+        let turn = |p: (i32, i32)| (length - p.0, width - p.1);
+        let me = (4_000, 3_400);
+        let carrier = (2_500, 3_400);
+        let opponents = [(4_000, 3_400), (6_000, 3_400)];
+        let ours = [me, carrier];
+        let vel = [(0, 0), (0, 0)];
+        let home = OfferPlaceScene {
+            me,
+            anchor: me,
+            carrier,
+            ball: carrier,
+            back_line: false,
+            block_depth: 3_000,
+            onside_margin_cm: 100,
+            pitch: (length, width),
+            intesa: 0.0,
+            forward: 1,
+            their_goal_x: length,
+            last_line: Some(6_000),
+            lines: crate::read::lines(&opponents, 1),
+            opponents: &opponents,
+            ours: &ours,
+            ours_vel: &vel,
+        };
+        let opponents_t: Vec<(i32, i32)> = opponents.iter().map(|p| turn(*p)).collect();
+        let ours_t: Vec<(i32, i32)> = ours.iter().map(|p| turn(*p)).collect();
+        let away = OfferPlaceScene {
+            me: turn(me),
+            anchor: turn(me),
+            carrier: turn(carrier),
+            ball: turn(carrier),
+            forward: -1,
+            their_goal_x: 0,
+            last_line: Some(length - 6_000),
+            lines: crate::read::lines(&opponents_t, -1),
+            opponents: &opponents_t,
+            ours: &ours_t,
+            ..home
+        };
+        let at_home = choose_offer_place(&home, 0, 0.0);
+        let at_away = choose_offer_place(&away, 0, 0.0);
+        assert_ne!(at_home, me, "he leaves the man on his zone");
+        assert_eq!(at_home, turn(at_away), "home {at_home:?} away {at_away:?}");
+    }
+
+    /// Twin (SIM 253, the side's frame), for the place he closes: the
+    /// scene and its rotation by 180 degrees, symmetric about the long axis,
+    /// with a mate on his zone so the corridors beside it decide.
+    #[test]
+    fn the_closed_place_is_the_same_for_the_two_sides() {
+        let (length, width) = (10_500, 6_800);
+        let turn = |p: (i32, i32)| (length - p.0, width - p.1);
+        let me = (3_000, 3_400);
+        let ours = [me, (3_000, 3_400)];
+        let opponents = [(2_000, 2_040), (2_000, 4_760), (4_500, 3_400)];
+        let home = ClosedPlaceScene {
+            me,
+            anchor: me,
+            pitch: (length, width),
+            forward: 1,
+            block_depth_cm: 3_000,
+            our_goal: (0, width / 2),
+            their_goal: (length, width / 2),
+            ours: &ours,
+            opponents: &opponents,
+            carrier: Some((4_500, 3_400)),
+            game_reading: 0.5,
+            fatigue: 0.0,
+        };
+        let ours_t: Vec<(i32, i32)> = ours.iter().map(|p| turn(*p)).collect();
+        let opponents_t: Vec<(i32, i32)> = opponents.iter().map(|p| turn(*p)).collect();
+        let away = ClosedPlaceScene {
+            me: turn(me),
+            anchor: turn(me),
+            forward: -1,
+            our_goal: (length, width / 2),
+            their_goal: (0, width / 2),
+            ours: &ours_t,
+            opponents: &opponents_t,
+            carrier: Some(turn((4_500, 3_400))),
+            ..home
+        };
+        let at_home = choose_closed_place(&home);
+        let at_away = choose_closed_place(&away);
+        assert_eq!(at_home, turn(at_away), "home {at_home:?} away {at_away:?}");
+    }
+
     #[test]
     fn a_marked_player_near_the_ball_offers() {
         let marked = OffBallScene {

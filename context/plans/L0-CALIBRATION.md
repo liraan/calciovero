@@ -1795,6 +1795,10 @@ Each side stands in its own frame (`shape::place`): the home side no longer play
 
 The offer's ties read in no frame (`TeamView::act_target`): the home back four no longer offers on its own goal line when its keeper has the ball. Measured on 42..101 against the flattened bundle, two columns (DD-123): **16 of 20 comparable covered with the envelope** (as 251), **13 of 20 with Mid/Normal alone** (12 at 251): `corners` 6,22 -> 8,07 (cop 0/2 -> 2/2, now inside both sources). What else moved: `goals` 3,10 -> 3,23, `penalties` 0,23 -> 0,08, `own_goals` 0,17 -> 0,35, `clearances` 20,97 -> 19,67 (cop 1/2 -> 0/2), `throw_ins` 22,47 -> 21,12, `crosses` 5,47 -> 6,93. Uncovered as before: `aerial_duels`, `ground_duels`, `throw_ins`, `clearances`. Nothing tuned (A5-bis). The engine's home/away asymmetry is closed: two identical squads, seeds 42..81, home wins 14 against away 14 (12 draws), goals 67 against 66 (at 251: 13 against 23, 52 against 80); with the real fixtures corners 4,00 against 4,08 (`side_split_probe`, `target/side-split-252.txt`). Golden L0/L1 and seeds regenerated (cup 49, level 49, kicks 49, header 43, decided 42).
 
+## The measurement of 253
+
+The corridors are read from his left as he attacks (`offball::corridors_from_his_left`) and a pass to a man no longer on the pitch goes ahead in the passer's direction: the repo audit's B1 and B2, the same family as 251/252. Measured on 42..101 against the flattened bundle, two columns (DD-123): **16 of 20 comparable covered with the envelope**, **13 of 20 with Mid/Normal** (both as 252). What moved: `goals` 3,23 -> 2,93 (the union's 2,68), `penalties` 0,08 -> 0,03 (still inside the union, 2/2), `aerial_duels` 3,88 -> 4,40, `clearances` 19,67 -> 20,03, `throw_ins` 21,12 -> 21,70, `crosses` 6,93 -> 6,60, `interceptions` 70,88 -> 74,10. Uncovered as before: `aerial_duels`, `ground_duels`, `throw_ins`, `clearances`. Nothing tuned (A5-bis). Golden L0/L1 and seeds regenerated (cup 44, level 44, kicks 44, header 42, decided 42).
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.

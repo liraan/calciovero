@@ -18,12 +18,12 @@ use ds_stats::{EventType, Half};
 /// A level and a decisive friendly of the range under SIM 236, found once
 /// with `ds_fixtures::first_seed`. Asserted below, so a change in the engine
 /// fails here instead of silently scanning again.
-const LEVEL_AT_90_SEED: u64 = 49;
+const LEVEL_AT_90_SEED: u64 = 44;
 const DECIDED_AT_90_SEED: u64 = 42;
 
 /// A SIM 236 shoot-out whose kicks are all shots (Law 10/14), found on real
 /// matches: the golden's first shoot-out seed is the same as its cup seed.
-const SHOOTOUT_KICKS_SEED: u64 = 49;
+const SHOOTOUT_KICKS_SEED: u64 = 44;
 
 /// The same fixture, as a cup tie: extra time is asked for.
 fn cup(seed: u64) -> Match {

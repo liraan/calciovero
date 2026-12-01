@@ -430,9 +430,17 @@ impl MatchState {
             let keep = f64::from(self.spatial.ground_friction_milli()) / 1000.0;
             let to = at.map_or_else(
                 || {
-                    self.spatial
-                        .agent(receiver)
-                        .map_or((from.0 + 2000, from.1, from.2), |a| {
+                    // A receiver no longer on the pitch: straight ahead, in
+                    // the passer's own direction (SIM 253: before, `+x`
+                    // for both sides, backwards for the away side).
+                    let forward = if crate::perception::team_of(attacker) == 0 {
+                        1
+                    } else {
+                        -1
+                    };
+                    self.spatial.agent(receiver).map_or(
+                        (from.0 + 2000 * forward, from.1, from.2),
+                        |a| {
                             let run = if lofted || !seen.contains(&receiver) {
                                 (0, 0)
                             } else {
@@ -445,7 +453,8 @@ impl MatchState {
                                 (keep, k.pass_arrive_cm_per_tick, k.speed(1.0, 0.5)),
                             );
                             (p.0, p.1, 0)
-                        })
+                        },
+                    )
                 },
                 |p| (p.0, p.1, 0),
             );

@@ -42,6 +42,25 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 253 — the corridors are read from his left (the repo audit, B1 and B2)
+
+Two more readings of the pitch in its own frame instead of the side's,
+found by the repo audit after SIM 251/252. (1) The place a man closes or
+offers is the best of his corridor and the two beside it; between two
+places worth the same the first won, and the corridors were walked by the
+pitch's `y`: the home side's right first, the away side's left first.
+Now they are walked from his left to his right as he attacks
+(`offball::corridors_from_his_left`), the same in every frame. (2) A pass
+whose receiver is no longer on the pitch went to `+x`, backwards for the
+away side; now straight ahead in the passer's own direction. No number
+(A5-bis). Twins `the_offer_place_is_the_same_for_the_two_sides` and
+`the_closed_place_is_the_same_for_the_two_sides` (the scene and its
+rotation by 180 degrees), both red with the old order (home (5000, 2040)
+against away (5500, 2040); home (2000, 2040) against away (8500, 2040)),
+green after. Golden L0/L1 and seeds regenerated (cup 49 -> 44, level
+49 -> 44, kicks 49 -> 44, header 43 -> 42, decided 42). The measurement
+is in `L0-CALIBRATION.md` §253.
+
 ## 252 — the offer ties are read in no frame (the away side's advantage, closed)
 
 A man who offers for the pass moves away from his marker to the spot whose
