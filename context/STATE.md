@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `a2388c1` - "feat(gui-android): the post reads the career's agenda (ADR-129, ADR-061)"
+**Last commit verified:** `8b41dd4` - "test(career): a ban and an injury of his own men are his news"
 
 ## Active mandate (2026-11-16)
 
