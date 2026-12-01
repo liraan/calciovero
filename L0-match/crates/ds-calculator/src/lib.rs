@@ -98,22 +98,25 @@ impl Characteristic {
         }
     }
 
-    /// Parses a name from `L0-match/balance/*.json`.
+    /// Every characteristic, in declaration order.
+    pub const ALL: [Self; 10] = [
+        Self::ExplosiveForce,
+        Self::MaximalForce,
+        Self::Acceleration,
+        Self::MaxSpeed,
+        Self::GameReading,
+        Self::DecisionMaking,
+        Self::RiskManagement,
+        Self::Finishing,
+        Self::LeftFoot,
+        Self::RightFoot,
+    ];
+
+    /// Parses a name from `L0-match/balance/*.json`: the inverse of
+    /// [`Self::name`], read from it (before, a second table to keep in step).
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
-        match name {
-            "explosive_force" => Some(Self::ExplosiveForce),
-            "maximal_force" => Some(Self::MaximalForce),
-            "acceleration" => Some(Self::Acceleration),
-            "max_speed" => Some(Self::MaxSpeed),
-            "game_reading" => Some(Self::GameReading),
-            "decision_making" => Some(Self::DecisionMaking),
-            "risk_management" => Some(Self::RiskManagement),
-            "finishing" => Some(Self::Finishing),
-            "left_foot" => Some(Self::LeftFoot),
-            "right_foot" => Some(Self::RightFoot),
-            _ => None,
-        }
+        Self::ALL.into_iter().find(|c| c.name() == name)
     }
 }
 
@@ -145,17 +148,20 @@ impl Datum {
         }
     }
 
-    /// Parses a name from `L0-match/balance/*.json`.
+    /// Every datum, in declaration order.
+    pub const ALL: [Self; 5] = [
+        Self::Height,
+        Self::Weight,
+        Self::Fatigue,
+        Self::Crowding,
+        Self::NearestThreat,
+    ];
+
+    /// Parses a name from `L0-match/balance/*.json`: the inverse of
+    /// [`Self::name`], read from it (before, a second table to keep in step).
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
-        match name {
-            "height" => Some(Self::Height),
-            "weight" => Some(Self::Weight),
-            "fatigue" => Some(Self::Fatigue),
-            "crowding" => Some(Self::Crowding),
-            "nearest_threat" => Some(Self::NearestThreat),
-            _ => None,
-        }
+        Self::ALL.into_iter().find(|d| d.name() == name)
     }
 }
 
@@ -195,7 +201,11 @@ impl Formula {
     #[must_use]
     pub fn declared_characteristics(&self) -> Vec<Characteristic> {
         let mut set = BTreeSet::new();
-        self.collect_characteristics(&mut set);
+        self.each_leaf(&mut |f| {
+            if let Self::Term(c) = f {
+                set.insert(*c);
+            }
+        });
         set.into_iter().collect()
     }
 
@@ -203,45 +213,29 @@ impl Formula {
     #[must_use]
     pub fn declared_data(&self) -> Vec<Datum> {
         let mut set = BTreeSet::new();
-        self.collect_data(&mut set);
+        self.each_leaf(&mut |f| {
+            if let Self::Datum(d) = f {
+                set.insert(*d);
+            }
+        });
         set.into_iter().collect()
     }
 
-    fn collect_characteristics(&self, out: &mut BTreeSet<Characteristic>) {
+    /// Visits every leaf of the formula (a term, a datum, a constant), left
+    /// to right: one walk for both readings above (before, two copies of it).
+    fn each_leaf(&self, visit: &mut impl FnMut(&Self)) {
         match self {
-            Self::Term(c) => {
-                out.insert(*c);
-            }
-            Self::Datum(_) | Self::Const(_) => {}
+            Self::Term(_) | Self::Datum(_) | Self::Const(_) => visit(self),
             Self::Product(items) | Self::Sum(items) => {
                 for item in items {
-                    item.collect_characteristics(out);
+                    item.each_leaf(visit);
                 }
             }
             Self::Ratio(a, b) => {
-                a.collect_characteristics(out);
-                b.collect_characteristics(out);
+                a.each_leaf(visit);
+                b.each_leaf(visit);
             }
-            Self::Clamp(inner, _, _) => inner.collect_characteristics(out),
-        }
-    }
-
-    fn collect_data(&self, out: &mut BTreeSet<Datum>) {
-        match self {
-            Self::Datum(d) => {
-                out.insert(*d);
-            }
-            Self::Term(_) | Self::Const(_) => {}
-            Self::Product(items) | Self::Sum(items) => {
-                for item in items {
-                    item.collect_data(out);
-                }
-            }
-            Self::Ratio(a, b) => {
-                a.collect_data(out);
-                b.collect_data(out);
-            }
-            Self::Clamp(inner, _, _) => inner.collect_data(out),
+            Self::Clamp(inner, _, _) => inner.each_leaf(visit),
         }
     }
 
@@ -321,6 +315,40 @@ pub enum CalculatorError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `from_name` reads `name` back for every variant, and nothing else.
+    /// The exhaustive matches keep `ALL` whole: a new variant left out of it
+    /// would not compile here.
+    #[test]
+    fn every_name_reads_back() {
+        for c in Characteristic::ALL {
+            assert_eq!(Characteristic::from_name(c.name()), Some(c));
+            match c {
+                Characteristic::ExplosiveForce
+                | Characteristic::MaximalForce
+                | Characteristic::Acceleration
+                | Characteristic::MaxSpeed
+                | Characteristic::GameReading
+                | Characteristic::DecisionMaking
+                | Characteristic::RiskManagement
+                | Characteristic::Finishing
+                | Characteristic::LeftFoot
+                | Characteristic::RightFoot => {}
+            }
+        }
+        for d in Datum::ALL {
+            assert_eq!(Datum::from_name(d.name()), Some(d));
+            match d {
+                Datum::Height
+                | Datum::Weight
+                | Datum::Fatigue
+                | Datum::Crowding
+                | Datum::NearestThreat => {}
+            }
+        }
+        assert_eq!(Characteristic::from_name("height"), None);
+        assert_eq!(Datum::from_name("finishing"), None);
+    }
 
     struct RecordingCustodian {
         calls: Vec<Characteristic>,

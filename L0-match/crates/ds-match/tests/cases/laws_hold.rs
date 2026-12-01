@@ -11,29 +11,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ds_core::ids::{ActorId, PlayerId};
 use ds_fixtures::match_fixture;
+use ds_match::rules::Side;
 use ds_match::{MatchConfig, MatchResult, TickRecord};
 use ds_model::Match;
 use ds_stats::{EventType, Half, MatchEvent};
 
-/// A side of the match, home or away.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Side {
-    Home,
-    Away,
-}
-
-impl Side {
-    const fn other(self) -> Self {
-        match self {
-            Self::Home => Self::Away,
-            Self::Away => Self::Home,
-        }
-    }
-    const fn index(self) -> usize {
-        match self {
-            Self::Home => 0,
-            Self::Away => 1,
-        }
+/// The side's place in a `[home, away]` pair. The side itself is the
+/// engine's (`ds_match::rules::Side`): before, this file declared its own.
+const fn index(s: Side) -> usize {
+    match s {
+        Side::Home => 0,
+        Side::Away => 1,
     }
 }
 
@@ -174,14 +162,14 @@ fn breaches(m: &Match, result: &MatchResult, records: &[TickRecord]) -> Vec<Stri
                         sent_off.insert(p, k);
                         on_pitch.remove(&p);
                         if let Some(s) = side_of(p) {
-                            if keeper[s.index()] == Some(p) {
+                            if keeper[index(s)] == Some(p) {
                                 // Law 3: the gloves pass at the send-off,
                                 // not at the next stoppage (SIM 228). The
                                 // receiver is the mate nearest his goal in
                                 // the record of this very tick; a man on
                                 // the bench has y < 0.
                                 let goal_x = if s == Side::Home { 0 } else { length };
-                                keeper[s.index()] = records[k]
+                                keeper[index(s)] = records[k]
                                     .agents
                                     .iter()
                                     .filter(|a| a.position.1 >= 0 && side_of(a.id) == Some(s))
@@ -223,11 +211,11 @@ fn breaches(m: &Match, result: &MatchResult, records: &[TickRecord]) -> Vec<Stri
                         "{at}: {on:?} comes on and was not on the bench (Law 3)"
                     ));
                 }
-                subs[s.index()] += 1;
-                if subs[s.index()] > usize::from(m.rules.subs_allowed) {
+                subs[index(s)] += 1;
+                if subs[index(s)] > usize::from(m.rules.subs_allowed) {
                     out.push(format!(
                         "{at}: substitution {} of {:?}, {} allowed (Law 3)",
-                        subs[s.index()],
+                        subs[index(s)],
                         s,
                         m.rules.subs_allowed
                     ));
@@ -236,18 +224,18 @@ fn breaches(m: &Match, result: &MatchResult, records: &[TickRecord]) -> Vec<Stri
                 subbed_off.insert(off);
                 on_pitch.insert(on);
                 came_on.insert(on);
-                if keeper[s.index()] == Some(off) {
-                    keeper[s.index()] = Some(on);
+                if keeper[index(s)] == Some(off) {
+                    keeper[index(s)] = Some(on);
                 }
             }
             EventType::Save if e.half != Half::Shootout => {
                 if let Some(p) = actor {
                     if let Some(s) = side_of(p) {
-                        match keeper[s.index()] {
+                        match keeper[index(s)] {
                             Some(kp) if kp != p => out.push(format!(
                                 "{at}: {p:?} saves, the keeper is {kp:?} (Law 3, Law 12 handling)"
                             )),
-                            None => keeper[s.index()] = Some(p),
+                            None => keeper[index(s)] = Some(p),
                             _ => {}
                         }
                     }
@@ -276,7 +264,7 @@ fn breaches(m: &Match, result: &MatchResult, records: &[TickRecord]) -> Vec<Stri
                 if x != 0 && x != length {
                     out.push(format!("{at}: goal at x {x}, not on a goal line"));
                 }
-                score[scorer.index()] += 1;
+                score[index(scorer)] += 1;
                 let after = &records[k].score;
                 if [u16::from(after.home), u16::from(after.away)] != score {
                     out.push(format!(
@@ -474,14 +462,14 @@ fn breaches(m: &Match, result: &MatchResult, records: &[TickRecord]) -> Vec<Stri
                     ));
                 }
             } else {
-                per_side[s.index()] += 1;
+                per_side[index(s)] += 1;
             }
         }
         for s in [Side::Home, Side::Away] {
-            if per_side[s.index()] > 11 {
+            if per_side[index(s)] > 11 {
                 out.push(format!(
                     "tick {k}: {} men of {s:?} on the pitch (Law 3)",
-                    per_side[s.index()]
+                    per_side[index(s)]
                 ));
             }
         }
