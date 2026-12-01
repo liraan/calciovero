@@ -146,7 +146,7 @@ classic Italian ones. The longer version is in
 the first season is being built: twenty invented clubs (real cities and
 colours, invented names), their squads, a calendar, every match played by
 the engine, the standings, a coach who picks his eleven and his plan, the
-body carried from one match to the next, cautions and bans. Engine version **250**; **750
+body carried from one match to the next, cautions and bans. Engine version **253**; **750
 tests** and a health check run on every commit.
 
 ### The road, level by level
@@ -155,7 +155,7 @@ The game is built in four concentric levels; each one widens the previous and de
 
 | Level | What it is | Status | Plan |
 |---|---|---|---|
-| **L0 · The match** | twenty-two players who think, a ball with physics, the Laws, the bench | 🟡 16 of 20 comparable metrics covered by the source range and the tactic envelope; each uncovered one has a declared cause | [`L0-CALIBRATION`](context/plans/L0-CALIBRATION.md), [`CODE-AUDIT`](context/plans/CODE-AUDIT.md) |
+| **L0 · The match** | twenty-two players who think, a ball with physics, the Laws, the bench | 🟡 all 24 metrics comparable; 20 of 24 covered by the source range and the tactic envelope; the four left share one declared cause | [`L0-CALIBRATION`](context/plans/L0-CALIBRATION.md), [`CODE-AUDIT`](context/plans/CODE-AUDIT.md) |
 | **L0 · Plugins** | the match split into plugins behind one contract, the commentary out of the engine | ✅ done ([ADR-063](doctrine/adr/063-the-match-split-into-plugins.md)) | [`PLUGINS`](context/plans/PLUGINS.md) |
 | **L1 · The season** | three divisions and the cup in the real Italian format, every match played by the engine | 🟡 in progress: the season contract ([ADR-113](doctrine/adr/113-the-season-contract.md)), the world as an editable folder, squads, calendar, matchday, standings; the coach ([ADR-114](doctrine/adr/114-an-actor-of-every-kind.md)) and the body, first rings | [`L1`](context/plans/L1.md) |
 | **L2 · The career** | contracts, market, scouts, academy, growth, finances, the dressing room, the coach's life | ⬜ planned | [ADR-060](doctrine/adr/060-the-season-is-true-the-career-builds.md) |
@@ -194,17 +194,19 @@ We measure the engine against real football; we do not tune it to a target.
   uncovered metric means investigate the behaviour of the players with
   partita vera and LUNA, never move a number.
 
-**Today (SIM 252, 42..101): 16 of 20 comparable metrics are covered with the tactic envelope, 13 of 20 with Mid/Normal alone.** Four metrics remain uncovered even with the envelope:
+**Today (SIM 253, 42..101): all 24 metrics are measured on both sides with the source's own definition; 20 of 24 are covered with the tactic envelope, 16 of 24 with Mid/Normal alone.** Four remain uncovered even with the envelope:
 
 | Uncovered | Real range | Engine (Mid/Normal) | Engine tactic envelope |
 |---|---|---|---|
-| aerial duels | 25.16–78.50 | 3.88 | 3.88–9.90 |
-| ground duels | 24.71–210.17 | 183.97 | 119.68–278.02 |
-| throw-ins | 33.80–51.70 | 21.12 | 15.62–30.45 |
-| clearances | 20.88–61.58 | 19.67 | 17.63–28.70 |
+| open-play crosses | 25.05–42.61 | 4.25 | 3.58–5.10 |
+| aerial duels | 18.18–51.12 | 4.40 | 4.13–10.00 |
+| throw-ins | 33.80–51.70 | 21.70 | 16.98–30.68 |
+| clearances | 20.88–61.58 | 20.03 | 17.55–28.40 |
 
-Crosses, interceptions and the two stoppage-time rows are excluded: their
-definitions differ too much for a direct comparison. The full table, the
+The four share one cause, measured: the play rarely goes wide and the ball
+is rarely played high (about 21 high balls a match against about 157 in real
+football; a corner is crossed 17% of the time). It goes back to how a player
+values a space, an open design question, not a number to move. The full table, the
 cause of every uncovered metric and the sources are in
 [`L0-CALIBRATION`](context/plans/L0-CALIBRATION.md); the open bugs are in
 [`CODE-AUDIT`](context/plans/CODE-AUDIT.md). The order of work is always the
