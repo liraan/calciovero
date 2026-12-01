@@ -1950,6 +1950,24 @@ The engine's man passes back two to four times as often as a real one, forward h
 
 Nothing changed (A5-bis). **Next:** the receiver's room from StatsBomb 360 (the nearest opponent to the receiver of real forward passes, and to every man ahead of the ball, against the engine's), and the defender's reaction to a pass; then the other metrics in the same way (fouls and cards, saves, offsides, take-ons).
 
+## The receiver's room and the shot on target (2026-12-01, read-only, SIM 259)
+
+**The receiver is freer in the engine than in a real match: option (a) does not hold.** `probes/statsbomb_receiver_room.py` on StatsBomb open data with 360 freeze frames (1. Bundesliga 2023/24, 34 matches, 29.011 open-play passes; only the men in the camera's view, so the real room is if anything overstated) against `examples/receiver_room_probe.rs` (seeds 42..61), both counting only the men within 35 m of the ball. The distance from each team-mate ahead of the ball (by more than 5 m) to the nearest opponent, median, and the same for the receiver of a forward pass:
+
+| Zone of the ball | mates ahead, engine / real | forward receiver, engine / real |
+|---|---|---|
+| own third, inside | 6,80 m / 6,32 m | 9,55 m / 7,63 m |
+| middle third, inside | 5,71 m / 4,71 m | 7,37 m / 6,40 m |
+| final third, inside | 4,74 m / 3,06 m | 6,79 m / 4,22 m |
+
+Real players pass forward to men with 4-8 m of room and the pass arrives about four times in five; the engine's man refuses forward passes to men freer than that. The cause of the ball that does not advance is in the passer's thought, not in where the receivers stand.
+
+**A shot "on target" is the aim, not the ball.** `examples/on_target_probe.rs` (seeds 42..61): of the shots the engine records as on target (12,35 a match), 33,6% are blocked, **28,7% end in a goal kick**, 26,3% are saved, 10,9% are goals. `on_target` is judged geometrically at the strike (`ds-orchestrator` `resolve_shot`: the point aimed plus the miss, inside the goal mouth), not by where the ball goes; a ball that ends in a goal kick was not on target. `ds-reference` counts on target the shots not blocked (8,72 at 259), so about 3,5 a match are counted on target that went wide or over; by the sources' definition (a goal or a save) the engine's shots on target are about 4,6 against 8,68, which is also why its saves are few (3,98 against 6,57). The metric was covered for the wrong reason. Next: the definition in `ds-reference` (a goal or a save, fixed before measuring, DD-128's method), and why a shot aimed inside the frame ends wide.
+
+## The measurement of 260
+
+The first man to cut a pass goes once he has seen it struck (DD-134), the second reading of "Where the play lives". Measured on 42..101 with DD-128's definitions: **21 of 24 covered with the envelope** (as 259). What moved from 259: `interceptions` 77,60 -> 114,95 (envelope 99,03-144,18 touches the union, cop 0/1: above the source's interval, 75,89-103,83), `passes_accurate` 926,50 -> 900,17, `goals` 1,93 -> 2,10, `offsides` 5,30 -> 5,07, `take_ons_won` 23,15 -> 21,95, `crosses` 4,25 -> 3,38, `throw_ins` 28,87 -> 30,45, `clearances` 21,52 -> 21,87, `red_cards` 0,27 -> 0,12. The forward passes chosen arrive a little less often (`choice_zone_probe`, middle third flank 91% -> 83%), nearer the real 75-83%; the man on the ball still passes forward as rarely: the other half of the cause (the thought's imagined run, the opponent at a constant believed pace from the moment he reacts, where the engine's man accelerates from where he stands) is a choice of model put to the maintainer. Read, not tuned (A5-bis); a first version with no reaction (interceptions 127,33) was corrected before commit by the reaction the thought already declares, not by a number chosen on the metric.
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.

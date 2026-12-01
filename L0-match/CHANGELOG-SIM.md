@@ -42,6 +42,26 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 260 — the first man to cut a pass goes once he has seen it struck (DD-134)
+
+From the analysis of every metric as an effect (maintainer, 2026-12-01):
+a man without the ball kept his act until his own decision time came
+round (0,7-3 s, `latency.json`), unless the pass was his or the air ball
+his to contest; a defender beside a lane watched the ball roll past him,
+while the passer imagined every opponent moving after 0,3 s. Now the man
+who is the first of his side to cut a ground pass of theirs goes to it
+once he has seen it struck, after the reaction every player believes of
+the others (`thought.json` `believed_reaction_ticks`): the man the passer
+imagines and the man on the pitch are one (ADR-052). No number added. A
+first version with no reaction at all made interceptions 127 a match; it
+was corrected before commit, not tuned: the reaction is the one the
+thought already declares. Twin
+`the_first_man_to_cut_a_pass_goes_when_it_is_struck` (the same scene, his
+decision clock due now or in ten seconds), red before (None against
+GoToBall), green after. Golden L0/L1, the season golden and the seeds
+regenerated (cup 42, level 42, kicks 42, header 49, decided 43). The
+measurement is in `L0-CALIBRATION.md` §260.
+
 ## 259 — the long ball he controls is worth his next pass (DD-133, ADR-101 amendment)
 
 The second step of the cause analysis of the four uncovered metrics. The

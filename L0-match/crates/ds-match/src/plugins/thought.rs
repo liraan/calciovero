@@ -871,9 +871,29 @@ impl MatchState {
                 });
                 // A pass played to him changes his scene too: he goes to
                 // meet it at once, unless he already is; so does a ball in
-                // the air he is the one to contest.
-                let called = (meets_pass == Some(id) || rank_drop.is_some_and(contests))
-                    && self.spatial.act(id) != Some(ds_orchestrator::OffBallAct::GoToBall);
+                // the air he is the one to contest. DD-134 (SIM 260): so does
+                // a pass of theirs he is the first of his side to cut, once he
+                // has seen it struck: after the reaction every player believes
+                // of the others (`thought.json` `believed_reaction_ticks`), so
+                // that the man the passer imagines and the man on the pitch
+                // are one (ADR-052). Before, he cut it only when his own
+                // decision time came round (0,7-3 s), and a defender beside
+                // the lane watched the ball roll past him.
+                let reacted = self.pending.as_ref().is_some_and(|p| {
+                    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                    let react = ds_calculator::thought::ThoughtBalance::load()
+                        .believed_reaction_ticks
+                        .round() as u64;
+                    tick >= p.launched.saturating_add(react)
+                });
+                let cuts_first = reacted
+                    && cut_target(&cutters, receiver_along, id, |o| {
+                        self.perceived(id, o).is_some()
+                    })
+                    .is_some_and(|(_, ahead)| ahead == 0);
+                let called =
+                    (meets_pass == Some(id) || rank_drop.is_some_and(contests) || cuts_first)
+                        && self.spatial.act(id) != Some(ds_orchestrator::OffBallAct::GoToBall);
                 if Some(id) == carrier
                     || (!arrived && !called && self.offball_due.get(&id).is_some_and(|t| tick < *t))
                 {
@@ -1630,6 +1650,79 @@ mod tests {
             by_drop,
             Some(OffBallAct::Hold),
             "the rival is at the drop point: {drop:?}"
+        );
+    }
+
+    /// Twin (DD-134, SIM 260): a ground pass of theirs is struck past a
+    /// defender beside its lane, the first of his side to reach it. The
+    /// same scene twice; only his own decision clock changes, due now or
+    /// due in ten seconds. Once he has seen it struck (the believed
+    /// reaction, 0,3 s) he goes to cut it in both. Before, with his clock
+    /// still running he held what he was doing, and the pass rolled past
+    /// him.
+    #[test]
+    fn the_first_man_to_cut_a_pass_goes_when_it_is_struck() {
+        use crate::context::{MatchConfig, MatchContext};
+        use crate::plugins::key;
+        use crate::state::{MatchState, Pending, Possession};
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let me = m.away.players[4].id;
+        let receiver = m.home.players[6].id;
+        let passer = m.home.players[5].id;
+        let tick = 10_000;
+        let scene = |due: Option<u64>| {
+            let mut hidden = GroundTruth::for_match(42, &m);
+            let mut chain = EventChain::new();
+            let mut ctx = MatchContext {
+                match_: &m,
+                hidden: &mut hidden,
+                chain: &mut chain,
+                config: MatchConfig::default(),
+            };
+            let mut s = MatchState::new(&m);
+            s.possession = Possession::Home;
+            s.spatial.set_carrier(None);
+            // Rolling along the ground towards the receiver.
+            s.spatial.set_ball_in_flight((3000, 3400, 0), (150, 0, 0));
+            let me_at = (4500, 3600);
+            s.spatial.set_position(me, me_at);
+            s.spatial.set_position(receiver, (7000, 3400));
+            s.spatial.set_position(passer, (2900, 3400));
+            s.pending = Some(Pending {
+                // Struck the believed reaction ago (0,3 s): he has seen it.
+                launched: tick - 3,
+                shot: None,
+                interceptor: None,
+                passer: Some(passer),
+                receiver: Some(receiver),
+                closest_cm: None,
+                through: false,
+                cross: false,
+                foot: None,
+                restart: false,
+                throw_in: false,
+                indirect: false,
+            });
+            s.perception
+                .memory
+                .see(&[(key(me), me_at, 180), (key(receiver), (7000, 3400), 0)]);
+            if let Some(t) = due {
+                s.offball_due.insert(me, t);
+            }
+            s.decide_off_ball(tick, &mut ctx);
+            s.spatial.act(me)
+        };
+        let due_now = scene(None);
+        let due_later = scene(Some(tick + 100));
+        assert_eq!(
+            due_now,
+            Some(OffBallAct::GoToBall),
+            "free to read, he cuts it"
+        );
+        assert_eq!(
+            due_later, due_now,
+            "his clock still running, he still sees the ball struck"
         );
     }
 
