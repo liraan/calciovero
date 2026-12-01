@@ -262,10 +262,36 @@ pub fn count_by_actor(events: &[MatchEvent]) -> BTreeMap<ActorId, MatchCounts> {
     per_actor
 }
 
+/// Whether an event is the first act on the ball after a shot, the one that
+/// says what became of it (DD-135). Pressures and the chronicle's tags are
+/// not acts on the ball.
+const fn shot_settled(t: EventType) -> bool {
+    matches!(
+        t,
+        EventType::Save
+            | EventType::Goal
+            | EventType::Block
+            | EventType::Woodwork
+            | EventType::GoalKick
+            | EventType::Corner
+            | EventType::ThrowIn
+            | EventType::Pass
+            | EventType::Clearance
+            | EventType::Interception
+            | EventType::Duel
+            | EventType::Tackle
+            | EventType::Foul
+            | EventType::FreeKick
+            | EventType::KickOff
+            | EventType::HalfTime
+            | EventType::FullTime
+    )
+}
+
 /// What the counting carries from one event to the next.
 #[derive(Debug, Default)]
 struct Running {
-    /// The last shot, while it is still on its way on target.
+    /// The last shot, while nothing has yet said what became of it.
     on_its_way: bool,
     /// A restart was given and its kick is still to come: the next pass is
     /// that kick, not open play (Wyscout's crosses are open-play only).
@@ -311,12 +337,17 @@ fn count_one(
     if e.half == Half::Shootout {
         return;
     }
-    // The last shot, while it is still on its way on target: a shot an
-    // outfield player blocks is off target, as Wyscout and StatsBomb count
-    // it (2026-11-16; before, a blocked shot aimed inside the goal counted
-    // on target).
-    if e.event_type == EventType::Block && e.fields.get("pass").is_none() && run.on_its_way {
-        c.add(Metric::ShotsOnTarget, -1.0);
+    // DD-135: a shot is on target as the sources count it, by what becomes
+    // of the ball: a goal or a keeper's save (Wyscout, StatsBomb). The first
+    // act after the shot decides it; a block, the woodwork, a goal kick or
+    // any other act says it was not. Before, the engine's `on_target` was
+    // read, the point aimed plus the miss judged at the strike, and 29% of
+    // those shots ended in a goal kick (`examples/on_target_probe.rs`).
+    if run.on_its_way && e.event_type != EventType::Shot && shot_settled(e.event_type) {
+        let saved = e.event_type == EventType::Save && !flag(e, "claim");
+        if saved || e.event_type == EventType::Goal {
+            c.add(Metric::ShotsOnTarget, 1.0);
+        }
         run.on_its_way = false;
     }
     let restart_kick = run.restart_kick;
@@ -340,10 +371,7 @@ fn count_one(
     match e.event_type {
         EventType::Shot => {
             c.add(Metric::Shots, 1.0);
-            run.on_its_way = flag(e, "on_target");
-            if run.on_its_way {
-                c.add(Metric::ShotsOnTarget, 1.0);
-            }
+            run.on_its_way = true;
         }
         EventType::Penalty => c.add(Metric::Penalties, 1.0),
         EventType::Pass => {
@@ -651,28 +679,32 @@ mod tests {
         assert_eq!(before, after + 1.0, "the dribble stays, only the duel goes");
     }
 
-    /// A shot an outfield player blocks is off target, as the real data
-    /// count it (2026-11-16).
+    /// DD-135 twin: the same shot, told on target by its aim both times;
+    /// only what follows changes, a save or a goal kick. Saved, it is on
+    /// target; out for a goal kick, it is not, as the sources count it.
     #[test]
-    fn a_blocked_shot_is_off_target() {
+    fn a_shot_is_on_target_by_what_becomes_of_it() {
         let ev = &*SEED42;
-        let on = ev
+        let mut shot = ev
             .iter()
-            .filter(|e| e.event_type == EventType::Shot && flag(e, "on_target"))
-            .count();
-        let blocked_on = ev
-            .windows(2)
-            .filter(|w| {
-                w[0].event_type == EventType::Shot
-                    && flag(&w[0], "on_target")
-                    && w[1].event_type == EventType::Block
-                    && w[1].fields.get("pass").is_none()
-            })
-            .count();
-        #[allow(clippy::cast_precision_loss)]
-        let expected = (on - blocked_on) as f64;
-        assert!(count(ev).get(Metric::ShotsOnTarget) <= expected + 1e-9);
-        assert!(count(ev).get(Metric::ShotsOnTarget) >= 0.0);
+            .find(|e| e.event_type == EventType::Shot)
+            .expect("seed 42 has a shot")
+            .clone();
+        shot.fields["on_target"] = serde_json::json!(true);
+        let after = |t: EventType| {
+            let mut e = shot.clone();
+            e.event_type = t;
+            e.fields = serde_json::json!({});
+            e
+        };
+        let saved = vec![shot.clone(), after(EventType::Save)];
+        let wide = vec![shot.clone(), after(EventType::GoalKick)];
+        assert_eq!(count(&saved).get(Metric::ShotsOnTarget), 1.0, "saved");
+        assert_eq!(
+            count(&wide).get(Metric::ShotsOnTarget),
+            0.0,
+            "out for a goal kick"
+        );
     }
 
     /// DD-118: shielding the ball with the body under a press is an

@@ -1968,6 +1968,30 @@ Real players pass forward to men with 4-8 m of room and the pass arrives about f
 
 The first man to cut a pass goes once he has seen it struck (DD-134), the second reading of "Where the play lives". Measured on 42..101 with DD-128's definitions: **21 of 24 covered with the envelope** (as 259). What moved from 259: `interceptions` 77,60 -> 114,95 (envelope 99,03-144,18 touches the union, cop 0/1: above the source's interval, 75,89-103,83), `passes_accurate` 926,50 -> 900,17, `goals` 1,93 -> 2,10, `offsides` 5,30 -> 5,07, `take_ons_won` 23,15 -> 21,95, `crosses` 4,25 -> 3,38, `throw_ins` 28,87 -> 30,45, `clearances` 21,52 -> 21,87, `red_cards` 0,27 -> 0,12. The forward passes chosen arrive a little less often (`choice_zone_probe`, middle third flank 91% -> 83%), nearer the real 75-83%; the man on the ball still passes forward as rarely: the other half of the cause (the thought's imagined run, the opponent at a constant believed pace from the moment he reacts, where the engine's man accelerates from where he stands) is a choice of model put to the maintainer. Read, not tuned (A5-bis); a first version with no reaction (interceptions 127,33) was corrected before commit by the reaction the thought already declares, not by a number chosen on the metric.
 
+## The tactic as a cause: its effects against a real side's way of playing (2026-12-01, read-only, SIM 260)
+
+The maintainer's question (2026-12-01): besides the metrics, does a tactic do to the match what a way of playing does in a real one? No source labels a side's block or width; `probes/wyscout_style_effects.py` measures them from how each side played (Wyscout Serie A 2017-18, 760 side-matches: the block as the mean depth of its defending duels and interceptions, the width as the mean distance of its passes from the long axis) and reads each third of the side-matches; `examples/tactic_effects_probe.rs` gives each tactic of DD-122's grid to the home side against Mid/Normal (seeds 42..51, 10 matches a tactic) and measures the same for the home side (its tackles and interceptions for the block). The slopes are compared, not the levels; the real slopes mix a way of playing with a side's quality (a strong side presses higher and keeps the ball), the engine's are ten matches a cell.
+
+| From low to high block | real | engine |
+|---|---|---|
+| depth of the defensive acts | 32 -> 44 m | 46 -> 52 m (Mid 51-53, High 52-53) |
+| crosses | 12,5 -> 21,0 | 2,1 -> 3,9 |
+| shots | 9,0 -> 14,2 | 10,6 -> 15,8 |
+| shots conceded | 15,1 -> 8,5 | 15,9 -> 15,7 |
+| ball won in the final third | 11,0 -> 21,5 | 10,8 -> 26,1 |
+| forward passes | 52,8% -> 50,6% | 28,8% -> 30,4% |
+
+| From narrow to wide | real | engine |
+|---|---|---|
+| passes' distance from the axis | 15,7 -> 18,5 m | 11,1 -> 12,5 m |
+| crosses | 16,7 -> 17,0 | 4,0 -> 3,1 |
+
+What it says: (1) the attacking slopes go the real way: a higher block crosses, shoots and wins the ball higher up more, so the tactic reaches the players' choices; (2) the engine's High block defends no higher than its Mid one (51-53 m both): two of the three heights are hardly different on the pitch; (3) its high block does not take shots away from the other side (flat, real -44%, quality included): it wins balls but does not keep them from shooting, to be read (space behind it?); (4) the engine plays narrower than a real side under every tactic (11-12,5 m from the axis against 16-18,5), and its wide tactic widens it little and brings no more crosses: the empty flank of "Where the play lives" again. Nothing changed (A5-bis).
+
+## Shots on target by what becomes of the ball (DD-135, 2026-12-01, `ds-reference` only)
+
+`ds-reference` now counts a shot on target as the sources do: the first act after it is a goal or a keeper's save (a claim is not one); a block, the woodwork, a goal kick or any other act says it was not. Before, it read the engine's `on_target`, the point aimed plus the miss judged at the strike, and 28,7% of those shots ended in a goal kick ("The receiver's room and the shot on target"). The definition is the sources', fixed before measuring (DD-128's method); no engine change, no `SIM_VERSION`. Twin `a_shot_is_on_target_by_what_becomes_of_it` (the same shot told on target by its aim, then saved or out for a goal kick). Measured on 42..101 at SIM 260: `shots_on_target` 8,80 -> **5,60** (union 8,68 ± 3,23; envelope 3,17-8,90 still touches it, cop 2/2): 21 of 24 with the envelope, as before. The gap is now seen for what it is: the engine's shots reach the frame about one in five (real one in three), which is also why its saves are few (3,98 against 6,57). Next: why a shot aimed inside the frame ends wide or over.
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.
