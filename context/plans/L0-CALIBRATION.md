@@ -1920,6 +1920,36 @@ A missed long ball may go out (DD-132), the first step of the causes above. Meas
 
 The long ball he controls is worth his next pass (DD-133, ADR-101 amendment), the second step of the causes above. Measured on 42..101 with DD-128's definitions: **21 of 24 covered with the envelope** (20 at 258); with the Mid/Normal value inside the union's interval, 20 of 24 (out: `passes_accurate` 926,50 just above 925,07, `crosses`, `aerial_duels`, `throw_ins`). Newly covered: `throw_ins` 22,17 -> 28,87 (envelope 28,42-37,60). What else moved from 258: `shots` 23,10 -> 25,72 (real 25,32), `shots_on_target` 6,63 -> 8,97 (real 8,68), `corners` 8,10 -> 12,80 (real 10,32, inside), `saves` 3,58 -> 3,98, `goal_kicks` 15,23 -> 16,57, `offsides` 6,42 -> 5,30, `aerial_duels` 3,98 -> 4,32, `crosses` 3,95 -> 4,25; `clearances` 21,37 -> 21,52; `goals` 1,90 -> 1,93. SIM 210's corners do not come back (18,97 then): SIM 258 answered their cause. `lofted_ball_probe` (seeds 42..51): 33,7 balls above head height a match (21 at 253, real 157), but only 4% end in an air duel (real 16%): 88% come down with no opponent within 3 m. The long ball now goes where nobody of theirs gets in time; in a real match those landings are rarer, the defending block being tighter: the receiver's room, option (a), the tracking data. Read, not tuned (A5-bis).
 
+## Where the play lives: every metric as an effect (2026-12-01, read-only, SIM 259)
+
+The maintainer's order (2026-12-01): analyse every metric as the four uncovered ones were, as effects of what the players decide. The first reading is where the acts are and what they are, zone by zone, on both sides with the same zones (thirds of the length from the acting side's own goal; flank the outer fifth of the width) and the same kinds, counted as acts done: real, `probes/wyscout_choice_by_zone.py` on the raw Wyscout Serie A 2017-18 (380 matches); engine, `examples/choice_zone_probe.rs` (seeds 42..61, SIM 259). Carries are left out on both sides (Wyscout writes only some), and so are the restarts' kicks.
+
+| Zone | acts a match, engine / real | engine P / L / X / T / S / K | real P / L / X / T / S / K |
+|---|---|---|---|
+| own third, inside | **554** / 194 | 92,1 / 2,4 / 0,1 / 1,9 / 0 / 3,6 | 71,8 / 16,2 / 0 / 0,1 / 0 / 12,0 |
+| own third, flank | 109 / 87 | 94,4 / 3,2 / 0,7 / 2,3 / 0 / 0 | 76,7 / 18,2 / 0 / 0,2 / 0 / 4,9 |
+| middle third, inside | 165 / 267 | 88,7 / 3,8 / 0,2 / 6,8 / 0 / 0,7 | 89,7 / 8,8 / 0,1 / 1,3 / 0,1 / 0,2 |
+| middle third, flank | **37** / 162 | 87,8 / 8,3 / 3,0 / 3,8 / 0 / 0,1 | 88,5 / 9,5 / 0,2 / 1,2 / 0 / 0,7 |
+| final third, inside | 63 / 116 | 59,5 / 4,6 / 0,2 / 3,9 / 32,0 / 0 | 63,6 / 11,3 / 7,2 / 5,5 / 19,6 / 0 |
+| final third, flank | **8** / 107 | 77,7 / 21,1 / 18,1 / 0 / 1,2 / 0 | 70,9 / 25,9 / 23,5 / 2,7 / 0,2 / 0,2 |
+
+(L includes X.) The totals agree (about 935 acts a match on both sides); where they are does not: the engine plays 71% of its acts in its own third (real 30%) and 1% on the flank of the final third (real 11%). Where the engine gets there, it chooses much as a real player does: on the flank of the final third it crosses 18% of the time (real 23,5%). **The crosses are few because the ball does not get there**, not because the man there will not cross; the clearances are few because the defenders are seldom attacked; the accurate passes are many (926 against 770) because most are quiet passes among the defenders.
+
+Why the ball does not get there: where the passes go, forward / back by more than 5 m along the length, and how many are complete:
+
+| Zone | engine fwd / back | real fwd / back | engine complete fwd | real complete fwd |
+|---|---|---|---|---|
+| own third, inside | 32,3% / 28,8% | 64,0% / 11,6% | 97,7% | 81,8% |
+| middle third, inside | 30,9% / 50,4% | 52,8% / 21,9% | 92,7% | 83,4% |
+| final third, inside | 21,2% / 61,9% | 40,3% / 22,4% | 89,0% | 69,9% |
+
+The engine's man passes back two to four times as often as a real one, forward half as often, and when he passes forward it almost always arrives: he plays it only when he is nearly sure. A temporary trace (not kept; seeds 42..51) of every ground-pass option and its terms: where he chose a pass back with a forward option on, the back pass was sure (1,00) and the best forward one was not (median 0,49-0,75), and worth far less once its loss was counted (own third: worth 1,27 against 0,19; the forward one's gain 1,42, its loss if missed 3,25). Over all forward options only 28-43% are believed at least even (median belief 0,19-0,38). Two readings:
+
+1. **The forward receiver is seldom free.** Advancing the ball 20 m is worth little (1,27 -> 1,42) and losing it in his own third much (3,25): the same balance any possession-value model of real football gives. Real players still pass forward 64% of the time there and complete 82%: in a real match there is a free man ahead. This is option (a), the receiver's room, and it now has a source within reach: the StatsBomb 360 freeze frames (the positions of every visible player at each event), read once remotely in RUN 100.
+2. **The engine's defender reacts to a pass at his next decision, not at once.** The passer believes the others move after 0,3 s (`thought.json`, arbitrary); in the engine a man without the ball keeps his act until his own decision time comes round (0,7-3 s, `latency.json`), unless the pass is his or the air ball his to contest. So the forward passes chosen arrive more often than the passer believes (middle third: believed 0,77, arrived 92,7%; final third inside: 0,68 against 89,0%). In a real match a defender reacts to the struck ball within a few tenths of a second.
+
+Nothing changed (A5-bis). **Next:** the receiver's room from StatsBomb 360 (the nearest opponent to the receiver of real forward passes, and to every man ahead of the ball, against the engine's), and the defender's reaction to a pass; then the other metrics in the same way (fouls and cards, saves, offsides, take-ons).
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.
