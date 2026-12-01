@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `7c75733` - "fix(technique): the air is contested between the two sides, a tie goes to the nearer (SIM 255)"
+**Last commit verified:** `f0c9363` - "docs(gortex): the index without the preview backups, and the daemon trap"
 
 ## Active mandate (2026-11-16)
 
