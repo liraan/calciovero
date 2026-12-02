@@ -93,7 +93,9 @@ def notify_coord(line):
 def notify(line, priority=4, topic_file=None):
     """A short generic notice to the maintainer's phone (ntfy). Only the line
     leaves the PC: the content is read in the opencode app."""
-    topic_file = topic_file or NTFY_TOPIC_FILE
+    # The questions channel carries only the doctrine questions; everything
+    # else goes to the coordination channel (the maintainer, 2026-12-02).
+    topic_file = topic_file or (NTFY_COORD_FILE if NTFY_COORD_FILE.exists() else NTFY_TOPIC_FILE)
     if not topic_file.exists():
         return
     topic = topic_file.read_text().strip()
@@ -358,7 +360,8 @@ def ask(st):
                 "reply only: waiting for the maintainer's answer (e.g. 'Q-1 B').\n\n" + b)})
             asked.add(b.split()[1])
             say(f"asked {b.split()[1]}")
-            notify(f"C'e' una domanda per te ({b.split()[1]}): apri 'Catena - coordinatore <-> Claude / te'")
+            notify(f"C'e' una domanda per te ({b.split()[1]}): apri 'Catena - coordinatore <-> Claude / te'",
+                   topic_file=NTFY_TOPIC_FILE)
         st["asked"] = sorted(asked)
     if sid is None:
         return
@@ -438,7 +441,6 @@ def dialogue(st):
             "Reply in Italian, one line: who it is for and that the reply goes here.\n\n" + b.strip())})
         sent.add(b.split()[1])
         say(f"coordinator message {b.split()[1]} -> {to}")
-        notify_coord(f"Coordinatore -> {'Claude' if claude_present() else 'te'} ({b.split()[1]})")
         if claude_present():
             notify(f"Il coordinatore scrive a Claude ({b.split()[1]})", priority=2)
         else:

@@ -62,3 +62,5 @@ When to move:
 ## The maintainer's commands from the phone
 
 One word written in either ntfy channel, read by the watchdog within five minutes: `stato` (a notice with the open order, the orders waiting, who merges, the server, the last event), `pausa` (messages keep flowing, no work starts; `target/chain-paused`), `riprendi`, `subentra` (the coordinator takes over now, as if Claude Code were away: removes `target/claude-present`).
+
+The two ntfy channels: the first carries **only the doctrine questions** (`Q-n`); every other notice (reports, sessions at work, coordinator messages, answers, the replies to the commands, the chain stopped) goes to the coordination channel.
