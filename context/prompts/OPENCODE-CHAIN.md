@@ -53,3 +53,7 @@ When to move:
 - the same order rejected twice at review for its quality, or a cause not found: one tier up;
 - a session near its context limit: a new session, same model, with the order and the last report only;
 - every model of a tier unavailable: stop and report; never a paid model.
+
+## The watchdog (from 2026-12-02)
+
+`context/scripts/chain-watchdog.py` runs on its own (started at every Windows logon from the Startup folder; log `target/chain-watchdog.log`, state `target/chain-watchdog.json`). It keeps the opencode server up, gives each open order its own session on the first free model of its tier (an order whose text says "tier 2" is tier 2), nudges an idle session that has not reported, moves to the next model on a provider error or after four nudges with nothing new, and writes `target/chain-ALERT.md` when a tier is exhausted. Claude Code still reviews, merges and opens orders.
