@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `da59c1c` - "docs(chain): free models only"
+**Last commit verified:** `aebc652` - "docs(chain): OpenRouter's free models as the last reserve of each tier"
 
 ## Active mandate (2026-11-16)
 
