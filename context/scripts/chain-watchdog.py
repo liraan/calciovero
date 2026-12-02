@@ -75,12 +75,22 @@ def say(msg):
 NTFY_TOPIC_FILE = HOME / ".config/opencode/secrets/ntfy-topic"
 
 
-def notify(line, priority=4):
+NTFY_COORD_FILE = HOME / ".config/opencode/secrets/ntfy-topic-coord"
+
+
+def notify_coord(line):
+    """Every message on the coordination line, both ways, to its own channel."""
+    if NTFY_COORD_FILE.exists():
+        notify(line, priority=3, topic_file=NTFY_COORD_FILE)
+
+
+def notify(line, priority=4, topic_file=None):
     """A short generic notice to the maintainer's phone (ntfy). Only the line
     leaves the PC: the content is read in the opencode app."""
-    if not NTFY_TOPIC_FILE.exists():
+    topic_file = topic_file or NTFY_TOPIC_FILE
+    if not topic_file.exists():
         return
-    topic = NTFY_TOPIC_FILE.read_text().strip()
+    topic = topic_file.read_text().strip()
     try:
         req = urllib.request.Request(
             "https://ntfy.sh/" + topic, data=line.encode("utf-8"), method="POST")
@@ -352,6 +362,7 @@ def ask(st):
         if not re.match(r"(\[Claude Code\] )?Q-\d+", body):
             continue  # not an answer: dialogue() takes it
         seen.add(m["id"])
+        notify_coord(f"Risposta a una domanda: {body.split()[0] if not body.startswith('[') else body.split()[2]}")
         with ANSWERS.open("a", encoding="utf-8") as f:
             f.write(time.strftime("%Y-%m-%d %H:%M ") + body.strip().splitlines()[0][:500] + "\n")
         say("answer recorded")
@@ -419,6 +430,7 @@ def dialogue(st):
             "Reply in Italian, one line: who it is for and that the reply goes here.\n\n" + b.strip())})
         sent.add(b.split()[1])
         say(f"coordinator message {b.split()[1]} -> {to}")
+        notify_coord(f"Coordinatore -> {'Claude' if claude_present() else 'te'} ({b.split()[1]})")
         if claude_present():
             notify(f"Il coordinatore scrive a Claude ({b.split()[1]})", priority=2)
         else:
@@ -436,6 +448,7 @@ def dialogue(st):
         with INBOX.open("a", encoding="utf-8") as f:
             f.write(f"## {time.strftime('%Y-%m-%d %H:%M')} · from {who}\n{body.removeprefix(CLAUDE)}\n\n")
         say(f"reply from {who} recorded")
+        notify_coord(f"{'Claude' if who == 'Claude Code' else 'Tu'} -> coordinatore")
     st["inbox_msgs"] = sorted(seen)
 
 
