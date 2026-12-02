@@ -361,12 +361,60 @@ def collect_design(st):
     st["design_msgs"] = sorted(seen)
 
 
+OUTBOX = TARGET / "coordinator-outbox.md"
+INBOX = TARGET / "coordinator-inbox.md"
+PRESENT = TARGET / "claude-present"
+CLAUDE = "[Claude Code] "
+
+
+def claude_present():
+    return PRESENT.exists() and time.time() - PRESENT.stat().st_mtime < 3 * 3600
+
+
+def dialogue(st):
+    """The coordinator's line to Claude Code, or to the maintainer when Claude Code
+    is away. The coordinator writes `## M-<n>` blocks in target/coordinator-outbox.md;
+    each is posted to the session "Catena - coordinatore <-> Claude / te", addressed
+    to whoever is there. Replies typed in that session (Claude Code's start with
+    "[Claude Code] ") go to target/coordinator-inbox.md, which the coordinator reads."""
+    sid = st.get("dialogue_session")
+    if sid is None:
+        sid = api("POST", "/api/session", {"title": "Catena - coordinatore <-> Claude / te"})["id"]
+        st["dialogue_session"] = sid
+    text = OUTBOX.read_text(encoding="utf-8") if OUTBOX.exists() else ""
+    sent = set(st.get("outbox_sent", []))
+    for b in re.split(r"(?m)^(?=## M-)", text):
+        if not b.startswith("## M-") or b.split()[1] in sent:
+            continue
+        to = "Claude Code" if claude_present() else "il maintainer (Claude Code e' assente)"
+        api("POST", f"/api/session/{sid}/prompt", {"text": MARK + (
+            f"A message of the chain's coordinator, for {to}. Use no tool and do not act. "
+            "Reply in Italian, one line: who it is for and that the reply goes here.\n\n" + b.strip())})
+        sent.add(b.split()[1])
+        say(f"coordinator message {b.split()[1]} -> {to}")
+    st["outbox_sent"] = sorted(sent)
+    seen = set(st.get("inbox_msgs", []))
+    for m in api("GET", f"/api/session/{sid}/message?limit=50") or []:
+        if m.get("type") != "user" or m["id"] in seen:
+            continue
+        seen.add(m["id"])
+        body = ((m.get("payload") or {}).get("text") or "").strip()
+        if body.startswith(MARK) or not body:
+            continue
+        who = "Claude Code" if body.startswith(CLAUDE) else "maintainer"
+        with INBOX.open("a", encoding="utf-8") as f:
+            f.write(f"## {time.strftime('%Y-%m-%d %H:%M')} · from {who}\n{body.removeprefix(CLAUDE)}\n\n")
+        say(f"reply from {who} recorded")
+    st["inbox_msgs"] = sorted(seen)
+
+
 def tick(st):
     if not listening():
         start_server()
     relay(st)
     ask(st)
     collect_design(st)
+    dialogue(st)
     num, tier = first_open_order()
     if num is not None and not reported(num):
         title = f"Catena - esecutore - ordine {num}: {order_task(num)}"
@@ -380,6 +428,10 @@ def tick(st):
     # No order to execute: the coordinator, when there is something to review,
     # or at most once an hour to open or write the next orders.
     pending = rows("reported")
+    inbox = INBOX.stat().st_size if INBOX.exists() else 0
+    if inbox != st.get("inbox_size", 0):
+        st["inbox_size"] = inbox
+        pending = pending + ["inbox"]
     size = DESIGN_REQUESTS.stat().st_size if DESIGN_REQUESTS.exists() else 0
     if size != st.get("design_size", 0):
         st["design_size"] = size

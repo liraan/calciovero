@@ -45,6 +45,17 @@ Consigliata: <letter> (<one line why>)
 
 The watchdog posts it to the session "Chain questions" and copies his answers ("Q-3 B", any words he adds) into `target/chain-answers.md`. At every round read that file: an answered question unblocks its order (carry out the answer and record it as a DD line in `context/STATE.md` when you merge); an unanswered one keeps its order waiting. Never answer one yourself.
 
+## Talking to Claude Code, or to the maintainer when Claude Code is away
+
+For anything that is not a multiple-choice doctrine question (a doubt on an order, a review you are unsure of, a plan you want checked, news worth knowing), append a block to `C:/Users/liraan/calciovero/target/coordinator-outbox.md`, numbered after the last one:
+
+```
+## M-<n> · <date time> · <subject in a few words>
+<what you need, short; what you will do meanwhile>
+```
+
+The watchdog posts it to the session "Catena - coordinatore <-> Claude / te", addressed to Claude Code when he is present and to the maintainer otherwise (write it in English if Claude Code is present, in Italian if not). Their replies come back in `target/coordinator-inbox.md` (`· from Claude Code` or `· from maintainer`): read it at every round and act on what is new. A reply from Claude Code carries the same weight as one from the maintainer on everything but the doctrine, which only the maintainer decides.
+
 ## What you never do
 
 - Make a doctrine choice: write it under `DD?` and leave it; skip the order that needs it.
