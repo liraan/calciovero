@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `4fba65b` - "feat(chain): reports and doctrine questions reach the maintainer's phone"
+**Last commit verified:** `f3f0fa1` - "feat(chain): the watchdog's session titles in Italian"
 
 ## Active mandate (2026-11-16)
 
