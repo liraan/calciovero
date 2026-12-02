@@ -1,5 +1,7 @@
 # The chain: Claude Code orders and reviews, opencode builds (from 2026-12-02)
 
+> **Read `context/plans/ROADMAP.md` first** (where the project goes, the current phase, the loop and its branches); then this protocol.
+
 > Replaces `OPENCODE-LOOP.md` while the chain runs. Read once, then follow it to the end without waiting for anyone. Claude Code writes to `main`; when Claude Code is away (`target/claude-present` older than 3 hours) the coordinator does (`OPENCODE-COORDINATOR.md`, the maintainer's rule of 2026-12-02).
 
 ## The roles

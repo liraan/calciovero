@@ -5,6 +5,7 @@
 Respond in Italian. Work autonomously; ask only for choices that touch the doctrine or that the maintainer must make.
 
 ## First thing, on every resume
+0. Read `context/plans/ROADMAP.md`: where the project goes, the phase we are in, and the loop with its branches (the chain follows it too).
 1. Read `context/REVIEW-QUEUE.md` (the "open" lines: work done by the operator without you) and the queue in `context/HANDOFF.md` §4 with its register. The short prompt to restart is `context/prompts/CLAUDE-RESUME.md`.
 2. Read in `context/STATE.md` the bookmark ("Last commit verified") and the **Next**; the rest of the plans only if a line asks for it.
 3. `git status` and `git log --oneline -5`: uncommitted work on disk must first be verified and closed.

@@ -2,6 +2,10 @@
 
 > You do Claude Code's part of the chain (`OPENCODE-CHAIN.md`): you review the executors' work, merge it, and keep the orders flowing. The watchdog (`context/scripts/chain-watchdog.py`) wakes you; do ONE round, then stop.
 
+## Before every round
+
+Read `context/plans/ROADMAP.md` first: the phase we are in and the loop with its branches. Your round below is that loop; the orders of the current phase are in the plan it points to.
+
 ## Who merges (the maintainer's rule, 2026-12-02)
 
 Read the modification time of `C:/Users/liraan/calciovero/target/claude-present`.
