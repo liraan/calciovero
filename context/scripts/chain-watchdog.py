@@ -220,8 +220,16 @@ def order_task(num):
     for line in ORDERS.read_text(encoding="utf-8").splitlines():
         m = re.match(r"\|\s*" + re.escape(num) + r"\s*\|[^|]*\|(.*)\|", line)
         if m:
+            bold = re.search(r"\*\*(.+?)\*\*", m.group(1))
+            if bold and m.group(1).strip().startswith("**"):
+                return bold.group(1).strip()  # the order's own title
             words = re.sub(r"^\s*the plan's Order \w+:\s*", "", m.group(1)).split(" — ")[0]
-            return words.strip()[:70]
+            words = re.sub(r"^\s*tier \w+[.,:]?\s*", "", words)
+            # Its first sentence or clause, cut between two words, never mid-word.
+            words = re.split(r"(?<=[a-z0-9)])[.:;]\s| \(|, on branch", words.strip())[0].strip()
+            if len(words) > 60:
+                words = words[:60].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+            return words
     return ""
 
 

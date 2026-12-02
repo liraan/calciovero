@@ -88,7 +88,7 @@ Requests from the maintainer (design session, messages in the inbox) **come befo
 
 ## What to write in `target/opencode-orders.md`
 
-The row of each order: `| NNN | open | <the order's text, from here, with "tier 2" or "tier design"> |`. The text must name: the branch `oc/NNN` from `origin/main`, the files, the twin, the commands, what to report. Copy the order's paragraph from this plan; add what changed since (the SIM number, a file moved).
+The row of each order: `| NNN | open | **<a short title in Italian, under 60 characters>** <the order's text, from here, with "tier 2" or "tier design"> |`. The text must name: the branch `oc/NNN` from `origin/main`, the files, the twin, the commands, what to report. Copy the order's paragraph from this plan; add what changed since (the SIM number, a file moved). The bold title is what the maintainer reads on his phone and in the session's name.
 
 ## The register
 
