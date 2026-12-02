@@ -97,6 +97,10 @@ Per player, two counts per zone, kept by the season (L1): `n(z)` the acts of his
 - The real table's "goal after" column: if `wyscout_possession_value.py` gives only "shot after", add the goal column with the same possession rule before declaring the source (Claude's call).
 - How the thought reads a lost ball today, before the loss side is mirrored onto the knowledge: read it first, keep its form, change only where the value comes from.
 
+## Decided after order 003 (the maintainer, 2026-12-02)
+
+- `possession_value`, the unit of the thought, is measured from the same source as the table, with its definition fixed before measuring: the share of a side's possessions that end in its goal. Order 003 showed that the declared 0,02 makes the zones' gain smaller than the old `near` term in the own half, so the forward share fell (32% -> 27%).
+
 ## Open (for the maintainer or a source)
 
 - The debut age that turns a birth year into seasons of experience: a source to find (a declared average, e.g. from real league data), not a chosen number.
