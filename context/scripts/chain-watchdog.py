@@ -309,6 +309,30 @@ def coordinator_nudge():
     )
 
 
+def archive(sid):
+    """Archived, never deleted (the maintainer): the app hides it, its archive keeps it."""
+    try:
+        api("PATCH", f"/api/session/{sid}", {"time": {"archived": int(time.time() * 1000)}})
+        say(f"session {sid} archived")
+    except Exception as e:
+        say(f"archive failed: {e!r}")
+
+
+def archive_finished(st):
+    """The executor sessions of orders no longer open, and the ones a new
+    model replaced, go to the archive, so the app shows only the live ones."""
+    open_now = set(rows("open"))
+    for num, o in st.get("jobs", {}).items():
+        for old in o.get("old_sessions", []):
+            if old not in o.get("archived", []):
+                archive(old)
+                o.setdefault("archived", []).append(old)
+        sid = o.get("session")
+        if num != "coord" and sid and num not in open_now and sid not in o.get("archived", []):
+            archive(sid)
+            o.setdefault("archived", []).append(sid)
+
+
 def drive(st, key, models, kickoff_text, nudge_text, title):
     """One session per job; nudge when idle; next free model on an error or a stall."""
     o = st.setdefault("jobs", {}).setdefault(key, {"model": 0, "nudges": 0, "seen": ""})
@@ -825,6 +849,7 @@ def tick(st):
     if not listening():
         start_server()
     ntfy_replies(st)
+    archive_finished(st)
     claude_headless(st)
     remote_control(st)
     relay(st)
