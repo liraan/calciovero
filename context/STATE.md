@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `c859c61` - "feat(chain): a design loop for interface work, with models that see the screens"
+**Last commit verified:** `de0a01d` - "feat(chain): the coordinator talks to Claude Code, or to the maintainer when Claude Code is away"
 
 ## Active mandate (2026-11-16)
 
