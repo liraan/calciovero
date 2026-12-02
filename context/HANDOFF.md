@@ -4,7 +4,7 @@
 
 ## 1. Who writes on `main`
 
-One writer at a time (decision O). When Claude Code is not there and the maintainer says so, **the operator is the only writer on `main`**. When Claude Code comes back, it reads the register at the bottom and `git log`, and takes over. While Claude Code works, the operator only investigates and tries (the checkpoint protocol, below).
+**Since 2026-12-02 the chain runs this** (`context/prompts/OPENCODE-CHAIN.md`): Claude Code merges while present; when `target/claude-present` is older than 3 hours the coordinator merges, following `context/plans/2026-12-02-chain-work-plan.md`. One writer at a time (decision O). When Claude Code is not there and the maintainer says so, **the operator is the only writer on `main`**. When Claude Code comes back, it reads the register at the bottom and `git log`, and takes over. While Claude Code works, the operator only investigates and tries (the checkpoint protocol, below).
 
 ## 2. At the start of every session
 

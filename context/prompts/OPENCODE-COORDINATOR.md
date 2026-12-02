@@ -12,10 +12,10 @@ Read the modification time of `C:/Users/liraan/calciovero/target/claude-present`
 
 1. **Reports to review:** every row of `target/opencode-orders.md` with status `reported`, oldest first. For each:
    - read its report in `target/opencode-log.md` and `git diff main...oc/<NNN> --stat`, then the parts that carry the change (the thought, the numbers, the tests);
-   - check it against the order and the plan it points to, and against the rules below;
+   - check it against the order and the plan it points to, against the rules below, and with the review list of `context/plans/2026-12-02-chain-work-plan.md` ("How to review an order", rules 1-8, all of them);
    - **good:** merge (if you merge, see Merging) and set the row to `merged`; **not good:** add a new order `NNNa` right below it with what must be corrected, set the original to `rejected`.
 2. **Design requests:** every new block of `C:/Users/liraan/calciovero/target/design-requests.md` (the maintainer's wishes for the interface, in Italian) becomes one or more orders marked `tier design`, one screen or one change each, written as `OPENCODE-DESIGN.md` asks (the screen, what must change, the reference images, what "done" looks like). Mark the block handled by adding a line `-> orders NNN...` under it. A wish that touches the doctrine (what the game shows or hides, ADR-112) is a question to the maintainer, not an order.
-3. **The next orders:** if no row is `open`, open the next `held` row whose condition is met (the plan says when), or write the next orders of the plan (`context/plans/*-plan.md`) in the same form; orders you write from a design get `(written by the coordinator)` in their text, so Claude Code reviews them.
+3. **The next orders:** if no row is `open`, open the next `held` row whose condition is met (the plan says when), or write the next orders from **`context/plans/2026-12-02-chain-work-plan.md`** (its tracks in order, its labels [GO]/[ASK]/[STOP] obeyed) in the same form; orders you write from a design get `(written by the coordinator)` in their text, so Claude Code reviews them.
 4. **Report** at the end of `target/opencode-log.md`:
 
 ```
