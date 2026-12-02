@@ -49,7 +49,10 @@ fn main() {
             };
             let home = p.slot() < 100;
             if e.event_type == EventType::Goal {
-                goal_events.push((home, i));
+                // The actor of a Goal is who last touched the ball: an own
+                // goal belongs to the other side, as in the score below.
+                let own = e.fields.get("own_goal").and_then(|v| v.as_bool()) == Some(true);
+                goal_events.push((home != own, i));
             }
             if !on_ball(e.event_type) {
                 continue;
@@ -73,14 +76,15 @@ fn main() {
                 end += 1;
             }
             let run = &acts[start..=end];
-            let last_ev = run.last().map_or(0, |a| a.4);
+            // The other side's next on-ball act ends the possession: a goal
+            // after it belongs to that later possession, not to this one.
             let next_ev = acts.get(end + 1).map_or(ev.len(), |a| a.4);
             for (j, a) in run.iter().enumerate() {
                 let shot = run[j..].iter().any(|b| b.3);
-                // A goal of this side between this act and the other side's next act.
+                // A goal of this side after this act, before that next act.
                 let goal = goal_events
                     .iter()
-                    .any(|(h, gi)| *h == side && *gi >= a.4 && *gi <= next_ev.max(last_ev));
+                    .any(|(h, gi)| *h == side && *gi > a.4 && *gi < next_ev);
                 let tenth = ((a.1.clamp(0, length - 1) * 10) / length) as i32;
                 let flank = a.2 * 5 < width || a.2 * 5 > 4 * width;
                 let z = zone.entry((tenth, flank)).or_default();
@@ -155,7 +159,10 @@ fn main() {
             } else {
                 "level"
             };
-            let late = e.timestamp_minute >= 75;
+            // `timestamp_minute` is within the half; the half's offset makes
+            // it the match minute (the "last 15 + added" of the real probe).
+            let minute = u32::from(e.half.offset_minutes()) + u32::from(e.timestamp_minute);
+            let late = minute >= 75;
             let f = fwd.entry((state, late)).or_default();
             f.0 += 1;
             f.1 += u64::from(dx > 500);
