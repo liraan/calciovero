@@ -50,6 +50,12 @@ TIERS = {
         "opencode/deepseek-v4.1-flash-free",
         "openrouter/google/gemma-4-31b-it:free",
     ],
+    # The collaudo's tier: a model that does not exist first, to prove the
+    # move to the next model on a provider error.
+    "test": [
+        "opencode/no-such-model-for-the-collaudo",
+        "opencode/big-pickle",
+    ],
     "design": [
         "nvidia/moonshotai/kimi-k3.1-pro",
         "nvidia/mistralai/mistral-large-4-1t-a52b",
@@ -160,10 +166,11 @@ def set_model(model):
 
 def first_open_order():
     for line in ORDERS.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"\|\s*(\d{3}[a-z]?)\s*\|\s*open\s*\|(.*)\|", line)
+        m = re.match(r"\|\s*(\d{3}[a-z]?|T\d+)\s*\|\s*open\s*\|(.*)\|", line)
         if m:
             text = m.group(2)
-            tier = ("design" if re.search(r"\btier design\b", text)
+            tier = ("test" if re.search(r"\btier test\b", text)
+                    else "design" if re.search(r"\btier design\b", text)
                     else 2 if re.search(r"\btier 2\b", text) else 1)
             return m.group(1), tier
     return None, None
@@ -230,7 +237,7 @@ def fingerprint(num):
 def rows(status):
     out = []
     for line in ORDERS.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"\|\s*(\d{3}[a-z]?)\s*\|\s*" + status + r"\s*\|", line)
+        m = re.match(r"\|\s*(\d{3}[a-z]?|T\d+)\s*\|\s*" + status + r"\s*\|", line)
         if m:
             out.append(m.group(1))
     return out
