@@ -15,6 +15,9 @@ use crate::save::SaveBalance;
 const THOUGHT_JSON: &str = include_str!("../../../balance/thought.json");
 /// The ball's physics: the thought reads the same gravity as the engine.
 const BALL_JSON: &str = include_str!("../../../balance/ball.json");
+/// The real worth of each zone (`balance/zone_worth.json`), measured before
+/// anything is chosen: the starting knowledge of every player.
+const ZONE_WORTH_JSON: &str = include_str!("../../../balance/zone_worth.json");
 
 /// The thought's declared values (`balance/thought.json`).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -188,6 +191,54 @@ impl ThoughtBalance {
         t.air_keep = (f64::from(ball.air_friction_milli) / 1000.0).clamp(0.0, 0.999_999);
         t.goal_width_cm = 2 * crate::laws::law1().goal_half_width_cm;
         t
+    }
+}
+
+/// The real worth of each zone (`balance/zone_worth.json`).
+///
+/// The share of a side's acts from a zone after which the same possession
+/// scores, by tenth of the length from the side's own goal, flank and
+/// inside. The same table for every player until he reads it with his own
+/// game reading (order 003).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct ZoneWorth {
+    inside: [f64; 10],
+    flank: [f64; 10],
+}
+
+impl ZoneWorth {
+    /// Loads the embedded table once, like [`ThoughtBalance::load`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded JSON is invalid; `embedded_zone_worth_is_valid`
+    /// catches it at test time.
+    #[must_use]
+    pub fn load() -> Self {
+        static CACHE: std::sync::LazyLock<ZoneWorth> = std::sync::LazyLock::new(ZoneWorth::parse);
+        *CACHE
+    }
+
+    fn parse() -> Self {
+        serde_json::from_str(ZONE_WORTH_JSON).expect("embedded zone worth file is valid JSON")
+    }
+
+    /// The worth of the zone `along_cm` from the side's own goal and
+    /// `across_cm` from a touchline, on a `length_cm` by `width_cm` field.
+    /// Flank is the outer fifth on either side, as in the probe.
+    #[must_use]
+    pub fn worth(&self, along_cm: i32, across_cm: i32, length_cm: i32, width_cm: i32) -> f64 {
+        let length = length_cm.max(1);
+        let along = i64::from(along_cm.clamp(0, length - 1));
+        let tenth = usize::try_from((along * 10 / i64::from(length)).clamp(0, 9)).unwrap_or(0);
+        let across = i64::from(across_cm) * 5;
+        let width = i64::from(width_cm);
+        let row = if across < width || across > 4 * width {
+            &self.flank
+        } else {
+            &self.inside
+        };
+        row[tenth]
     }
 }
 
@@ -453,6 +504,28 @@ mod tests {
         let t = ThoughtBalance::load();
         assert_eq!(t.goal_width_cm, 732);
         assert!(t.possession_value > 0.0 && t.possession_value < 1.0);
+    }
+
+    #[test]
+    fn embedded_zone_worth_is_valid() {
+        let z = ZoneWorth::load();
+        for cell in z.inside.iter().chain(z.flank.iter()) {
+            assert!(*cell > 0.0 && *cell < 1.0, "cell {cell}");
+        }
+    }
+
+    /// The source's table rises from our own goal towards theirs: a position
+    /// twenty metres up the pitch is worth more than one in our own box.
+    #[test]
+    fn the_table_rises_from_the_own_goal_to_the_opponents() {
+        let z = ZoneWorth::load();
+        let (length, width) = (10_500, 6_800);
+        let own = z.worth(525, 3_400, length, width);
+        let far = z.worth(9_975, 3_400, length, width);
+        assert!(far > own, "far {far}, own {own}");
+        let own_flank = z.worth(525, 100, length, width);
+        let far_flank = z.worth(9_975, 100, length, width);
+        assert!(far_flank > own_flank, "far {far_flank}, own {own_flank}");
     }
 
     /// A ground ball slows down and stops: far enough, it never arrives.

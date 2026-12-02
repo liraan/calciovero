@@ -1,0 +1,6 @@
+{
+  "inside": [0.00161, 0.00268, 0.00417, 0.00595, 0.00594, 0.00829, 0.00935, 0.01731, 0.04449, 0.07171],
+  "flank": [0.00150, 0.00224, 0.00290, 0.00486, 0.00542, 0.00578, 0.00769, 0.00869, 0.00908, 0.00843],
+  "_note": "What a zone is worth: the share of a side's acts from that zone after which the same possession scores, as a fraction (the probe's percentages divided by 100). Ten cells per column, from the side's own goal tenth to the opponents'; flank is the outer fifth of the width on either side, inside the middle three fifths, as in the probe. A goal belongs to a possession when the scoring side's Goal event falls after the act and before the other side's next on-ball act. No behaviour reads this table yet (chain order 002): it is the declared starting knowledge of order 003, whose `space_value` will read it. Nothing here is fitted to an engine metric (A5-bis).",
+  "_source": "Measured 2026-12-02 (chain order 001) with `tools/ds-reference/probes/wyscout_possession_value.py` on the Wyscout soccer-logs, Serie A 2017-18, 380 matches: `~/wyscout/events_Italy.json`, Pappalardo, Cintia, Rossi et al. (2019), Scientific Data 6, 236, doi:10.1038/s41597-019-0247-7, data doi:10.6084/m9.figshare.c.4415000, CC BY 4.0. The 'goal after' column of the probe, one cell per tenth of the length from the side's own goal and flank/inside; grade 1, a direct source."
+}
