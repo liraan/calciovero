@@ -43,7 +43,7 @@ C) <option, if any>
 Consigliata: <letter> (<one line why>)
 ```
 
-The watchdog posts it to the session "Chain questions" and copies his answers ("Q-3 B", any words he adds) into `target/chain-answers.md`. At every round read that file: an answered question unblocks its order (carry out the answer and record it as a DD line in `context/STATE.md` when you merge); an unanswered one keeps its order waiting. Never answer one yourself.
+The watchdog posts it to the session "Catena - coordinatore <-> Claude / te" (the one line to him) and copies his answers ("Q-3 B", any words he adds) into `target/chain-answers.md`. At every round read that file: an answered question unblocks its order (carry out the answer and record it as a DD line in `context/STATE.md` when you merge); an unanswered one keeps its order waiting. Never answer one yourself.
 
 ## Talking to Claude Code, or to the maintainer when Claude Code is away
 

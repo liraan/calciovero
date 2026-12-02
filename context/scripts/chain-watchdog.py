@@ -320,21 +320,20 @@ def ask(st):
     session (e.g. "Q-3 B") is appended to target/chain-answers.md, which the
     coordinator reads."""
     text = QUESTIONS.read_text(encoding="utf-8") if QUESTIONS.exists() else ""
-    sid = st.get("questions_session")
+    sid = st.get("dialogue_session")
     blocks = re.split(r"(?m)^(?=## Q-)", text)
     asked = set(st.get("asked", []))
     new = [b.strip() for b in blocks if b.startswith("## Q-") and b.split()[1] not in asked]
     if new:
         if sid is None:
-            sid = api("POST", "/api/session", {"title": "Catena - domande per te (rispondi qui: Q-n A/B/C)"})["id"]
-            st["questions_session"] = sid
+            return  # the line is opened by dialogue() first
         for b in new:
             api("POST", f"/api/session/{sid}/prompt", {"text": MARK + (
                 "A doctrine question for the maintainer. Do not act on it and use no tool: "
                 "reply only: waiting for the maintainer's answer (e.g. 'Q-1 B').\n\n" + b)})
             asked.add(b.split()[1])
             say(f"asked {b.split()[1]}")
-            notify(f"C'e' una domanda per te ({b.split()[1]}): apri 'Catena - domande per te'")
+            notify(f"C'e' una domanda per te ({b.split()[1]}): apri 'Catena - coordinatore <-> Claude / te'")
         st["asked"] = sorted(asked)
     if sid is None:
         return
@@ -342,10 +341,10 @@ def ask(st):
     for m in api("GET", f"/api/session/{sid}/message?limit=50") or []:
         if m.get("type") != "user" or m["id"] in seen:
             continue
+        body = ((m.get("text") or (m.get("payload") or {}).get("text")) or "").strip()
+        if not re.match(r"(\[Claude Code\] )?Q-\d+", body):
+            continue  # not an answer: dialogue() takes it
         seen.add(m["id"])
-        body = (m.get("payload") or {}).get("text") or ""
-        if body.startswith(MARK) or not body.strip():
-            continue
         with ANSWERS.open("a", encoding="utf-8") as f:
             f.write(time.strftime("%Y-%m-%d %H:%M ") + body.strip().splitlines()[0][:500] + "\n")
         say("answer recorded")
@@ -373,7 +372,7 @@ def collect_design(st):
         if m.get("type") != "user" or m["id"] in seen:
             continue
         seen.add(m["id"])
-        body = (m.get("payload") or {}).get("text") or ""
+        body = (m.get("text") or (m.get("payload") or {}).get("text")) or ""
         if body.startswith(MARK) or not body.strip():
             continue
         with DESIGN_REQUESTS.open("a", encoding="utf-8") as f:
@@ -400,7 +399,7 @@ def dialogue(st):
     "[Claude Code] ") go to target/coordinator-inbox.md, which the coordinator reads."""
     sid = st.get("dialogue_session")
     if sid is None:
-        sid = api("POST", "/api/session", {"title": "Catena - coordinatore <-> Claude / te"})["id"]
+        sid = api("POST", "/api/session", {"title": "Catena - coordinatore <-> Claude / te (domande: rispondi Q-n A/B/C)"})["id"]
         st["dialogue_session"] = sid
     text = OUTBOX.read_text(encoding="utf-8") if OUTBOX.exists() else ""
     sent = set(st.get("outbox_sent", []))
@@ -421,8 +420,8 @@ def dialogue(st):
         if m.get("type") != "user" or m["id"] in seen:
             continue
         seen.add(m["id"])
-        body = ((m.get("payload") or {}).get("text") or "").strip()
-        if body.startswith(MARK) or not body:
+        body = ((m.get("text") or (m.get("payload") or {}).get("text")) or "").strip()
+        if body.startswith(MARK) or not body or re.match(r"(\[Claude Code\] )?Q-\d+", body):
             continue
         who = "Claude Code" if body.startswith(CLAUDE) else "maintainer"
         with INBOX.open("a", encoding="utf-8") as f:
