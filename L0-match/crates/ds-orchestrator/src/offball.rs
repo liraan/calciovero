@@ -245,7 +245,10 @@ fn reaches(f: &ThreatFacts, carrier: (i32, i32), man: (i32, i32)) -> f64 {
     let kick = ds_calculator::kick::KickBalance::load();
     let imagined = |at: (i32, i32), mate: bool| ds_calculator::thought::Imagined {
         at,
+        vel: (0.0, 0.0),
         speed: thought.believed_speed_cm_per_tick,
+        accel: thought.believed_accel_cm_per_tick2,
+        reach: f64::from(ds_calculator::duel::DuelBalance::load().reach_cm),
         reaction: thought.believed_reaction_ticks,
         mate,
     };
@@ -931,7 +934,10 @@ mod tests {
 
     fn facts(ours: Vec<(i32, i32)>, man: Option<(i32, i32)>) -> ThreatFacts {
         ThreatFacts {
-            opponents: vec![(5000, 3400), (6500, 3400)],
+            // The man he reads is among the opponents he sees, where he
+            // sees him (DD-137: before, a man perceived at 6000 had nobody
+            // standing there, and only the constant pace hid it).
+            opponents: vec![(5000, 3400), man.unwrap_or((6500, 3400))],
             me: (4500, 3400),
             carrier: (5000, 3400),
             man,

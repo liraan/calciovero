@@ -15,6 +15,7 @@ use crate::save::SaveBalance;
 const THOUGHT_JSON: &str = include_str!("../../../balance/thought.json");
 /// The ball's physics: the thought reads the same gravity as the engine.
 const BALL_JSON: &str = include_str!("../../../balance/ball.json");
+const MOVEMENT_JSON: &str = include_str!("../../../balance/movement.json");
 
 /// The thought's declared values (`balance/thought.json`).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -26,8 +27,15 @@ pub struct ThoughtBalance {
     pub possession_value: f64,
     /// The forecast samples a ball's path every this many cm.
     pub forecast_step_cm: i32,
-    /// The speed he believes the others run at, cm/tick.
+    /// The top speed he believes the others reach, cm/tick: the engine's
+    /// average man (the middle of `movement.json`'s top speeds; DD-137,
+    /// SIM 261: before, a declared 6,5 m/s from the moment he reacted).
+    #[serde(skip)]
     pub believed_speed_cm_per_tick: f64,
+    /// The acceleration he believes the others have, cm/tick²: the engine's
+    /// average man (the middle of `movement.json`'s accelerations, DD-137).
+    #[serde(skip)]
+    pub believed_accel_cm_per_tick2: f64,
     /// The time he believes the others take to move, ticks.
     pub believed_reaction_ticks: f64,
     /// A forecast with this many ticks to spare is sure.
@@ -91,9 +99,7 @@ impl ThoughtBalance {
         } else {
             0.0
         };
-        self.confidence(
-            self.trust_ticks - react - run_cm / self.believed_speed_cm_per_tick.max(1.0),
-        )
+        self.confidence(self.trust_ticks - react - self.run_ticks(run_cm, 0.0))
     }
 
     /// How far ahead a player of this `anticipation` imagines, cm (plan
@@ -116,10 +122,47 @@ impl ThoughtBalance {
     /// the pace he believes.
     #[must_use]
     pub fn race(&self, my_cm: f64, my_pace: f64, their_cm: f64) -> f64 {
-        let mine = my_cm / my_pace.max(1.0);
-        let theirs =
-            self.believed_reaction_ticks + their_cm / self.believed_speed_cm_per_tick.max(1.0);
+        // DD-137: both run as the engine runs a man, accelerating up to
+        // their pace: his own he knows, theirs is the engine's average man.
+        let mine = run_ticks(my_cm, 0.0, my_pace, self.believed_accel_cm_per_tick2);
+        let theirs = self.arrival_ticks(their_cm, 0.0);
         self.confidence(theirs - mine)
+    }
+
+    /// How many ticks a man takes to run `run_cm`, already moving at
+    /// `toward` cm/tick towards the point, as the engine's average man
+    /// runs: he accelerates up to his top speed (DD-137, SIM 261; before,
+    /// at a constant believed pace from a standstill).
+    #[must_use]
+    pub fn run_ticks(&self, run_cm: f64, toward: f64) -> f64 {
+        run_ticks(
+            run_cm,
+            toward,
+            self.believed_speed_cm_per_tick,
+            self.believed_accel_cm_per_tick2,
+        )
+    }
+
+    /// The ticks before a man still to react reaches a point `run_cm`
+    /// away, moving at `toward` cm/tick towards it (DD-137).
+    #[must_use]
+    pub fn arrival_ticks(&self, run_cm: f64, toward: f64) -> f64 {
+        let rem = toward
+            .mul_add(-self.believed_reaction_ticks, run_cm)
+            .max(0.0);
+        self.believed_reaction_ticks + self.run_ticks(rem, toward.max(0.0))
+    }
+
+    /// How far a man runs in `ticks`, from `toward` cm/tick, as the
+    /// engine's average man (DD-137): the inverse of [`Self::run_ticks`].
+    #[must_use]
+    pub fn covered_cm(&self, ticks: f64, toward: f64) -> f64 {
+        covered_cm(
+            ticks,
+            toward,
+            self.believed_speed_cm_per_tick,
+            self.believed_accel_cm_per_tick2,
+        )
     }
 
     /// Where he expects the keeper to stand off his line, cm, along the
@@ -181,9 +224,23 @@ impl ThoughtBalance {
             gravity_cm_per_tick2: f64,
             air_friction_milli: i32,
         }
+        #[derive(Deserialize)]
+        struct Movement {
+            accel_min_cm_per_tick2: f64,
+            accel_max_cm_per_tick2: f64,
+            top_speed_min_cm_per_tick: f64,
+            top_speed_max_cm_per_tick: f64,
+        }
         let mut t: Self =
             serde_json::from_str(THOUGHT_JSON).expect("embedded thought file is valid JSON");
         let ball: Ball = serde_json::from_str(BALL_JSON).expect("embedded ball file is valid JSON");
+        let mv: Movement =
+            serde_json::from_str(MOVEMENT_JSON).expect("embedded movement file is valid JSON");
+        // DD-137: the others are imagined as the engine's average man.
+        t.believed_speed_cm_per_tick =
+            f64::midpoint(mv.top_speed_min_cm_per_tick, mv.top_speed_max_cm_per_tick);
+        t.believed_accel_cm_per_tick2 =
+            f64::midpoint(mv.accel_min_cm_per_tick2, mv.accel_max_cm_per_tick2);
         t.gravity_cm_per_tick2 = ball.gravity_cm_per_tick2;
         t.air_keep = (f64::from(ball.air_friction_milli) / 1000.0).clamp(0.0, 0.999_999);
         t.goal_width_cm = 2 * crate::laws::law1().goal_half_width_cm;
@@ -197,12 +254,108 @@ impl ThoughtBalance {
 pub struct Imagined {
     /// Where he is, cm.
     pub at: (i32, i32),
-    /// The speed the actor believes he has, cm/tick.
+    /// How the actor sees him moving, cm/tick (DD-137; zero when unseen).
+    pub vel: (f64, f64),
+    /// The top speed the actor believes he reaches, cm/tick.
     pub speed: f64,
+    /// The acceleration the actor believes he has, cm/tick² (DD-137).
+    pub accel: f64,
+    /// How far from his body he meets a ball, cm: he reaches the ball when
+    /// it comes within it, not when it touches his centre (DD-137, the
+    /// revision of SIM 263; the engine meets a ball within a player's reach).
+    pub reach: f64,
     /// How long before he moves, ticks.
     pub reaction: f64,
     /// Whether he is on the actor's side.
     pub mate: bool,
+}
+
+impl Imagined {
+    /// The share of his motion that goes towards `point`, cm/tick, and the
+    /// run there, cm.
+    fn towards(&self, point: (i32, i32)) -> (f64, f64) {
+        let (dx, dy) = (
+            f64::from(point.0 - self.at.0),
+            f64::from(point.1 - self.at.1),
+        );
+        let run = dmath::hypot(dx, dy);
+        let toward = if run > 0.0 {
+            self.vel.0.mul_add(dx, self.vel.1 * dy) / run
+        } else {
+            0.0
+        };
+        (toward, run)
+    }
+
+    /// The ticks before he reaches `point` (DD-137, SIM 261): while he
+    /// reacts he goes on as he was moving; then he runs to it from the
+    /// share of his motion that already goes there, accelerating up to his
+    /// top speed. Before, every man stood still and ran at a constant pace.
+    #[must_use]
+    pub fn arrival(&self, point: (i32, i32)) -> f64 {
+        let (toward, run) = self.towards(point);
+        let run = (run - self.reach).max(0.0);
+        let rem = toward.mul_add(-self.reaction, run).max(0.0);
+        self.reaction + run_ticks(rem, toward.max(0.0), self.speed, self.accel)
+    }
+
+    /// How far towards `point` he gets in `ticks` (DD-137): his reaction
+    /// first, at the motion he had, then his run.
+    #[must_use]
+    pub fn covered_towards(&self, point: (i32, i32), ticks: f64) -> f64 {
+        let (toward, _) = self.towards(point);
+        let reacting = ticks.clamp(0.0, self.reaction.max(0.0));
+        let running = covered_cm(
+            (ticks - self.reaction).max(0.0),
+            toward.max(0.0),
+            self.speed,
+            self.accel,
+        );
+        toward.mul_add(reacting, running)
+    }
+}
+
+/// How many ticks a run of `run_cm` takes, starting at `v0` cm/tick and
+/// accelerating at `accel` cm/tick² up to `top` cm/tick (DD-137).
+#[must_use]
+pub fn run_ticks(run_cm: f64, v0: f64, top: f64, accel: f64) -> f64 {
+    let top = top.max(1.0);
+    let v0 = v0.clamp(0.0, top);
+    if run_cm <= 0.0 {
+        return 0.0;
+    }
+    // No acceleration given: the constant pace of before (tests, probes).
+    if accel <= 0.0 {
+        return run_cm / top;
+    }
+    let t_acc = (top - v0) / accel;
+    let d_acc = (accel / 2.0 * t_acc).mul_add(t_acc, v0 * t_acc);
+    if run_cm <= d_acc {
+        ((2.0 * accel).mul_add(run_cm, v0 * v0).sqrt() - v0) / accel
+    } else {
+        t_acc + (run_cm - d_acc) / top
+    }
+}
+
+/// How far a run starting at `v0` cm/tick and accelerating at `accel`
+/// cm/tick² up to `top` cm/tick goes in `ticks` (DD-137).
+#[must_use]
+pub fn covered_cm(ticks: f64, v0: f64, top: f64, accel: f64) -> f64 {
+    let top = top.max(1.0);
+    let v0 = v0.clamp(0.0, top);
+    if ticks <= 0.0 {
+        return 0.0;
+    }
+    if accel <= 0.0 {
+        return top * ticks;
+    }
+    let t_acc = (top - v0) / accel;
+    if ticks <= t_acc {
+        (accel / 2.0 * ticks).mul_add(ticks, v0 * ticks)
+    } else {
+        let d_acc = (accel / 2.0 * t_acc).mul_add(t_acc, v0 * t_acc);
+        top.mul_add(ticks - t_acc, d_acc)
+    }
 }
 
 /// Who reaches a ball first, and where.
@@ -271,10 +424,7 @@ pub fn who_first(
             from.0 + (dx * t).round() as i32,
             from.1 + (dy * t).round() as i32,
         );
-        let arrival = |p: &Imagined| {
-            let run = dmath::hypot(f64::from(p.at.0 - point.0), f64::from(p.at.1 - point.1));
-            p.reaction + run / p.speed.max(1.0)
-        };
+        let arrival = |p: &Imagined| p.arrival(point);
         let mut best: Option<(usize, f64)> = None;
         for (i, p) in players.iter().enumerate() {
             let a = arrival(p);
@@ -390,7 +540,7 @@ pub fn lob_chance(
         t.gravity_cm_per_tick2 / 2.0 * at_keeper * (flight - at_keeper),
     );
     let over = (0.5 + (height - t.believed_keeper_reach_cm) / 100.0).clamp(0.0, 1.0);
-    let back = t.believed_reaction_ticks + keeper_off_cm / t.believed_speed_cm_per_tick.max(1.0);
+    let back = t.arrival_ticks(keeper_off_cm, 0.0);
     let beaten = over * t.confidence(back - flight);
     let half = f64::from(t.goal_width_cm) / 2.0;
     let spread = distance_cm * kick.error_rad(0.5, 0.75, power, 0.0);
@@ -399,6 +549,74 @@ pub fn lob_chance(
 
 #[cfg(test)]
 mod tests {
+
+    /// Twin (DD-137, SIM 261): the same defender beside the same pass, the
+    /// same place; only how he is seen moving changes, standing or running
+    /// towards the lane. Running, he is believed there sooner; standing, he
+    /// must accelerate, and a short run takes longer than at a constant top
+    /// pace. Before, the motion was not read and both were the same man.
+    #[test]
+    fn a_defender_running_at_the_lane_is_believed_there_sooner() {
+        use super::{Imagined, ThoughtBalance};
+        let t = ThoughtBalance::load();
+        let still = Imagined {
+            at: (1500, 600),
+            vel: (0.0, 0.0),
+            speed: t.believed_speed_cm_per_tick,
+            accel: t.believed_accel_cm_per_tick2,
+            reach: 0.0,
+            reaction: t.believed_reaction_ticks,
+            mate: false,
+        };
+        let running = Imagined {
+            vel: (0.0, -60.0),
+            ..still
+        };
+        let point = (1500, 0);
+        assert!(
+            running.arrival(point) < still.arrival(point),
+            "running {} against standing {}",
+            running.arrival(point),
+            still.arrival(point)
+        );
+        let flat = t.believed_reaction_ticks + 600.0 / t.believed_speed_cm_per_tick;
+        assert!(
+            still.arrival(point) > flat,
+            "from a standstill he accelerates: {} against {flat}",
+            still.arrival(point)
+        );
+    }
+
+    /// Twin (DD-137, the revision of SIM 263): the same defender, the same
+    /// place beside the lane, standing; only whether his reach is read
+    /// changes. He meets the ball when it comes within his reach, so he is
+    /// believed there sooner; before, he had to bring his centre onto the
+    /// ball's point, and a man a stride from the lane was believed late.
+    #[test]
+    fn a_defender_meets_the_ball_within_his_reach() {
+        use super::{Imagined, ThoughtBalance};
+        let t = ThoughtBalance::load();
+        let bare = Imagined {
+            at: (1500, 150),
+            vel: (0.0, 0.0),
+            speed: t.believed_speed_cm_per_tick,
+            accel: t.believed_accel_cm_per_tick2,
+            reach: 0.0,
+            reaction: t.believed_reaction_ticks,
+            mate: false,
+        };
+        let reaching = Imagined {
+            reach: 100.0,
+            ..bare
+        };
+        let point = (1500, 0);
+        assert!(
+            reaching.arrival(point) < bare.arrival(point),
+            "with his reach {} against without {}",
+            reaching.arrival(point),
+            bare.arrival(point)
+        );
+    }
 
     /// Twin test (ADR-057, risk management): the same uncertain option, a
     /// space worth more if it comes off, the opponents' if it does not; the
@@ -442,6 +660,9 @@ mod tests {
     fn me(at: (i32, i32), mate: bool) -> Imagined {
         Imagined {
             at,
+            vel: (0.0, 0.0),
+            accel: 0.0,
+            reach: 0.0,
             speed: 60.0,
             reaction: 2.0,
             mate,
@@ -504,7 +725,10 @@ mod tests {
     #[test]
     fn the_fast_twin_wins_the_race() {
         let t = ThoughtBalance::load();
-        let fast = t.race(1500.0, 85.0, 1500.0);
+        // The fastest man of the engine (`movement.json`'s top speed, 100)
+        // against the engine's average man the race now believes (DD-137;
+        // 85 was fast against the declared 65 of before).
+        let fast = t.race(1500.0, 100.0, 1500.0);
         let slow = t.race(1500.0, 40.0, 1500.0);
         assert!(fast > 0.7 && slow < 0.3, "fast {fast}, slow {slow}");
     }

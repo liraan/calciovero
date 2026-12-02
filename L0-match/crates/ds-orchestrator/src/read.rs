@@ -271,6 +271,26 @@ fn lob_landing(scene: &PerceivedScene, d: f64, flight: f64) -> f64 {
     d / carried * dmath::powf(a, flight)
 }
 
+/// When he believes the man `id`, standing at `at`, reaches `point`: as he
+/// sees him moving, the engine's average man (DD-137, SIM 261).
+fn seen_arrival(scene: &PerceivedScene, id: PlayerId, at: (i32, i32), point: (i32, i32)) -> f64 {
+    let t = &mind().thought;
+    let vel = scene
+        .motion
+        .get(&id)
+        .map_or((0.0, 0.0), |m| (f64::from(m.0), f64::from(m.1)));
+    ds_calculator::thought::Imagined {
+        at,
+        vel,
+        speed: t.believed_speed_cm_per_tick,
+        accel: t.believed_accel_cm_per_tick2,
+        reach: scene.reception.reach_cm,
+        reaction: t.believed_reaction_ticks,
+        mate: false,
+    }
+    .arrival(point)
+}
+
 /// Where a lofted pass from `from` to `to` is lost if nobody takes it where
 /// it comes down: it runs on along its line as fast as the air left it (no
 /// bounce, the ball's declared physics), into his own goal if it goes there
@@ -381,7 +401,7 @@ fn controls(
         .iter()
         .filter(|p| !p.mate)
         .map(|p| {
-            let run = (ticks - p.reaction).max(0.0) * p.speed;
+            let run = p.covered_towards(at, ticks);
             ((distance_squared(p.at, at) as f64).sqrt() - run).max(0.0)
         })
         .fold(f64::INFINITY, f64::min);
@@ -640,12 +660,20 @@ fn carry_salience(
     } else {
         m.thought.believed_speed_cm_per_tick
     };
-    let mine = step / own_pace;
+    // DD-137: he too runs as the engine runs a man, accelerating up to his
+    // own pace with the ball, as the opponents are believed to; a constant
+    // pace for him against accelerating opponents would favour every carry.
+    let mine = ds_calculator::thought::run_ticks(
+        step,
+        0.0,
+        own_pace,
+        m.thought.believed_accel_cm_per_tick2,
+    );
     let theirs = opponents
         .iter()
         .map(|o| {
             let run = dmath::hypot(f64::from(o.0 - ahead.0), f64::from(o.1 - ahead.1));
-            m.thought.believed_reaction_ticks + run / m.thought.believed_speed_cm_per_tick
+            m.thought.arrival_ticks(run, 0.0)
         })
         .fold(f64::INFINITY, f64::min);
     let confidence = m.thought.confidence(theirs - mine);
@@ -695,9 +723,29 @@ fn imagined(scene: &PerceivedScene) -> Vec<ds_calculator::thought::Imagined> {
                 continue;
             }
             if let Some(at) = scene.positions.get(id).copied() {
+                // DD-137: as he sees him moving, the engine's average man.
+                let vel = scene
+                    .motion
+                    .get(id)
+                    .map_or((0.0, 0.0), |m| (f64::from(m.0), f64::from(m.1)));
+                // How far he meets a ball: what the passer believes of an
+                // opponent (`duel.json`), of a mate what he knows of him.
+                let reach = if mate {
+                    scene
+                        .reception
+                        .ball_reach
+                        .get(id)
+                        .copied()
+                        .unwrap_or(scene.reception.reach_cm)
+                } else {
+                    scene.reception.reach_cm
+                };
                 v.push(ds_calculator::thought::Imagined {
                     at,
+                    vel,
                     speed: t.believed_speed_cm_per_tick,
+                    accel: t.believed_accel_cm_per_tick2,
+                    reach,
                     reaction: t.believed_reaction_ticks,
                     mate,
                 });
@@ -959,10 +1007,13 @@ fn shot_clear(
                 f64::from(p.at.0 - pos.0) * dx,
             );
             let at = (along / f64::mul_add(dy, dy, dx * dx).max(1.0)).clamp(0.0, 1.0);
-            let run = point_to_segment_distance_cm(pos, goal, p.at);
+            #[allow(clippy::cast_possible_truncation)] // cm on a pitch
+            let meet = (
+                pos.0 + (at * dx).round() as i32,
+                pos.1 + (at * dy).round() as i32,
+            );
             let ball = at * dmath::hypot(dx, dy) / speed;
-            m.thought
-                .confidence(p.reaction + run / p.speed.max(1.0) - ball)
+            m.thought.confidence(p.arrival(meet) - ball)
         }
     }
 }
@@ -1468,18 +1519,13 @@ fn clear_candidate(
                 scene,
                 m.kick.speed_ref_cm_per_tick,
                 kick_pressure(pos, scene, balance, 0),
-            ) / m.thought.believed_speed_cm_per_tick;
+            );
+            let spread = m.thought.run_ticks(spread, 0.0);
             let first = |mate: bool| {
                 players
                     .iter()
                     .filter(|p| p.mate == mate)
-                    .map(|p| {
-                        let run = dmath::hypot(
-                            f64::from(p.at.0 - landing.0),
-                            f64::from(p.at.1 - landing.1),
-                        );
-                        (p.reaction + run / p.speed.max(1.0)).max(flight)
-                    })
+                    .map(|p| p.arrival(landing).max(flight))
                     .fold(f64::INFINITY, f64::min)
             };
             let sure = m.thought.confidence(first(false) - first(true) - spread);
@@ -1743,8 +1789,9 @@ fn pass_candidates(
         // While it rolls he goes to it (his reach, and the ground he covers
         // once he has reacted, at the pace the passer believes).
         let rolling = m.kick.rolling_ticks(d, v0, scene.ground_keep);
-        let cover = m.thought.believed_speed_cm_per_tick
-            * (rolling - m.thought.believed_reaction_ticks).max(0.0);
+        let cover = m
+            .thought
+            .covered_cm((rolling - m.thought.believed_reaction_ticks).max(0.0), 0.0);
         let found = scene.reception.ball_reach.get(id).map_or(1.0, |reach| {
             let within = reach + cover;
             if across > within {
@@ -1795,12 +1842,11 @@ fn pass_candidates(
             // The loft is struck under the kick's pressure, as the engine
             // resolves every pass (SIM 238, #3); `pressure` stays the felt
             // pressure that grades the decision, not the error of this kick.
-            let spread = d * own_pass_spread(scene, v0, pass_error_pressure(pos, scene, balance))
-                / m.thought.believed_speed_cm_per_tick;
-            let arrival = |p: &ds_calculator::thought::Imagined| {
-                let run = dmath::hypot(f64::from(p.at.0 - tpos.0), f64::from(p.at.1 - tpos.1));
-                (p.reaction + run / p.speed.max(1.0)).max(flight)
-            };
+            let spread = m.thought.run_ticks(
+                d * own_pass_spread(scene, v0, pass_error_pressure(pos, scene, balance)),
+                0.0,
+            );
+            let arrival = |p: &ds_calculator::thought::Imagined| p.arrival(tpos).max(flight);
             let best = |mate: bool| {
                 players
                     .iter()
@@ -1825,12 +1871,7 @@ fn pass_candidates(
                     .opponents
                     .iter()
                     .filter_map(|o| scene.positions.get(o).map(|at| (o, *at)))
-                    .filter(|(_, at)| {
-                        let run = dmath::hypot(f64::from(at.0 - tpos.0), f64::from(at.1 - tpos.1));
-                        m.thought.believed_reaction_ticks
-                            + run / m.thought.believed_speed_cm_per_tick.max(1.0)
-                            <= flight
-                    })
+                    .filter(|(o, at)| seen_arrival(scene, **o, *at, tpos) <= flight)
                     .all(|(o, _)| scene.reception.aerial.get(o).copied().unwrap_or(0.0) < mine)
             };
             let aerial_share = || {
@@ -1839,12 +1880,7 @@ fn pass_candidates(
                     .opponents
                     .iter()
                     .filter_map(|o| scene.positions.get(o).map(|at| (o, *at)))
-                    .filter(|(_, at)| {
-                        let run = dmath::hypot(f64::from(at.0 - tpos.0), f64::from(at.1 - tpos.1));
-                        m.thought.believed_reaction_ticks
-                            + run / m.thought.believed_speed_cm_per_tick.max(1.0)
-                            <= flight
-                    })
+                    .filter(|(o, at)| seen_arrival(scene, **o, *at, tpos) <= flight)
                     .filter_map(|(o, _)| scene.reception.aerial.get(o).copied())
                     .fold(0.0, f64::max);
                 if mine + rival > 0.0 {
@@ -3025,6 +3061,9 @@ mod shot_perception_tests {
         let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
         let contender = |mate: bool| ds_calculator::thought::Imagined {
             at: (10100, 3400),
+            vel: (0.0, 0.0),
+            accel: 0.0,
+            reach: 0.0,
             speed: 30.0,
             reaction: 5.0,
             mate,
@@ -3058,6 +3097,9 @@ mod shot_perception_tests {
         let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
         let contender = |y: i32| ds_calculator::thought::Imagined {
             at: (10000, y),
+            vel: (0.0, 0.0),
+            accel: 0.0,
+            reach: 0.0,
             speed: 65.0,
             reaction: 3.0,
             mate: false,
@@ -3081,6 +3123,9 @@ mod shot_perception_tests {
         let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
         let blockers = [ds_calculator::thought::Imagined {
             at: (10100, 3400),
+            vel: (0.0, 0.0),
+            accel: 0.0,
+            reach: 0.0,
             speed: 30.0,
             reaction: 5.0,
             mate: false,
@@ -3479,7 +3524,11 @@ mod shot_perception_tests {
         #[test]
         fn the_carrier_sees_the_room_his_own_legs_cover() {
             let balance = ds_calculator::shot_choice::ShotChoiceBalance::load();
-            let opponents = [(6000, 3400)];
+            // Ahead and to one side, so that the race is to the end of his
+            // carry (DD-137: with the man standing on that end, both paces
+            // lost it, and only the old constant pace left the fast man a
+            // few hundredths).
+            let opponents = [(6500, 4400)];
             let salience = |pace| {
                 carry_salience(
                     (5000, 3400),

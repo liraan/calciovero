@@ -826,14 +826,15 @@ impl MatchState {
         let thought = ds_calculator::thought::ThoughtBalance::load();
         let ball = self.spatial.ball();
         #[allow(clippy::cast_precision_loss)]
-        let arrive = scene
-            .opponents
-            .iter()
-            .filter_map(|o| scene.positions.get(o))
-            .map(|at| distance_squared(*at, ball).isqrt() as f64)
-            .fold(f64::INFINITY, f64::min)
-            / thought.believed_speed_cm_per_tick.max(1.0)
-            + thought.believed_reaction_ticks;
+        let arrive = thought.arrival_ticks(
+            scene
+                .opponents
+                .iter()
+                .filter_map(|o| scene.positions.get(o))
+                .map(|at| distance_squared(*at, ball).isqrt() as f64)
+                .fold(f64::INFINITY, f64::min),
+            0.0,
+        );
         #[allow(clippy::cast_precision_loss)]
         let challenged = thought.confidence(decide as f64 - arrive);
         challenged.mul_add(-(1.0 - ctx.hidden.shield_confidence(id)), 1.0)
