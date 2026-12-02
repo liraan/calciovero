@@ -72,6 +72,25 @@ def say(msg):
         f.write(line + "\n")
 
 
+NTFY_TOPIC_FILE = HOME / ".config/opencode/secrets/ntfy-topic"
+
+
+def notify(line):
+    """A short generic notice to the maintainer's phone (ntfy). Only the line
+    leaves the PC: the content is read in the opencode app."""
+    if not NTFY_TOPIC_FILE.exists():
+        return
+    topic = NTFY_TOPIC_FILE.read_text().strip()
+    try:
+        req = urllib.request.Request(
+            "https://ntfy.sh/" + topic, data=line.encode("utf-8"), method="POST")
+        req.add_header("Title", "Calcio Vero")
+        urllib.request.urlopen(req, timeout=15).read()
+        say("notified: " + line)
+    except Exception as e:
+        say(f"notify failed: {e!r}")
+
+
 def api(method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(BASE + path, data=data, method=method)
@@ -228,6 +247,7 @@ def drive(st, key, models, kickoff_text, nudge_text, title):
         if not ALERT.exists():
             ALERT.write_text(f"# {title}: every free model failed or stalled.\n")
             say(f"ALERT {title}")
+            notify("La catena e' ferma: i modelli gratuiti di un livello sono esauriti")
         return
     model = models[o["model"]]
     sid = o.get("session")
@@ -314,6 +334,7 @@ def ask(st):
                 "reply only: waiting for the maintainer's answer (e.g. 'Q-1 B').\n\n" + b)})
             asked.add(b.split()[1])
             say(f"asked {b.split()[1]}")
+            notify(f"C'e' una domanda per te ({b.split()[1]}): apri 'Catena - domande per te'")
         st["asked"] = sorted(asked)
     if sid is None:
         return
@@ -392,6 +413,8 @@ def dialogue(st):
             "Reply in Italian, one line: who it is for and that the reply goes here.\n\n" + b.strip())})
         sent.add(b.split()[1])
         say(f"coordinator message {b.split()[1]} -> {to}")
+        if not claude_present():
+            notify(f"Il coordinatore ti scrive ({b.split()[1]}): apri 'Catena - coordinatore <-> Claude / te'")
     st["outbox_sent"] = sorted(sent)
     seen = set(st.get("inbox_msgs", []))
     for m in api("GET", f"/api/session/{sid}/message?limit=50") or []:
