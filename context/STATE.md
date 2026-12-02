@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `432dbfc` - "feat(chain): each ntfy channel carries its own buttons and commands"
+**Last commit verified:** `a406694` - "feat(chain): Claude Code runs without a window, reached from the phone"
 
 ## Active mandate (2026-11-16)
 
