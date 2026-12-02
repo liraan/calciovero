@@ -42,6 +42,31 @@ for a high ball, the ball itself on the grass — from perceived positions
 unchanged; the measurement is in `L0-CALIBRATION.md` §235. DD-111 is open:
 an end-to-end twin through `decide_off_ball` is still missing.
 
+## 262 — the keeper meets a team-mate's back pass with his feet (DD-138)
+
+From the analysis of every metric as an effect: 28,7% of the engine's
+shots told on target ended in a goal kick. The ball, just before it,
+was inside the posts and under the bar, 3-5 ticks after the strike: the
+shot was the attackers' direct kick from an indirect free kick in the
+keeper's goal area, which cannot score (Law 13), and that free kick was
+the keeper's handling of a team-mate's deliberate back pass (Law 12,
+DD-102): 8 in seed 42's match, where a real keeper almost never does
+it. A keeper knows the law: now a deliberate back pass running at his
+goal he meets with his feet (`keeper.rs`, `keeper_meets_the_ball`: the
+ball at his feet, in play, no offence), and one in the air he meets as
+any other man would, without his hands (`technique.rs`, the aerial
+contender). The offence stays in the code for a keeper who would handle
+one; none does now (seed 42: 8 -> 0). No number added.
+
+The guard `handling_a_back_pass_is_punished_but_the_same_claim_from_a_teammate_is_not`
+is now the twin `a_back_pass_at_his_goal_is_met_with_his_feet_another_ball_with_his_hands`
+(the same ball, keeper and touch; only the intended receiver changes):
+red before (the back pass gave an indirect free kick), green after; the
+other ball is still taken in his hands. SIM 261 is on the branch
+`sim-261-imagined-run`, not on main; 262 follows 260 here. Golden L0/L1,
+the season golden and the seeds regenerated. The measurement is in
+`L0-CALIBRATION.md` §262.
+
 ## 260 — the first man to cut a pass goes once he has seen it struck (DD-134)
 
 From the analysis of every metric as an effect (maintainer, 2026-12-01):

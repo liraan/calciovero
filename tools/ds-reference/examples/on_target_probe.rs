@@ -21,7 +21,7 @@ fn main() {
     let mut out: Vec<(i32, i32)> = Vec::new();
     for seed in first..=last {
         let m = ds_fixtures::match_fixture(seed).unwrap();
-        let length = i32::from(m.pitch.length_m) * 100;
+        let _length = i32::from(m.pitch.length_m) * 100;
         let (r, recs) =
             ds_match::simulate_from_seed_recorded(&m, seed, ds_match::MatchConfig::default());
         let mut tick_of = vec![0usize; r.events.events().len()];
@@ -63,13 +63,19 @@ fn main() {
             // high, cm (the goal is 366 cm either side, 244 high).
             if label == "GoalKick" {
                 let start = tick_of[i];
-                let cross = recs[start..]
+                if let Some(j) = ev[i + 1..]
                     .iter()
-                    .take(60)
-                    .find(|t| t.ball.position.0 <= 0 || t.ball.position.0 >= length);
-                if let Some(c) = cross {
-                    let (y, z) = (c.ball.position.1 - 3400, c.ball.position.2);
+                    .position(|n| n.event_type == EventType::GoalKick)
+                {
+                    let gk = tick_of[i + 1 + j];
+                    let before = &recs[gk.saturating_sub(1).max(start)];
+                    let (x, y, z) = before.ball.position;
+                    let y = y - 3400;
                     out.push((y, z));
+                    eprintln!(
+                        "ZC goal kick {} ticks after the shot; ball just before: x {x} y {y} z {z}",
+                        gk - start
+                    );
                 }
             }
             *next.entry(label).or_default() += 1;

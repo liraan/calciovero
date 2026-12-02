@@ -94,8 +94,14 @@ impl MatchState {
                     continue;
                 }
                 let height = self.bodies.get(&p.id).map_or(180.0, |b| b.height_cm);
-                let hands =
-                    Some(p.id) == keeper && in_keeper_box((bx, by), home, (length, width), &off);
+                // DD-138 (SIM 262): a team-mate's deliberate back pass is not
+                // his to take with his hands (Law 12), and he knows it: he
+                // meets it in the air as any other man would. Before, he
+                // reached up with his hands and the indirect free kick in his
+                // area followed.
+                let hands = Some(p.id) == keeper
+                    && in_keeper_box((bx, by), home, (length, width), &off)
+                    && !self.is_back_pass_to(p.id);
                 if ctx.hidden.aerial_reach_cm(p.id, height, hands) >= f64::from(bz) {
                     let c = AerialContender {
                         id: p.id,

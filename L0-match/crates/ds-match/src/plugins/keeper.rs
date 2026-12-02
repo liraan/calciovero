@@ -160,9 +160,16 @@ impl MatchState {
             .spatial
             .agent(gk)
             .map_or((plane_x, y_at), |a| a.position);
-        // Law 12: handling a deliberate back-pass is an offence, not a save
-        // (DD-102). Called before the save event so the record tells one act.
-        if self.is_back_pass_to(gk) && self.call_back_pass_offence(ctx, tick, gk, at) {
+        // Law 12: a team-mate's deliberate back pass is not his to take with
+        // his hands, and he knows it (DD-138, SIM 262): running at his goal,
+        // he meets it with his feet; the ball is at his feet, in play, and no
+        // offence is given. Before, he took it with his hands every time it
+        // ran at his goal, and the indirect free kick in his area followed
+        // (8 in seed 42's match; the attackers' direct shot from it could not
+        // score, and was out for a goal kick, Law 13).
+        if self.is_back_pass_to(gk) {
+            self.spatial.deflect_ball((at.0, at.1, 0), (0, 0, 0));
+            self.spatial.set_carrier(Some(gk));
             return true;
         }
         {
@@ -333,13 +340,15 @@ mod tests {
         );
     }
 
-    /// Law 12 twin (DD-102): the same ball, the same keeper, the same touch.
-    /// Only the intended receiver changes — his own keeper, or a teammate
-    /// standing on the same spot. Handling a deliberate back pass gives an
-    /// indirect free kick; the identical claim of a teammate's pass does not.
+    /// Law 12 twin (DD-102, DD-138): the same ball running at his goal, the
+    /// same keeper, the same touch. Only the intended receiver changes — his
+    /// own keeper, or a teammate standing on the same spot. A deliberate back
+    /// pass he meets with his feet: the ball is at his feet, in play, no
+    /// offence (SIM 262; before, he handled it and an indirect free kick in
+    /// his area followed). Another ball he takes in his hands.
     #[allow(clippy::cast_possible_truncation)]
     #[test]
-    fn handling_a_back_pass_is_punished_but_the_same_claim_from_a_teammate_is_not() {
+    fn a_back_pass_at_his_goal_is_met_with_his_feet_another_ball_with_his_hands() {
         let m = ds_fixtures::match_fixture(42).expect("fixture");
         let length = i32::from(m.pitch.length_m) * 100;
         let centre = i32::from(m.pitch.width_m) * 100 / 2;
@@ -385,17 +394,14 @@ mod tests {
                 centre,
                 false,
             );
-            (saved, s.restart_pass, s.in_hands)
+            (saved, s.restart_pass, s.in_hands, s.spatial.carrier())
         };
-        let (saved, restart, hands) = run(true);
+        let (saved, restart, hands, at_feet) = run(true);
         assert!(saved, "the keeper reaches the ball either way");
-        assert_eq!(
-            restart,
-            Some(crate::rules::RestartKind::IndirectFreeKick),
-            "the back pass restarts indirect, not {restart:?}"
-        );
-        assert!(hands.is_none(), "the ball is not his after the offence");
-        let (saved, restart, hands) = run(false);
+        assert_eq!(restart, None, "with his feet there is no offence");
+        assert!(hands.is_none(), "a back pass is not taken with the hands");
+        assert_eq!(at_feet, Some(gk), "the ball is at his feet, in play");
+        let (saved, restart, hands, _) = run(false);
         assert!(saved, "the keeper reaches the ball either way");
         assert_eq!(restart, None, "a teammate's pass is not an offence");
         assert_eq!(hands, Some(gk), "the keeper keeps the identical claim");
