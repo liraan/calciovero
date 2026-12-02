@@ -41,15 +41,15 @@ DD?: a doctrine choice you met and did not make, or "none"
 
 ## The models (Claude Code picks them per order; set 2026-12-02)
 
-Claude Code names the tier in the order and, when it drives opencode through its server, sets the model; opencode never changes it on its own.
+The maintainer's rule: **free models only** (cost 0 per token). Claude Code names the tier in the order and, when it drives opencode through its server, sets the model; opencode never changes it on its own. Keys are set in opencode for opencode, GitHub Copilot, Google, Scaleway, Thinking Machines, NVIDIA and Anthropic; only the free models among them are used.
 
 | tier | for | models, in order of preference |
 |---|---|---|
 | 1 | mechanical orders: probes, data files, docs, regenerations, measures | `opencode/big-pickle` (the default) → `opencode/hy4-flash-free` → `opencode/deepseek-v4.1-flash-free` (200k context: not for long sessions) |
-| 2 | a behaviour change of the engine, a cause to find, a review that failed once | `nvidia/moonshotai/kimi-k3.1-pro` (free, needs the NVIDIA key: test on first use) → `opencode/nemotron-3.5-super-vl-free` → tier 1 with the `plan` agent first, then `build` |
-| 3 | paid, only with the maintainer's yes | `opencode/deepseek-v4.1-flash` (0,12/0,48 $ per M tokens) → `opencode/claude-sonnet-5-5` or `opencode/gpt-6.2-sol` (2/10 $) |
+| 2 | a behaviour change of the engine, a cause to find, a review that failed once | `nvidia/moonshotai/kimi-k3.1-pro` → `nvidia/mistralai/mistral-large-4-1t-a52b` → `opencode/nemotron-3.5-super-vl-free` → tier 1 with the `plan` agent first, then `build` |
 
 When to move:
 - an error of the provider (401, 429, quota, model unavailable): the next model of the same tier, same order;
 - the same order rejected twice at review for its quality, or a cause not found: one tier up;
-- a session near its context limit: a new session, same model, with the order and the last report only.
+- a session near its context limit: a new session, same model, with the order and the last report only;
+- every model of a tier unavailable: stop and report; never a paid model.
