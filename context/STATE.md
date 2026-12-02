@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `6efbc47` - "feat(chain): a channel of its own for the coordination line"
+**Last commit verified:** `7b221b0` - "feat(chain): the maintainer can reply from the ntfy notice"
 
 ## Active mandate (2026-11-16)
 
