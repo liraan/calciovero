@@ -284,7 +284,7 @@ def drive(st, key, models, kickoff_text, nudge_text, title):
         first = kickoff_text + ("\n\n" + nudge_text if o.pop("resume", False) else "")
         api("POST", f"/api/session/{sid}/prompt", {"text": first})
         say(f"{title}: session {sid} on {model}")
-        notify(f"Al lavoro: {title}", priority=2)
+        notify(f"Al lavoro: {title}", priority=3)
         return
     if busy(sid):
         return
@@ -503,7 +503,7 @@ def dialogue(st):
         sent.add(b.split()[1])
         say(f"coordinator message {b.split()[1]} -> {to}")
         if claude_present():
-            notify(f"Il coordinatore scrive a Claude ({b.split()[1]})", priority=2)
+            notify(f"Il coordinatore scrive a Claude ({b.split()[1]})", priority=3)
         else:
             notify(f"Il coordinatore ti scrive ({b.split()[1]}): apri 'Catena - coordinatore <-> Claude / te'")
     st["outbox_sent"] = sorted(sent)
@@ -672,13 +672,20 @@ def main():
     if "orders" in st:  # the first state form
         st.setdefault("jobs", {}).update(st.pop("orders"))
     say("watchdog up")
+    last_tick = 0.0
     while True:
         try:
-            tick(st)
+            if time.time() - last_tick >= EVERY_S:
+                last_tick = time.time()
+                tick(st)
+            else:
+                # The phone is read every minute: answers and commands do not
+                # wait for the work's five-minute round.
+                ntfy_replies(st)
         except Exception as e:  # keep watching; the log says what failed
             say(f"error: {e!r}")
         STATE.write_text(json.dumps(st, indent=2), encoding="utf-8")
-        time.sleep(EVERY_S)
+        time.sleep(60)
 
 
 if __name__ == "__main__":
