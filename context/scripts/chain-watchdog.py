@@ -717,6 +717,40 @@ def to_claude_channel(line, priority=3):
 CLAUDE_PROC = {}
 
 
+def remote_control_pids():
+    out = subprocess.run(
+        ["powershell", "-NoProfile", "-Command",
+         "Get-CimInstance Win32_Process -Filter \"Name = 'claude.exe'\" | "
+         "Where-Object { $_.CommandLine -match 'remote-control' } | "
+         "ForEach-Object { $_.ProcessId }"],
+        capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return [p for p in out.stdout.split() if p.isdigit()]
+
+
+def remote_control(st):
+    """Remote Control on only while Claude Code has credit: off while the
+    headless runs rest after a failure, on again when a run succeeds."""
+    pids = remote_control_pids()
+    resting = time.time() < st.get("claude_rest_until", 0)
+    if resting and pids:
+        for p in pids:
+            subprocess.run(["taskkill", "/PID", p, "/T", "/F"], capture_output=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        say("Remote Control off: no credit")
+        to_claude_channel("Remote Control spento: il credito di Claude Code e' esaurito. "
+                          "Si riaccende da solo quando torna.", 4)
+    elif not resting and not pids and not st.get("claude_failed_last"):
+        subprocess.Popen(
+            [shutil.which("claude") or str(HOME / ".local/bin/claude.exe"),
+             "remote-control", "--name", "Calcio Vero"],
+            cwd=str(TARGET.parent), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        say("Remote Control on")
+        if st.get("rc_was_off"):
+            to_claude_channel("Remote Control riacceso: Claude Code ha di nuovo credito.")
+    st["rc_was_off"] = resting
+
+
 def claude_headless(st):
     """Claude Code without a window (the maintainer, 2026-12-02): started when
     a report, a coordinator message or a maintainer's message to him arrives
@@ -732,9 +766,11 @@ def claude_headless(st):
         tail = out[st.get("claude_log_at", 0):].strip()
         st["claude_log_at"] = len(out)
         if proc.returncode == 0 and tail:
+            st["claude_failed_last"] = False
             to_claude_channel(tail[-3500:])
             say("Claude Code run done")
         else:
+            st["claude_failed_last"] = True
             st["claude_rest_until"] = time.time() + CLAUDE_REST_S
             say(f"Claude Code run failed ({proc.returncode})")
             to_claude_channel("Claude Code non e' disponibile (credito settimanale esaurito, probabilmente): "
@@ -774,6 +810,7 @@ def tick(st):
         start_server()
     ntfy_replies(st)
     claude_headless(st)
+    remote_control(st)
     relay(st)
     forward_summaries(st)
     periodic_summary(st)

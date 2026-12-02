@@ -10,14 +10,5 @@ if (-not $running) {
     Start-Process -FilePath $py -ArgumentList "`"$script`"" -WindowStyle Hidden
 }
 
-# Claude Code reachable from the Claude app on the phone (Remote Control), with
-# no window: the maintainer opens a conversation from the app, in this repo.
-$rc = Get-CimInstance Win32_Process -Filter "Name = 'claude.exe'" |
-    Where-Object { $_.CommandLine -match 'remote-control' }
-if (-not $rc) {
-    $claude = (Get-Command claude -ErrorAction SilentlyContinue).Source
-    if (-not $claude) { $claude = Join-Path $HOME '.local\bin\claude.exe' }
-    $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-    Start-Process -FilePath $claude -ArgumentList 'remote-control', '--name', '"Calcio Vero"' `
-        -WorkingDirectory $repo -WindowStyle Hidden
-}
+# Remote Control (Claude Code from the Claude app) is started and stopped by the
+# watchdog itself, only while Claude Code has credit left.
