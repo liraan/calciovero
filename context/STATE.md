@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `056a063` - "fix(probe): credit a possession goal to the scoring side and read the match minute"
+**Last commit verified:** `1dd0852` - "feat(balance): add the sourced worth of a zone and its loader"
 
 ## Active mandate (2026-11-16)
 
