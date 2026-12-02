@@ -179,11 +179,16 @@ def start_server():
 
 
 def stop_server():
-    out = subprocess.run(["netstat", "-ano"], capture_output=True, text=True).stdout
-    for line in out.splitlines():
+    # Started from the desktop icon the watchdog has no console: give the
+    # children none either, and read their output whatever its code page.
+    quiet = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    out = subprocess.run(["netstat", "-ano"], capture_output=True, stdin=subprocess.DEVNULL,
+                         creationflags=quiet).stdout or b""
+    for line in out.decode("utf-8", errors="replace").splitlines():
         if ":4096 " in line and "LISTENING" in line:
             pid = line.split()[-1]
-            subprocess.run(["taskkill", "/PID", pid, "/F"], capture_output=True)
+            subprocess.run(["taskkill", "/PID", pid, "/F"], capture_output=True,
+                           stdin=subprocess.DEVNULL, creationflags=quiet)
             say(f"server stopped (pid {pid})")
     time.sleep(3)
 
@@ -260,10 +265,10 @@ def nudge(num):
 
 def fingerprint(num):
     head = subprocess.run(
-        ["git", "-C", str(WORKTREE), "rev-parse", "HEAD"], capture_output=True, text=True
+        ["git", "-C", str(WORKTREE), "rev-parse", "HEAD"], capture_output=True, text=True, stdin=subprocess.DEVNULL
     ).stdout.strip()
     dirty = subprocess.run(
-        ["git", "-C", str(WORKTREE), "status", "--porcelain"], capture_output=True, text=True
+        ["git", "-C", str(WORKTREE), "status", "--porcelain"], capture_output=True, text=True, stdin=subprocess.DEVNULL
     ).stdout
     return f"{head}:{hash(dirty)}:{LOG.stat().st_size if LOG.exists() else 0}"
 
@@ -723,7 +728,7 @@ def remote_control_pids():
          "Get-CimInstance Win32_Process -Filter \"Name = 'claude.exe'\" | "
          "Where-Object { $_.CommandLine -match 'remote-control' } | "
          "ForEach-Object { $_.ProcessId }"],
-        capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        capture_output=True, text=True, stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return [p for p in out.stdout.split() if p.isdigit()]
 
 
