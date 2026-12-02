@@ -41,12 +41,12 @@ DD?: a doctrine choice you met and did not make, or "none"
 
 ## The models (Claude Code picks them per order; set 2026-12-02)
 
-The maintainer's rule: **free models only** (cost 0 per token). Claude Code names the tier in the order and, when it drives opencode through its server, sets the model; opencode never changes it on its own. Keys are set in opencode for opencode, GitHub Copilot, Google, Scaleway, Thinking Machines, NVIDIA and Anthropic; only the free models among them are used.
+The maintainer's rule: **free models only** (cost 0 per token). Claude Code names the tier in the order and, when it drives opencode through its server, sets the model (today by the default `model` of `~/.config/opencode/opencode.json` and a server restart: the prompt's own model field is not honoured by the 2.4.3 server); opencode never changes it on its own. Keys are set in opencode for opencode, OpenRouter (its `:free` models have daily limits), GitHub Copilot, Google, Scaleway, Thinking Machines, NVIDIA and Anthropic; only the free models among them are used.
 
 | tier | for | models, in order of preference |
 |---|---|---|
-| 1 | mechanical orders: probes, data files, docs, regenerations, measures | `opencode/big-pickle` (the default) → `opencode/hy4-flash-free` → `opencode/deepseek-v4.1-flash-free` (200k context: not for long sessions) |
-| 2 | a behaviour change of the engine, a cause to find, a review that failed once | `nvidia/moonshotai/kimi-k3.1-pro` → `nvidia/mistralai/mistral-large-4-1t-a52b` → `opencode/nemotron-3.5-super-vl-free` → tier 1 with the `plan` agent first, then `build` |
+| 1 | mechanical orders: probes, data files, docs, regenerations, measures | `opencode/big-pickle` (the default) → `opencode/hy4-flash-free` → `opencode/deepseek-v4.1-flash-free` (200k context: not for long sessions) → `openrouter/google/gemma-4-31b-it:free` |
+| 2 | a behaviour change of the engine, a cause to find, a review that failed once | `nvidia/moonshotai/kimi-k3.1-pro` → `nvidia/mistralai/mistral-large-4-1t-a52b` → `opencode/nemotron-3.5-super-vl-free` → `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` → tier 1 with the `plan` agent first, then `build` |
 
 When to move:
 - an error of the provider (401, 429, quota, model unavailable): the next model of the same tier, same order;
