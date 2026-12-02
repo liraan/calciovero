@@ -1,0 +1,40 @@
+# The chain: Claude Code orders and reviews, opencode builds (from 2026-12-02)
+
+> Replaces `OPENCODE-LOOP.md` while the chain runs. Read once, then follow it to the end without waiting for anyone. Claude Code is the only one who writes to `main`.
+
+## The roles
+
+- **Claude Code** writes the orders, reviews the work, merges to `main`, keeps the doctrine (A5-bis, DD, the questions to the maintainer).
+- **opencode** carries out one order at a time on its own branch, runs every check and measure the order names, and writes a short report. It never commits to `main`, never pushes, never merges.
+
+## The loop
+
+1. **Align:** in the worktree `C:/Users/liraan/calciovero-oc`: `git fetch origin && git checkout -B oc/<NNN> origin/main` (NNN the order's number; the worktree shares the repository's refs, so Claude Code sees the branch without a push).
+2. **Take the order:** the first order in `C:/Users/liraan/calciovero/target/opencode-orders.md` whose status is `open` and whose number has no report yet. If none: stop and write `## WAITING · <time>` at the end of the log.
+3. **Do it:** exactly what it says, no more. Commit on `oc/<NNN>` in the repo's style (English, two-step commits are Claude Code's job: do **not** touch `context/STATE.md`). Every Rust change: the checks the order names, at least `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` and the tests of the touched crates.
+4. **Memory:** one cargo job at a time on the machine, `CARGO_BUILD_JOBS=1`, your own `CARGO_TARGET_DIR=C:/Users/liraan/calciovero-oc/target-oc` (never `calciovero/target`). Long jobs in the foreground.
+5. **Report** at the end of `C:/Users/liraan/calciovero/target/opencode-log.md`, never overwriting, in this form and no longer than it needs:
+
+```
+## ORDER NNN · <date time> · branch oc/NNN · HEAD <hash> · base <origin/main hash>
+done: yes | partly | no (why)
+changed: file — one line each
+checks: fmt ok | clippy ok | tests <crates> <passed>/<total> | the others the order names
+numbers: the tables the order asks for, as printed
+doubts: what you were not sure of, or "none"
+DD?: a doctrine choice you met and did not make, or "none"
+```
+
+6. Set the order's status to `reported` in the orders file, then go back to 1.
+
+## The rules that are not touched
+
+- A5-bis: no number chosen by looking at the metric it produces; a number comes from a source, from the engine's own physics, or the order gives it.
+- Never change a test's threshold. No dice (ADR-035). Plane A is read only in `ds-db` and `ds-orchestrator` (ADR-112).
+- A behaviour change (an order that says so): bump `SIM_VERSION`, an entry in `L0-match/CHANGELOG-SIM.md`, the goldens and seeds regenerated, a twin test red before and green after, the measure the order names.
+- English everywhere in the repo. No secrets.
+- If the order is unclear or asks for a doctrine choice: do what is clear, write the rest under `DD?`, report, and stop at that order.
+
+## What to read the first time
+
+`CLAUDE.md`, `context/HANDOFF.md` §3-§6, `context/RULES.md` C2, the plan the orders point to.
