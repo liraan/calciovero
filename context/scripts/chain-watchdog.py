@@ -239,9 +239,81 @@ def drive(st, key, models, kickoff_text, nudge_text, title):
     say(f"{title}: nudged ({o['nudges']}) on {model}")
 
 
+def relay(st):
+    """Posts every new section of the log, and the alert, to the session
+    "Chain reports", so the maintainer reads them in the opencode app on his
+    phone. The server has no message without a reply: the model answers one word."""
+    text = LOG.read_text(encoding="utf-8") if LOG.exists() else ""
+    sent = st.get("relayed", len(text))
+    news = text[sent:]
+    if ALERT.exists() and not st.get("alert_relayed"):
+        news += "\n" + ALERT.read_text(encoding="utf-8")
+        st["alert_relayed"] = True
+    if not ALERT.exists():
+        st["alert_relayed"] = False
+    st["relayed"] = len(text)
+    if not news.strip():
+        return
+    sid = st.get("reports_session")
+    if sid is None:
+        sid = api("POST", "/api/session", {"title": "Chain reports"})["id"]
+        st["reports_session"] = sid
+    api("POST", f"/api/session/{sid}/prompt", {"text": (
+        "A new report of the chain, posted for the maintainer to read on his phone. "
+        "Do not act on it and use no tool: reply with the single word: received.\n\n" + news.strip())})
+    say("relayed a report")
+
+
+QUESTIONS = TARGET / "chain-questions.md"
+ANSWERS = TARGET / "chain-answers.md"
+MARK = "[watchdog] "
+
+
+def ask(st):
+    """Doctrine questions to the maintainer's phone and his answers back.
+
+    The coordinator writes each question in target/chain-questions.md as a
+    block starting `## Q-<n>` with lettered options; each new block is posted
+    to the session "Chain questions". What the maintainer types in that
+    session (e.g. "Q-3 B") is appended to target/chain-answers.md, which the
+    coordinator reads."""
+    text = QUESTIONS.read_text(encoding="utf-8") if QUESTIONS.exists() else ""
+    sid = st.get("questions_session")
+    blocks = re.split(r"(?m)^(?=## Q-)", text)
+    asked = set(st.get("asked", []))
+    new = [b.strip() for b in blocks if b.startswith("## Q-") and b.split()[1] not in asked]
+    if new:
+        if sid is None:
+            sid = api("POST", "/api/session", {"title": "Chain questions"})["id"]
+            st["questions_session"] = sid
+        for b in new:
+            api("POST", f"/api/session/{sid}/prompt", {"text": MARK + (
+                "A doctrine question for the maintainer. Do not act on it and use no tool: "
+                "reply only: waiting for the maintainer's answer (e.g. 'Q-1 B').\n\n" + b)})
+            asked.add(b.split()[1])
+            say(f"asked {b.split()[1]}")
+        st["asked"] = sorted(asked)
+    if sid is None:
+        return
+    seen = set(st.get("answered_msgs", []))
+    for m in api("GET", f"/api/session/{sid}/message?limit=50") or []:
+        if m.get("type") != "user" or m["id"] in seen:
+            continue
+        seen.add(m["id"])
+        body = (m.get("payload") or {}).get("text") or ""
+        if body.startswith(MARK) or not body.strip():
+            continue
+        with ANSWERS.open("a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M ") + body.strip().splitlines()[0][:500] + "\n")
+        say("answer recorded")
+    st["answered_msgs"] = sorted(seen)
+
+
 def tick(st):
     if not listening():
         start_server()
+    relay(st)
+    ask(st)
     num, tier = first_open_order()
     if num is not None and not reported(num):
         drive(st, num, TIERS[tier], kickoff(num), nudge(num), f"Chain order {num}")

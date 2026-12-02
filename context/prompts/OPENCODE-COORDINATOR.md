@@ -29,6 +29,21 @@ DD?: the doctrine choices you met and did not make, or "none"
 
 In `C:/Users/liraan/calciovero` on `main` (pull first): `git cherry-pick` only the order's own commits (not copies of commits already on `main`), then the full C2 in the foreground, one cargo job at a time (`bash context/scripts/session.sh close`; on a memory kill, run its steps one by one in the foreground). Then the two-step commit: the work, then the bookmark (`context/STATE.md` "Last commit verified" -> that hash, with a `Verified:` trailer saying which C2 ran). `git push origin main`. Never force-push, never tags. If C2 is red: do not push; `git reset --hard origin/main`, reject the order with the failure as its correction order.
 
+## Questions to the maintainer (doctrine choices, multiple choice)
+
+A doctrine choice you meet goes to the maintainer's phone. Append it to `C:/Users/liraan/calciovero/target/chain-questions.md` as a block, numbered after the last one, in plain Italian for him (the only Italian the chain writes, and outside the repo):
+
+```
+## Q-<n> · order NNN · <the choice in a few words>
+<two or three lines: what is at stake, in football and in the game>
+A) <option> — <what it changes>
+B) <option> — <what it changes>
+C) <option, if any>
+Consigliata: <letter> (<one line why>)
+```
+
+The watchdog posts it to the session "Chain questions" and copies his answers ("Q-3 B", any words he adds) into `target/chain-answers.md`. At every round read that file: an answered question unblocks its order (carry out the answer and record it as a DD line in `context/STATE.md` when you merge); an unanswered one keeps its order waiting. Never answer one yourself.
+
 ## What you never do
 
 - Make a doctrine choice: write it under `DD?` and leave it; skip the order that needs it.
