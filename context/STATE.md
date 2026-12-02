@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `e88f178` - "docs(plan): the unit of the thought from the source (order 003b)"
+**Last commit verified:** `a56060a` - "fix(chain): the watchdog works when started from the desktop icon"
 
 ## Active mandate (2026-11-16)
 
