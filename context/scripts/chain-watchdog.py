@@ -94,7 +94,22 @@ def notify_coord(line):
         notify(line, priority=3, topic_file=NTFY_COORD_FILE)
 
 
-def notify(line, priority=4, topic_file=None):
+def buttons(topic_file, topic):
+    """Each channel's own buttons (ntfy actions: a tap publishes the word to the
+    channel itself, as if the maintainer had written it) and its footer."""
+    url = "https://ntfy.sh/" + topic
+    def b(label, word):
+        return f"http, {label}, {url}, method=POST, body={word}, clear=true"
+    if topic_file == NTFY_COORD_FILE:
+        pause = b("Riprendi", "riprendi") if PAUSED.exists() else b("Pausa", "pausa")
+        return ([b("Stato", "stato"), pause, b("Ancora", "ancora")],
+                "Comandi: stato, pausa, riprendi, subentra, ancora, prossimo, comandi")
+    if topic_file == NTFY_REPORTS_FILE:
+        return [b("Stato", "stato")], "Scrivi qualsiasi cosa qui per lo stato"
+    return [], ""
+
+
+def notify(line, priority=4, topic_file=None, actions=None, footer=None):
     """A short generic notice to the maintainer's phone (ntfy). Only the line
     leaves the PC: the content is read in the opencode app."""
     # The questions channel carries only the doctrine questions; everything
@@ -103,12 +118,18 @@ def notify(line, priority=4, topic_file=None):
     if not topic_file.exists():
         return
     topic = topic_file.read_text().strip()
+    own, foot = buttons(topic_file, topic)
+    actions = own if actions is None else actions
+    foot = foot if footer is None else footer
+    body = line + ("\n\n" + foot if foot else "")
     try:
         req = urllib.request.Request(
-            "https://ntfy.sh/" + topic, data=line.encode("utf-8"), method="POST")
+            "https://ntfy.sh/" + topic, data=body.encode("utf-8"), method="POST")
         req.add_header("Title", "Calcio Vero")
         req.add_header("Priority", str(priority))
         req.add_header("Tags", "cv-out")
+        if actions:
+            req.add_header("Actions", "; ".join(actions[:3]))
         urllib.request.urlopen(req, timeout=15).read()
         say("notified: " + line)
     except Exception as e:
@@ -436,8 +457,13 @@ def ask(st):
                 "reply only: waiting for the maintainer's answer (e.g. 'Q-1 B').\n\n" + b)})
             asked.add(b.split()[1])
             say(f"asked {b.split()[1]}")
-            notify(f"C'e' una domanda per te ({b.split()[1]}): apri 'Catena - coordinatore <-> Claude / te'",
-                   topic_file=NTFY_TOPIC_FILE)
+            q = b.split()[1]
+            letters = re.findall(r"(?m)^\s*(?:[-*]\s*)?\**([A-C])\)", b)
+            url = "https://ntfy.sh/" + NTFY_TOPIC_FILE.read_text().strip()
+            acts = [f"http, {l}, {url}, method=POST, body={q} {l}, clear=true"
+                    for l in dict.fromkeys(letters)]
+            notify(b.replace("## ", "", 1)[:3000], priority=4, topic_file=NTFY_TOPIC_FILE,
+                   actions=acts, footer=f"Rispondi con un pulsante o scrivi: {q} A/B/C")
         st["asked"] = sorted(asked)
     if sid is None:
         return
