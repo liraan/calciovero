@@ -123,11 +123,21 @@ def set_model(model):
 
 def first_open_order():
     for line in ORDERS.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"\|\s*(\d{3})\s*\|\s*open\s*\|(.*)\|", line)
+        m = re.match(r"\|\s*(\d{3}[a-z]?)\s*\|\s*open\s*\|(.*)\|", line)
         if m:
             tier = 2 if re.search(r"\btier 2\b", m.group(2)) else 1
             return m.group(1), tier
     return None, None
+
+
+def order_task(num):
+    """The order's own words, short: what its executor session is doing."""
+    for line in ORDERS.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"\|\s*" + re.escape(num) + r"\s*\|[^|]*\|(.*)\|", line)
+        if m:
+            words = re.sub(r"^\s*the plan's Order \w+:\s*", "", m.group(1)).split(" — ")[0]
+            return words.strip()[:70]
+    return ""
 
 
 def reported(num):
@@ -259,8 +269,9 @@ def relay(st):
         sid = api("POST", "/api/session", {"title": "Catena - rapporti"})["id"]
         st["reports_session"] = sid
     api("POST", f"/api/session/{sid}/prompt", {"text": (
-        "A new report of the chain, posted for the maintainer to read on his phone. "
-        "Do not act on it and use no tool: reply with the single word: received.\n\n" + news.strip())})
+        "A new report of the chain, for the maintainer to read on his phone. Do not act on it and use "
+        "no tool. Reply in Italian, plain and short (at most ten lines): what was done, whether it "
+        "went well, the key numbers, and any question or doubt for him.\n\n" + news.strip())})
     say("relayed a report")
 
 
@@ -316,7 +327,13 @@ def tick(st):
     ask(st)
     num, tier = first_open_order()
     if num is not None and not reported(num):
-        drive(st, num, TIERS[tier], kickoff(num), nudge(num), f"Catena - esecutore - ordine {num}")
+        title = f"Catena - esecutore - ordine {num}: {order_task(num)}"
+        job = st.get("jobs", {}).get(num, {})
+        if job.get("session") and job.get("title") != title:
+            api("PATCH", f"/api/session/{job['session']}", {"title": title})
+            job["title"] = title
+        drive(st, num, TIERS[tier], kickoff(num), nudge(num), title)
+        st["jobs"][num]["title"] = title
         return
     # No order to execute: the coordinator, when there is something to review,
     # or at most once an hour to open or write the next orders.
