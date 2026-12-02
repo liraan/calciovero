@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `1a1e8f9` - "docs(calibration): every metric as an effect again at SIM 262, with the value of a possession and the defending shape"
+**Last commit verified:** `fd4aa56` - "docs(plans): what a zone is worth, as each player knows it"
 
 ## Active mandate (2026-11-16)
 
