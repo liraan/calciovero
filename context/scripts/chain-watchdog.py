@@ -20,6 +20,7 @@ import base64
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import time
@@ -81,6 +82,12 @@ def say(msg):
 NTFY_TOPIC_FILE = HOME / ".config/opencode/secrets/ntfy-topic"
 NTFY_REPORTS_FILE = HOME / ".config/opencode/secrets/ntfy-topic-reports"
 SUMMARY_EVERY_S = 3 * 3600
+NTFY_CLAUDE_FILE = HOME / ".config/opencode/secrets/ntfy-topic-claude"
+CLAUDE_INBOX = TARGET / "claude-inbox.md"
+CLAUDE_RUN_LOG = TARGET / "claude-headless.log"
+CLAUDE_INTERACTIVE = TARGET / "claude-interactive"  # touched by a session with a window
+CLAUDE_HEARTBEAT_S = 2 * 3600  # a run at most every two hours with nothing new
+CLAUDE_REST_S = 6 * 3600  # after a failed run (the weekly credit, most likely)
 COOLDOWN_S = 3 * 3600  # how long the free quotas are given to come back
 DAY_HOURS = range(8, 23)  # no periodic summary at night
 
@@ -653,7 +660,8 @@ def ntfy_replies(st):
     "Q-n X" is an answer to a doctrine question, anything else a message to the
     coordinator. Our own notices carry the tag cv-out and are skipped."""
     for key, f in (("ntfy_since", NTFY_TOPIC_FILE), ("ntfy_coord_since", NTFY_COORD_FILE),
-                   ("ntfy_reports_since", NTFY_REPORTS_FILE)):
+                   ("ntfy_reports_since", NTFY_REPORTS_FILE),
+                   ("ntfy_claude_since", NTFY_CLAUDE_FILE)):
         if not f.exists():
             continue
         since = st.get(key, "10m")
@@ -675,6 +683,15 @@ def ntfy_replies(st):
             if not body:
                 continue
             stamp = time.strftime("%Y-%m-%d %H:%M")
+            if f == NTFY_CLAUDE_FILE:  # a message to Claude Code
+                if not CLAUDE_INBOX.exists():
+                    CLAUDE_INBOX.write_text("# Messages to Claude Code\n\n<!-- read up to here -->\n",
+                                            encoding="utf-8")
+                with CLAUDE_INBOX.open("a", encoding="utf-8") as out:
+                    out.write(f"\n## {stamp} · from the maintainer\n{body}\n")
+                st["claude_wanted"] = True
+                say("message for Claude Code recorded")
+                continue
             if f == NTFY_REPORTS_FILE:  # anything written here asks for the state
                 to_reports(status_line(st), 3)
                 say("state asked from the reports channel")
@@ -691,10 +708,72 @@ def ntfy_replies(st):
                 say("message recorded from ntfy")
 
 
+def to_claude_channel(line, priority=3):
+    if NTFY_CLAUDE_FILE.exists():
+        notify(line, priority=priority, topic_file=NTFY_CLAUDE_FILE, actions=[],
+               footer="Scrivi qui per parlare con Claude Code")
+
+
+CLAUDE_PROC = {}
+
+
+def claude_headless(st):
+    """Claude Code without a window (the maintainer, 2026-12-02): started when
+    a report, a coordinator message or a maintainer's message to him arrives
+    (or every two hours while an order is open), one run at a time, never
+    while a session with a window is working. Permission mode auto, the
+    maintainer's choice. Its last message goes to his Claude channel."""
+    proc = CLAUDE_PROC.get("p")
+    if proc is not None:
+        if proc.poll() is None:
+            return  # still running
+        CLAUDE_PROC.pop("p")
+        out = CLAUDE_RUN_LOG.read_text(encoding="utf-8", errors="replace") if CLAUDE_RUN_LOG.exists() else ""
+        tail = out[st.get("claude_log_at", 0):].strip()
+        st["claude_log_at"] = len(out)
+        if proc.returncode == 0 and tail:
+            to_claude_channel(tail[-3500:])
+            say("Claude Code run done")
+        else:
+            st["claude_rest_until"] = time.time() + CLAUDE_REST_S
+            say(f"Claude Code run failed ({proc.returncode})")
+            to_claude_channel("Claude Code non e' disponibile (credito settimanale esaurito, probabilmente): "
+                              "il coordinatore continua da solo. Riprovo tra 6 ore.", 4)
+        return
+    if time.time() < st.get("claude_rest_until", 0):
+        return
+    if CLAUDE_INTERACTIVE.exists() and time.time() - CLAUDE_INTERACTIVE.stat().st_mtime < 1800:
+        return  # a session with a window is at work: it does the chain itself
+    log = LOG.read_text(encoding="utf-8") if LOG.exists() else ""
+    reports = len(re.findall(r"(?m)^## (ORDER|COORDINATOR)", log))
+    outbox = TARGET / "coordinator-outbox.md"
+    msgs = len(re.findall(r"(?m)^## M-", outbox.read_text(encoding="utf-8"))) if outbox.exists() else 0
+    st.setdefault("claude_reports", reports)
+    st.setdefault("claude_msgs", msgs)
+    news = (st.get("claude_wanted") or reports > st["claude_reports"] or msgs > st["claude_msgs"])
+    due = (time.time() - st.get("claude_at", 0) >= CLAUDE_HEARTBEAT_S
+           and first_open_order()[0] is not None)
+    if not (news or due):
+        return
+    st.update(claude_wanted=False, claude_reports=reports, claude_msgs=msgs, claude_at=time.time())
+    with CLAUDE_RUN_LOG.open("a", encoding="utf-8") as out:
+        out.write(f"\n\n=== run {time.strftime('%Y-%m-%d %H:%M')} ===\n")
+    st["claude_log_at"] = len(CLAUDE_RUN_LOG.read_text(encoding="utf-8", errors="replace"))
+    out = CLAUDE_RUN_LOG.open("a", encoding="utf-8")
+    CLAUDE_PROC["p"] = subprocess.Popen(
+        [shutil.which("claude") or str(HOME / ".local/bin/claude.exe"), "-p", "Read context/prompts/CLAUDE-HEADLESS.md and do what it says, now, to the end.",
+         "--permission-mode", "auto", "--output-format", "text"],
+        cwd=str(TARGET.parent), stdout=out, stderr=subprocess.STDOUT,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    say("Claude Code run started")
+    to_claude_channel("Claude Code al lavoro.")
+
+
 def tick(st):
     if not listening():
         start_server()
     ntfy_replies(st)
+    claude_headless(st)
     relay(st)
     forward_summaries(st)
     periodic_summary(st)

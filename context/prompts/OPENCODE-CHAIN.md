@@ -68,3 +68,5 @@ One word written in either ntfy channel, read by the watchdog within five minute
 The two ntfy channels: the first carries **only the doctrine questions** (`Q-n`); every other notice (reports, sessions at work, coordinator messages, answers, the replies to the commands, the chain stopped) goes to the coordination channel.
 
 A third channel, **reports**: the Italian summary of every report, a summary of the state at every merged order and every three hours by day (8-23, none at night), and the state again whenever the maintainer writes anything there.
+
+**Claude Code without a window** (the maintainer, 2026-12-02): the watchdog starts `claude -p` in permission mode `auto` with `context/prompts/CLAUDE-HEADLESS.md` when a report, a coordinator message or a message of the maintainer in his fourth ntfy channel (to Claude Code) arrives, or every two hours while an order is open; never while a session with a window has touched `target/claude-interactive` in the last 30 minutes. Its last message goes to that channel. A failed run (the weekly credit) rests six hours and the coordinator goes on.
