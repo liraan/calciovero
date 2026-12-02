@@ -2000,6 +2000,27 @@ What it says: (1) the attacking slopes go the real way: a higher block crosses, 
 
 The keeper meets a team-mate's back pass with his feet (DD-138), the cause of the lead above: the goal kicks after a shot "on target" were the attackers' direct kicks from an indirect free kick in the keeper's goal area (Law 13), given for the keeper's handling of a deliberate back pass, 8 in seed 42's match (now 0). Measured on 42..101 with DD-128's definitions: **21 of 24 covered with the envelope** (as 260). What moved from 260: `goals` 2,10 -> 1,77, `shots_on_target` 5,60 -> 5,15, `shots` 26,52 -> 22,67, `corners` 12,97 -> 13,50, `interceptions` 114,95 -> 119,52, `penalties` 0,13 -> 0,07, `free_kicks` 31,22 -> 27,42, `goal_kicks` 16,65 -> 14,52, `throw_ins` 30,45 -> 29,15, `aerial_duels` 4,45 -> 4,77, `clearances` 21,87 -> 23,02. The goals fall although the shots taken from those free kicks could not score: what they changed is elsewhere (the keeper now has the ball at his feet under pressure; the attackers had a set piece in the box every few minutes), to be read. Still open: the taker of an indirect free kick shoots direct although his kick cannot score (Law 13: he should know it); with no back pass handled the indirect free kicks in the box are now few, those of offside far from goal. Read, not tuned (A5-bis).
 
+## Every metric as an effect, again at SIM 262 (2026-12-02, read-only)
+
+The maintainer's order of 2026-12-02: the analysis of 2026-12-01 again, on main at SIM 262, with three new readings (the value of a possession, the defending shape, the context).
+
+**Where the play lives** (`choice_zone_probe`, seeds 42..61): as at 260. The engine plays 536 acts a match in the middle of its own third (real 194) and 6,6 on the flank of the final third (real 107); its passes go forward 33% of the time in its own third (real 64%) and arrive 98% of the time (real 82%); its forward receivers have more room than real ones (9,4 m against 7,6, `receiver_room_probe`).
+
+**The value of a possession by zone** (`probes/wyscout_possession_value.py`, 380 Serie A matches; `examples/possession_value_probe.rs`): the share of a side's acts after which the same possession has a shot. Real, inside / flank: own tenth 2,1% / 2,3%; 40-50% 7,6% / 5,8%; 60-70% 12,7% / 8,6%; 70-80% 25,1% / 10,7%; 80-90% 52,1% / 11,4%. Engine, inside: 1,8%, 4,8%, 13,8%, 25,7%, 56,4%. **The engine's game is worth, zone by zone, about what a real one is**; its player does not know it: the value of a space he reads grows by a linear, unsourced term (`1 + near`), 1,27 -> 1,42 for twenty metres up the pitch, where the real and the engine's own possession value grows four to five times from the own third to the middle. This is the cause of the forward pass worth too little in the thought (the maintainer: "il passaggio in avanti vale più di un passaggio all'indietro"); the source to read it from is this table.
+
+**Forward by the score and the minute** (the same probes): real forward passes 49,5% ahead, 51,0% level, 51,2% behind in the first 75 minutes, 49,1 / 53,5 / 53,2% in the last 15: the context moves the forward share by 2-4 points. The engine: 31,4 / 30,0 / 30,7%. The engine is low in every state; the context is not the main cause (the probe's late rows for the engine are missing: it reads the minute per half, to be fixed).
+
+**The defending shape** (`probes/statsbomb_defending_shape.py`, Bundesliga 2023/24 with 360 frames and Serie A 2015/16 events; `examples/defending_shape_probe.rs`, the same 35 m window):
+
+| | engine | real |
+|---|---|---|
+| passes with no opponent within 2 m of the line | 91,8% | 71,9% |
+| passes with one opponent in the lane: complete | 94,8% | 70,9% |
+| preventive marking: the opponents left in the passer's half while he attacks, distance to the nearest of his team-mates (median; within 5 m) | 7,6 m; 25,0% | 5,3 m; 45,4% |
+| open-play shots blocked | 37,4% | 24,9% |
+
+Read with LUNA and partita vera: the engine's passer almost never passes through a covered lane, and when he does the man in it almost never cuts it (the lane cover is weak, the passer too careful: the same root as the play that does not advance); the preventive marking is weaker than a real side's (no one marks the men left up while his side attacks: `defend` offers `Mark` only when the opponents have the ball); a shot is blocked by any opponent whose reach covers its path, always (`technique.rs`: a body in reach is a wall), where a real defender must choose to throw himself in and the ball passes between legs. And a man without the ball never chooses to obstruct a runner with his body (bodies are solid and runners go round them, `spatial.rs::way_round`, but no act puts a body in a run, and no contact off the ball weighs strength). Nothing changed (A5-bis).
+
 ## The next measurement
 
 After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.
