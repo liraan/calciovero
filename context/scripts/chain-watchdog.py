@@ -367,7 +367,8 @@ def drive(st, key, models, kickoff_text, nudge_text, title):
         first = kickoff_text + ("\n\n" + nudge_text if o.pop("resume", False) else "")
         api("POST", f"/api/session/{sid}/prompt", {"text": first})
         say(f"{title}: session {sid} on {model}")
-        notify(f"Al lavoro: {title}", priority=3)
+        what = f" - ordine {key}: {order_task(key)}" if key != "coord" else ""
+        notify(f"Al lavoro: {title}{what}", priority=3)
         return
     if busy(sid):
         return
@@ -862,7 +863,7 @@ def tick(st):
         return  # the maintainer paused the chain: messages still flow, no work starts
     num, tier = first_open_order()
     if num is not None and not reported(num):
-        title = f"Catena - esecutore - ordine {num}: {order_task(num)}"
+        title = "Catena - esecutore"  # one fixed name (the maintainer): the order is in its first message
         job = st.get("jobs", {}).get(num, {})
         if job.get("session") and job.get("title") != title:
             api("PATCH", f"/api/session/{job['session']}", {"title": title})
