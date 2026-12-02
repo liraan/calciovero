@@ -81,6 +81,7 @@ def say(msg):
 NTFY_TOPIC_FILE = HOME / ".config/opencode/secrets/ntfy-topic"
 NTFY_REPORTS_FILE = HOME / ".config/opencode/secrets/ntfy-topic-reports"
 SUMMARY_EVERY_S = 3 * 3600
+COOLDOWN_S = 3 * 3600  # how long the free quotas are given to come back
 DAY_HOURS = range(8, 23)  # no periodic summary at night
 
 
@@ -268,10 +269,24 @@ def drive(st, key, models, kickoff_text, nudge_text, title):
     """One session per job; nudge when idle; next free model on an error or a stall."""
     o = st.setdefault("jobs", {}).setdefault(key, {"model": 0, "nudges": 0, "seen": ""})
     if o["model"] >= len(models):
-        if not ALERT.exists():
-            ALERT.write_text(f"# {title}: every free model failed or stalled.\n")
+        # Every free model of the tier failed: the free quotas come back by
+        # themselves, so wait and start the list again (the maintainer's rule:
+        # free models only, never a paid one).
+        if not o.get("exhausted_at"):
+            o["exhausted_at"] = time.time()
+            ALERT.write_text(f"# {title}: every free model failed or stalled; retrying in "
+                             f"{COOLDOWN_S // 3600} hours.\n")
             say(f"ALERT {title}")
-            notify("La catena e' ferma: i modelli gratuiti di un livello sono esauriti")
+            notify(f"Modelli gratuiti esauriti per: {title}. Riprovo da solo tra "
+                   f"{COOLDOWN_S // 3600} ore, non devi fare niente.")
+        elif time.time() - o["exhausted_at"] >= COOLDOWN_S:
+            o["model"] = 0
+            o["nudges"] = 0
+            o.pop("exhausted_at", None)
+            o["resume"] = True
+            ALERT.unlink(missing_ok=True)
+            say(f"{title}: cooldown over, the free models again")
+            notify(f"Riprovo con i modelli gratuiti: {title}")
         return
     model = models[o["model"]]
     sid = o.get("session")
