@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `7202757` - "docs(chain): Claude Code orders and reviews, opencode builds; the plan of the zone's worth"
+**Last commit verified:** `056a063` - "fix(probe): credit a possession goal to the scoring side and read the match minute"
 
 ## Active mandate (2026-11-16)
 
