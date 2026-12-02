@@ -58,3 +58,7 @@ When to move:
 ## The watchdog (from 2026-12-02)
 
 `context/scripts/chain-watchdog.py` runs on its own (started by the desktop icon "Calcio Vero - catena", `context/scripts/start-chain.ps1`, which leaves a running one alone; log `target/chain-watchdog.log`, state `target/chain-watchdog.json`). It keeps the opencode server up, gives each open order its own session on the first free model of its tier (an order whose text says "tier 2" is tier 2), nudges an idle session that has not reported, moves to the next model on a provider error or after four nudges with nothing new, and writes `target/chain-ALERT.md` when a tier is exhausted. When no order is open it wakes the coordinator (tier 2), which reviews, merges when Claude Code is away, and opens the next orders.
+
+## The maintainer's commands from the phone
+
+One word written in either ntfy channel, read by the watchdog within five minutes: `stato` (a notice with the open order, the orders waiting, who merges, the server, the last event), `pausa` (messages keep flowing, no work starts; `target/chain-paused`), `riprendi`, `subentra` (the coordinator takes over now, as if Claude Code were away: removes `target/claude-present`).

@@ -460,6 +460,46 @@ def dialogue(st):
     st["inbox_msgs"] = sorted(seen)
 
 
+PAUSED = TARGET / "chain-paused"
+
+
+def status_line():
+    """The chain in a few lines, for the phone."""
+    num, _ = first_open_order()
+    held = sum(1 for l in ORDERS.read_text(encoding="utf-8").splitlines()
+               if re.match(r"\|\s*\S+\s*\|\s*held\s*\|", l)) if ORDERS.exists() else 0
+    who = "Claude Code" if claude_present() else "il coordinatore"
+    last = OUT.read_text(encoding="utf-8").strip().splitlines()[-1] if OUT.exists() else "-"
+    return "\n".join([
+        "In pausa" if PAUSED.exists() else "Al lavoro",
+        f"Ordine aperto: {num or 'nessuno'}" + (f" ({order_task(num)})" if num else ""),
+        f"Ordini in attesa: {held}",
+        f"Unisce su main: {who}",
+        f"Server: {'acceso' if listening() else 'spento'}",
+        f"Ultimo evento: {last[11:]}",
+    ])
+
+
+def command(word):
+    """The maintainer's one-word commands from ntfy: stato, pausa, riprendi,
+    subentra (the coordinator takes over now, as if Claude Code were away)."""
+    if word == "stato":
+        notify(status_line(), priority=3)
+    elif word == "pausa":
+        PAUSED.touch()
+        notify("Catena in pausa: i messaggi passano, nessun lavoro parte. Scrivi 'riprendi'.", 3)
+    elif word == "riprendi":
+        PAUSED.unlink(missing_ok=True)
+        notify("Catena ripresa.", 3)
+    elif word == "subentra":
+        PRESENT.unlink(missing_ok=True)
+        notify("Il coordinatore subentra adesso: unisce lui e scrive a te.", 3)
+    else:
+        return False
+    say(f"command from ntfy: {word}")
+    return True
+
+
 def ntfy_replies(st):
     """What the maintainer writes in either ntfy channel from his phone:
     "Q-n X" is an answer to a doctrine question, anything else a message to the
@@ -486,6 +526,8 @@ def ntfy_replies(st):
             if not body:
                 continue
             stamp = time.strftime("%Y-%m-%d %H:%M")
+            if command(body.lower()):
+                continue
             if re.match(r"(?i)q-\d+", body):
                 with ANSWERS.open("a", encoding="utf-8") as out:
                     out.write(f"{stamp} {body[:500]}\n")
@@ -504,6 +546,8 @@ def tick(st):
     ask(st)
     collect_design(st)
     dialogue(st)
+    if PAUSED.exists():
+        return  # the maintainer paused the chain: messages still flow, no work starts
     num, tier = first_open_order()
     if num is not None and not reported(num):
         title = f"Catena - esecutore - ordine {num}: {order_task(num)}"
