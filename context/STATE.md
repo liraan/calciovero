@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `28fecdb` - "feat(chain): a tap on a notice opens opencode's web view"
+**Last commit verified:** `93306fa` - "fix(chain): a tap on a notice opens the opencode app"
 
 ## Active mandate (2026-11-16)
 
