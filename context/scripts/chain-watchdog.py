@@ -96,6 +96,7 @@ def notify(line, priority=4, topic_file=None):
             "https://ntfy.sh/" + topic, data=line.encode("utf-8"), method="POST")
         req.add_header("Title", "Calcio Vero")
         req.add_header("Priority", str(priority))
+        req.add_header("Tags", "cv-out")
         urllib.request.urlopen(req, timeout=15).read()
         say("notified: " + line)
     except Exception as e:
@@ -452,9 +453,46 @@ def dialogue(st):
     st["inbox_msgs"] = sorted(seen)
 
 
+def ntfy_replies(st):
+    """What the maintainer writes in either ntfy channel from his phone:
+    "Q-n X" is an answer to a doctrine question, anything else a message to the
+    coordinator. Our own notices carry the tag cv-out and are skipped."""
+    for key, f in (("ntfy_since", NTFY_TOPIC_FILE), ("ntfy_coord_since", NTFY_COORD_FILE)):
+        if not f.exists():
+            continue
+        since = st.get(key, "10m")
+        url = f"https://ntfy.sh/{f.read_text().strip()}/json?poll=1&since={since}"
+        try:
+            with urllib.request.urlopen(url, timeout=20) as r:
+                lines = r.read().decode("utf-8").splitlines()
+        except Exception as e:
+            say(f"ntfy poll failed: {e!r}")
+            continue
+        for line in lines:
+            m = json.loads(line)
+            if m.get("event") != "message":
+                continue
+            st[key] = m["id"]
+            if "cv-out" in (m.get("tags") or []):
+                continue
+            body = (m.get("message") or "").strip()
+            if not body:
+                continue
+            stamp = time.strftime("%Y-%m-%d %H:%M")
+            if re.match(r"(?i)q-\d+", body):
+                with ANSWERS.open("a", encoding="utf-8") as out:
+                    out.write(f"{stamp} {body[:500]}\n")
+                say("answer recorded from ntfy")
+            else:
+                with INBOX.open("a", encoding="utf-8") as out:
+                    out.write(f"## {stamp} · from maintainer (ntfy)\n{body}\n\n")
+                say("message recorded from ntfy")
+
+
 def tick(st):
     if not listening():
         start_server()
+    ntfy_replies(st)
     relay(st)
     ask(st)
     collect_design(st)
