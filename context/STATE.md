@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `f0483c2` - "feat(chain): the phone can retry the free models or move to the next one"
+**Last commit verified:** `432dbfc` - "feat(chain): each ntfy channel carries its own buttons and commands"
 
 ## Active mandate (2026-11-16)
 
