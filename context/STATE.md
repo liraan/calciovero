@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `99db4ff` - "fix(chain): the next model gets a new session"
+**Last commit verified:** `4908eae` - "docs(roadmap): the road to the end of the project, with its branches"
 
 ## Active mandate (2026-11-16)
 
