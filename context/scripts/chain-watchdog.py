@@ -278,22 +278,29 @@ def drive(st, key, models, kickoff_text, nudge_text, title):
             start_server()
         sid = api("POST", "/api/session", {"title": title})["id"]
         o["session"] = sid
-        api("POST", f"/api/session/{sid}/prompt", {"text": kickoff_text})
+        first = kickoff_text + ("\n\n" + nudge_text if o.pop("resume", False) else "")
+        api("POST", f"/api/session/{sid}/prompt", {"text": first})
         say(f"{title}: session {sid} on {model}")
         notify(f"Al lavoro: {title}", priority=2)
         return
     if busy(sid):
         return
-    err = (last_message(sid).get("error") or {}).get("type", "")
+    last = last_message(sid)
+    err = ((last.get("error") or (last.get("retry") or {}).get("error") or {})
+           .get("type", ""))
     if err.startswith("provider") or o["nudges"] >= MAX_NUDGES:
+        # A session keeps the model it was opened with: the next model needs a
+        # new session, which picks the work up from the worktree and the branch.
         o["model"] += 1
         o["nudges"] = 0
-        say(f"{title}: {model} {err or 'stalled'}; next model")
-        if o["model"] < len(models):
-            set_model(models[o["model"]])
-            stop_server()
-            start_server()
-            api("POST", f"/api/session/{sid}/prompt", {"text": nudge_text})
+        say(f"{title}: {model} {err or 'stalled'}; next model in a new session")
+        try:
+            api("POST", f"/api/session/{sid}/abort", {})
+        except Exception:
+            pass  # an older server has no abort: the old session just stays idle
+        o["old_sessions"] = o.get("old_sessions", []) + [sid]
+        o["session"] = None
+        o["resume"] = True
         return
     fp = fingerprint(key)
     o["nudges"] = o["nudges"] + 1 if fp == o["seen"] else 0
