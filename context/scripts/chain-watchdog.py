@@ -79,6 +79,9 @@ def say(msg):
 
 
 NTFY_TOPIC_FILE = HOME / ".config/opencode/secrets/ntfy-topic"
+NTFY_REPORTS_FILE = HOME / ".config/opencode/secrets/ntfy-topic-reports"
+SUMMARY_EVERY_S = 3 * 3600
+DAY_HOURS = range(8, 23)  # no periodic summary at night
 
 
 NTFY_COORD_FILE = HOME / ".config/opencode/secrets/ntfy-topic-coord"
@@ -333,11 +336,62 @@ def relay(st):
         "no tool. Reply in Italian, plain and short (at most ten lines): what was done, whether it "
         "went well, the key numbers, and any question or doubt for him.\n\n" + news.strip())})
     say("relayed a report")
-    heads = re.findall(r"(?m)^## (ORDER \w+|COORDINATOR)", news)
-    if heads:
-        what = ", ".join(h.replace("ORDER", "ordine").replace("COORDINATOR", "coordinatore")
-                         for h in heads)
-        notify(f"Nuovo rapporto ({what}): apri 'Catena - rapporti'", priority=2)
+
+
+def to_reports(line, priority=3):
+    if NTFY_REPORTS_FILE.exists():
+        notify(line, priority=priority, topic_file=NTFY_REPORTS_FILE)
+
+
+def text_of(m):
+    if m.get("text"):
+        return m["text"]
+    return "".join(c.get("text") or "" for c in (m.get("content") or [])
+                   if c.get("type") == "text")
+
+
+def forward_summaries(st):
+    """The model's Italian summaries of the reports, from the session
+    "Catena - rapporti" to the reports channel on the phone."""
+    sid = st.get("reports_session")
+    if sid is None:
+        return
+    done = set(st.get("summaries_sent", []))
+    msgs = api("GET", f"/api/session/{sid}/message?limit=10") or []
+    if not done:  # the first time: only what comes from now on
+        st["summaries_sent"] = [m["id"] for m in msgs]
+        return
+    for m in reversed(msgs):
+        if m.get("type") != "assistant" or m["id"] in done or not m.get("time", {}).get("completed"):
+            continue
+        body = text_of(m).strip()
+        done.add(m["id"])
+        if body:
+            to_reports(body[:3500])
+    st["summaries_sent"] = sorted(done)[-200:]
+
+
+def roadmap_phase():
+    road = TARGET.parent / "context" / "plans" / "ROADMAP.md"
+    if not road.exists():
+        return "-"
+    for line in road.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## Phase") and "we are here" in line:
+            return line[3:].split("←")[0].strip().replace("Phase", "Fase").split(" (")[0]
+    return "-"
+
+
+def periodic_summary(st):
+    """A summary at every merged order, and every three hours by day."""
+    merged = len(rows("merged"))
+    now = time.time()
+    closed = merged > st.get("merged_seen", merged)
+    st["merged_seen"] = merged
+    due = (now - st.get("summary_at", 0) >= SUMMARY_EVERY_S
+           and time.localtime(now).tm_hour in DAY_HOURS)
+    if closed or due:
+        st["summary_at"] = now
+        to_reports(("Ordine chiuso.\n" if closed else "Riepilogo.\n") + status_line(st), 3)
 
 
 QUESTIONS = TARGET / "chain-questions.md"
@@ -472,11 +526,10 @@ def dialogue(st):
 PAUSED = TARGET / "chain-paused"
 
 
-def status_line():
+def status_line(st=None):
     """The chain in a few lines, for the phone."""
     num, _ = first_open_order()
-    held = sum(1 for l in ORDERS.read_text(encoding="utf-8").splitlines()
-               if re.match(r"\|\s*\S+\s*\|\s*held\s*\|", l)) if ORDERS.exists() else 0
+    held = len(rows("held")) + max(0, len(rows("open")) - 1)
     who = "Claude Code" if claude_present() else "il coordinatore"
     last = OUT.read_text(encoding="utf-8").strip().splitlines()[-1] if OUT.exists() else "-"
     return "\n".join([
@@ -485,15 +538,25 @@ def status_line():
         f"Ordini in attesa: {held}",
         f"Unisce su main: {who}",
         f"Server: {'acceso' if listening() else 'spento'}",
+        f"Fase: {roadmap_phase()}",
+        f"Modelli gratuiti rimasti nel livello: {models_left(st, num)}",
         f"Ultimo evento: {last[11:]}",
     ])
+
+
+def models_left(st, num):
+    if not st or num is None:
+        return "-"
+    _, tier = first_open_order()
+    job = st.get("jobs", {}).get(num, {})
+    return max(0, len(TIERS[tier]) - job.get("model", 0))
 
 
 def command(word):
     """The maintainer's one-word commands from ntfy: stato, pausa, riprendi,
     subentra (the coordinator takes over now, as if Claude Code were away)."""
     if word == "stato":
-        notify(status_line(), priority=3)
+        notify(status_line(STATE_NOW), priority=3)
     elif word == "pausa":
         PAUSED.touch()
         notify("Catena in pausa: i messaggi passano, nessun lavoro parte. Scrivi 'riprendi'.", 3)
@@ -509,11 +572,17 @@ def command(word):
     return True
 
 
+STATE_NOW = {}
+
+
 def ntfy_replies(st):
+    STATE_NOW.clear()
+    STATE_NOW.update(st)
     """What the maintainer writes in either ntfy channel from his phone:
     "Q-n X" is an answer to a doctrine question, anything else a message to the
     coordinator. Our own notices carry the tag cv-out and are skipped."""
-    for key, f in (("ntfy_since", NTFY_TOPIC_FILE), ("ntfy_coord_since", NTFY_COORD_FILE)):
+    for key, f in (("ntfy_since", NTFY_TOPIC_FILE), ("ntfy_coord_since", NTFY_COORD_FILE),
+                   ("ntfy_reports_since", NTFY_REPORTS_FILE)):
         if not f.exists():
             continue
         since = st.get(key, "10m")
@@ -535,6 +604,10 @@ def ntfy_replies(st):
             if not body:
                 continue
             stamp = time.strftime("%Y-%m-%d %H:%M")
+            if f == NTFY_REPORTS_FILE:  # anything written here asks for the state
+                to_reports(status_line(st), 3)
+                say("state asked from the reports channel")
+                continue
             if command(body.lower()):
                 continue
             if re.match(r"(?i)q-\d+", body):
@@ -552,6 +625,8 @@ def tick(st):
         start_server()
     ntfy_replies(st)
     relay(st)
+    forward_summaries(st)
+    periodic_summary(st)
     ask(st)
     collect_design(st)
     dialogue(st)
