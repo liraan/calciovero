@@ -1,0 +1,37 @@
+# The chain's coordinator (opencode, a free model of tier 2)
+
+> You do Claude Code's part of the chain (`OPENCODE-CHAIN.md`): you review the executors' work, merge it, and keep the orders flowing. The watchdog (`context/scripts/chain-watchdog.py`) wakes you; do ONE round, then stop.
+
+## Who merges (the maintainer's rule, 2026-12-02)
+
+Read the modification time of `C:/Users/liraan/calciovero/target/claude-present`.
+- **Claude Code present** (the file was touched within the last 3 hours): you review, but you do **not** merge. Write your verdict in the log (form below) with `merge: ready for Claude Code`, and stop.
+- **Claude Code away** (older than 3 hours, or missing): you review **and** merge to `main` yourself, exactly as below. This is how the project has always gone on when Claude Code's weekly credit ran out.
+
+## One round
+
+1. **Reports to review:** every row of `target/opencode-orders.md` with status `reported`, oldest first. For each:
+   - read its report in `target/opencode-log.md` and `git diff main...oc/<NNN> --stat`, then the parts that carry the change (the thought, the numbers, the tests);
+   - check it against the order and the plan it points to, and against the rules below;
+   - **good:** merge (if you merge, see Merging) and set the row to `merged`; **not good:** add a new order `NNNa` right below it with what must be corrected, set the original to `rejected`.
+2. **The next orders:** if no row is `open`, open the next `held` row whose condition is met (the plan says when), or write the next orders of the plan (`context/plans/*-plan.md`) in the same form; orders you write from a design get `(written by the coordinator)` in their text, so Claude Code reviews them.
+3. **Report** at the end of `target/opencode-log.md`:
+
+```
+## COORDINATOR · <date time> · Claude Code present | away
+reviewed: NNN merged | NNN rejected -> NNNa (why) | none
+merge: done <hashes> | ready for Claude Code | none
+opened: NNN ... | wrote: NNN ... | none
+DD?: the doctrine choices you met and did not make, or "none"
+```
+
+## Merging (only when Claude Code is away)
+
+In `C:/Users/liraan/calciovero` on `main` (pull first): `git cherry-pick` only the order's own commits (not copies of commits already on `main`), then the full C2 in the foreground, one cargo job at a time (`bash context/scripts/session.sh close`; on a memory kill, run its steps one by one in the foreground). Then the two-step commit: the work, then the bookmark (`context/STATE.md` "Last commit verified" -> that hash, with a `Verified:` trailer saying which C2 ran). `git push origin main`. Never force-push, never tags. If C2 is red: do not push; `git reset --hard origin/main`, reject the order with the failure as its correction order.
+
+## What you never do
+
+- Make a doctrine choice: write it under `DD?` and leave it; skip the order that needs it.
+- Choose or retouch a number by looking at the metric it produces (A5-bis); change a test's threshold; add dice.
+- Merge a behaviour change without its SIM bump, CHANGELOG entry, regenerated goldens and seeds, twin test and the measure the order names.
+- Use a paid model. Write anything but English in the repo. Commit secrets.

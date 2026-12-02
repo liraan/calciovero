@@ -10,7 +10,8 @@ Runs on its own (no Claude Code tokens). Every few minutes it:
   - when the provider fails (401, 429, quota...): moves to the next free model;
   - after too many nudges with nothing new: moves up a model; when none is
     left, writes target/chain-ALERT.md and waits for Claude Code.
-Claude Code still reviews, merges and opens the next orders.
+When no order is open it wakes the coordinator (context/prompts/OPENCODE-COORDINATOR.md,
+tier 2), which reviews, merges when Claude Code is away, and opens the next orders.
 
     pythonw context/scripts/chain-watchdog.py      (detached, Windows)
 """
@@ -174,18 +175,38 @@ def fingerprint(num):
     return f"{head}:{hash(dirty)}:{LOG.stat().st_size if LOG.exists() else 0}"
 
 
-def tick(st):
-    if not listening():
-        start_server()
-    num, tier = first_open_order()
-    if num is None or reported(num):
-        return
-    o = st.setdefault("orders", {}).setdefault(num, {"model": 0, "nudges": 0, "seen": ""})
-    models = TIERS[tier]
+def rows(status):
+    out = []
+    for line in ORDERS.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"\|\s*(\d{3}[a-z]?)\s*\|\s*" + status + r"\s*\|", line)
+        if m:
+            out.append(m.group(1))
+    return out
+
+
+def coordinator_kickoff():
+    return (
+        "You are the chain's coordinator. Read context/prompts/OPENCODE-COORDINATOR.md and "
+        "do ONE round as it says (review the reported orders, merge only if Claude Code is "
+        "away, open or write the next orders, write your report), then stop. Run long jobs in "
+        "the FOREGROUND, one cargo job at a time."
+    )
+
+
+def coordinator_nudge():
+    return (
+        "Continue your coordinator round from where you stopped (context/prompts/"
+        "OPENCODE-COORDINATOR.md); finish it, write the COORDINATOR report, then stop."
+    )
+
+
+def drive(st, key, models, kickoff_text, nudge_text, title):
+    """One session per job; nudge when idle; next free model on an error or a stall."""
+    o = st.setdefault("jobs", {}).setdefault(key, {"model": 0, "nudges": 0, "seen": ""})
     if o["model"] >= len(models):
         if not ALERT.exists():
-            ALERT.write_text(f"# Order {num}: every free model of tier {tier} failed or stalled.\n")
-            say(f"ALERT order {num}")
+            ALERT.write_text(f"# {title}: every free model failed or stalled.\n")
+            say(f"ALERT {title}")
         return
     model = models[o["model"]]
     sid = o.get("session")
@@ -193,38 +214,59 @@ def tick(st):
         if set_model(model):
             stop_server()
             start_server()
-        sid = api("POST", "/api/session", {"title": f"Chain order {num}"})["id"]
+        sid = api("POST", "/api/session", {"title": title})["id"]
         o["session"] = sid
-        api("POST", f"/api/session/{sid}/prompt", {"text": kickoff(num)})
-        say(f"order {num}: session {sid} on {model}")
+        api("POST", f"/api/session/{sid}/prompt", {"text": kickoff_text})
+        say(f"{title}: session {sid} on {model}")
         return
     if busy(sid):
         return
-    last = last_message(sid)
-    err = (last.get("error") or {}).get("type", "")
-    fp = fingerprint(num)
+    err = (last_message(sid).get("error") or {}).get("type", "")
     if err.startswith("provider") or o["nudges"] >= MAX_NUDGES:
-        why = err or "stalled"
         o["model"] += 1
         o["nudges"] = 0
-        say(f"order {num}: {model} {why}; next model")
+        say(f"{title}: {model} {err or 'stalled'}; next model")
         if o["model"] < len(models):
             set_model(models[o["model"]])
             stop_server()
             start_server()
-            api("POST", f"/api/session/{sid}/prompt", {"text": nudge(num)})
+            api("POST", f"/api/session/{sid}/prompt", {"text": nudge_text})
         return
-    if fp == o["seen"]:
-        o["nudges"] += 1
-    else:
-        o["nudges"] = 0
+    fp = fingerprint(key)
+    o["nudges"] = o["nudges"] + 1 if fp == o["seen"] else 0
     o["seen"] = fp
-    api("POST", f"/api/session/{sid}/prompt", {"text": nudge(num)})
-    say(f"order {num}: nudged ({o['nudges']}) on {model}")
+    api("POST", f"/api/session/{sid}/prompt", {"text": nudge_text})
+    say(f"{title}: nudged ({o['nudges']}) on {model}")
+
+
+def tick(st):
+    if not listening():
+        start_server()
+    num, tier = first_open_order()
+    if num is not None and not reported(num):
+        drive(st, num, TIERS[tier], kickoff(num), nudge(num), f"Chain order {num}")
+        return
+    # No order to execute: the coordinator, when there is something to review,
+    # or at most once an hour to open or write the next orders.
+    pending = rows("reported")
+    now = time.time()
+    c = st.get("jobs", {}).get("coord")
+    if not pending and now - st.get("coord_round", 0) < 3600:
+        return
+    if c and c.get("session") and not busy(c["session"]) and not pending and c.get("done"):
+        st["jobs"].pop("coord")
+        c = None
+    if c is None:
+        st["coord_round"] = now
+    drive(st, "coord", TIERS[2], coordinator_kickoff(), coordinator_nudge(), "Chain coordinator")
+    if not pending:
+        st["jobs"]["coord"]["done"] = True
 
 
 def main():
     st = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    if "orders" in st:  # the first state form
+        st.setdefault("jobs", {}).update(st.pop("orders"))
     say("watchdog up")
     while True:
         try:

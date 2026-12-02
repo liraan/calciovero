@@ -1,0 +1,11 @@
+# Starts the chain with no further step: the watchdog, which starts the opencode
+# server and wakes the executors and the coordinator (context/prompts/OPENCODE-CHAIN.md).
+# A watchdog already running is left alone, so starting twice is harmless.
+$script = Join-Path $PSScriptRoot 'chain-watchdog.py'
+$running = Get-CimInstance Win32_Process -Filter "Name like 'python%'" |
+    Where-Object { $_.CommandLine -match 'chain-watchdog' }
+if (-not $running) {
+    $py = (Get-Command pythonw -ErrorAction SilentlyContinue).Source
+    if (-not $py) { $py = (Get-Command python).Source -replace 'python.exe$', 'pythonw.exe' }
+    Start-Process -FilePath $py -ArgumentList "`"$script`"" -WindowStyle Hidden
+}

@@ -1,6 +1,6 @@
 # The chain: Claude Code orders and reviews, opencode builds (from 2026-12-02)
 
-> Replaces `OPENCODE-LOOP.md` while the chain runs. Read once, then follow it to the end without waiting for anyone. Claude Code is the only one who writes to `main`.
+> Replaces `OPENCODE-LOOP.md` while the chain runs. Read once, then follow it to the end without waiting for anyone. Claude Code writes to `main`; when Claude Code is away (`target/claude-present` older than 3 hours) the coordinator does (`OPENCODE-COORDINATOR.md`, the maintainer's rule of 2026-12-02).
 
 ## The roles
 
@@ -56,4 +56,4 @@ When to move:
 
 ## The watchdog (from 2026-12-02)
 
-`context/scripts/chain-watchdog.py` runs on its own (started at every Windows logon from the Startup folder; log `target/chain-watchdog.log`, state `target/chain-watchdog.json`). It keeps the opencode server up, gives each open order its own session on the first free model of its tier (an order whose text says "tier 2" is tier 2), nudges an idle session that has not reported, moves to the next model on a provider error or after four nudges with nothing new, and writes `target/chain-ALERT.md` when a tier is exhausted. Claude Code still reviews, merges and opens orders.
+`context/scripts/chain-watchdog.py` runs on its own (started by the desktop icon "Calcio Vero - catena", `context/scripts/start-chain.ps1`, which leaves a running one alone; log `target/chain-watchdog.log`, state `target/chain-watchdog.json`). It keeps the opencode server up, gives each open order its own session on the first free model of its tier (an order whose text says "tier 2" is tier 2), nudges an idle session that has not reported, moves to the next model on a provider error or after four nudges with nothing new, and writes `target/chain-ALERT.md` when a tier is exhausted. When no order is open it wakes the coordinator (tier 2), which reviews, merges when Claude Code is away, and opens the next orders.
