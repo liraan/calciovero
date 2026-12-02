@@ -82,6 +82,7 @@ def say(msg):
 NTFY_TOPIC_FILE = HOME / ".config/opencode/secrets/ntfy-topic"
 NTFY_REPORTS_FILE = HOME / ".config/opencode/secrets/ntfy-topic-reports"
 SUMMARY_EVERY_S = 3 * 3600
+OPENCODE_WEB = "http://100.90.221.195:4096/"  # the PC on Meshnet
 NTFY_CLAUDE_FILE = HOME / ".config/opencode/secrets/ntfy-topic-claude"
 CLAUDE_INBOX = TARGET / "claude-inbox.md"
 CLAUDE_RUN_LOG = TARGET / "claude-headless.log"
@@ -137,6 +138,8 @@ def notify(line, priority=4, topic_file=None, actions=None, footer=None):
         req.add_header("Tags", "cv-out")
         if actions:
             req.add_header("Actions", "; ".join(actions[:3]))
+        # A tap opens the opencode web view on the PC, over Meshnet.
+        req.add_header("Click", OPENCODE_WEB)
         urllib.request.urlopen(req, timeout=15).read()
         say("notified: " + line)
     except Exception as e:
