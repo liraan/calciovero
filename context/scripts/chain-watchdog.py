@@ -581,6 +581,33 @@ def command(word):
     elif word == "subentra":
         PRESENT.unlink(missing_ok=True)
         notify("Il coordinatore subentra adesso: unisce lui e scrive a te.", 3)
+    elif word in ("ancora", "riprova"):
+        # Try the free models again now, without waiting for the cooldown.
+        n = 0
+        for o in JOBS_NOW.values():
+            if o.get("exhausted_at") or o.get("model", 0) > 0:
+                o.update(model=0, nudges=0, resume=True)
+                o.pop("exhausted_at", None)
+                if o.get("session"):
+                    o["old_sessions"] = o.get("old_sessions", []) + [o["session"]]
+                    o["session"] = None
+                n += 1
+        ALERT.unlink(missing_ok=True)
+        notify(f"Riprovo adesso dal primo modello gratuito ({n} lavori)." if n
+               else "Nessun lavoro da riprovare: i modelli stanno andando.", 3)
+    elif word in ("prossimo", "cambia"):
+        # Move the open order to the next free model now.
+        num, _ = first_open_order()
+        o = JOBS_NOW.get(num) if num else None
+        if o and o.get("session"):
+            o["old_sessions"] = o.get("old_sessions", []) + [o["session"]]
+            o.update(session=None, nudges=0, resume=True, model=o.get("model", 0) + 1)
+            notify(f"Ordine {num}: passo al prossimo modello gratuito.", 3)
+        else:
+            notify("Nessun ordine al lavoro da spostare.", 3)
+    elif word in ("comandi", "aiuto"):
+        notify("Comandi: stato, pausa, riprendi, subentra, ancora (riprova i modelli gratuiti "
+               "adesso), prossimo (l'ordine passa al modello successivo), comandi.", 3)
     else:
         return False
     say(f"command from ntfy: {word}")
@@ -588,11 +615,14 @@ def command(word):
 
 
 STATE_NOW = {}
+JOBS_NOW = {}  # the live jobs, so a command can change them
 
 
 def ntfy_replies(st):
     STATE_NOW.clear()
     STATE_NOW.update(st)
+    global JOBS_NOW
+    JOBS_NOW = st.setdefault("jobs", {})
     """What the maintainer writes in either ntfy channel from his phone:
     "Q-n X" is an answer to a doctrine question, anything else a message to the
     coordinator. Our own notices carry the tag cv-out and are skipped."""

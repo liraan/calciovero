@@ -63,7 +63,7 @@ When to move:
 
 ## The maintainer's commands from the phone
 
-One word written in either ntfy channel, read by the watchdog within five minutes: `stato` (a notice with the open order, the orders waiting, who merges, the server, the last event), `pausa` (messages keep flowing, no work starts; `target/chain-paused`), `riprendi`, `subentra` (the coordinator takes over now, as if Claude Code were away: removes `target/claude-present`).
+One word written in either ntfy channel, read by the watchdog within five minutes: `stato` (a notice with the open order, the orders waiting, who merges, the server, the last event), `pausa` (messages keep flowing, no work starts; `target/chain-paused`), `riprendi`, `subentra` (the coordinator takes over now, as if Claude Code were away: removes `target/claude-present`). `ancora` / `riprova` (the free models again now, from the first, without waiting for the three hours), `prossimo` / `cambia` (the open order moves to the next free model now), `comandi` (the list).
 
 The two ntfy channels: the first carries **only the doctrine questions** (`Q-n`); every other notice (reports, sessions at work, coordinator messages, answers, the replies to the commands, the chain stopped) goes to the coordination channel.
 
