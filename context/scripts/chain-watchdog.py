@@ -75,7 +75,7 @@ def say(msg):
 NTFY_TOPIC_FILE = HOME / ".config/opencode/secrets/ntfy-topic"
 
 
-def notify(line):
+def notify(line, priority=4):
     """A short generic notice to the maintainer's phone (ntfy). Only the line
     leaves the PC: the content is read in the opencode app."""
     if not NTFY_TOPIC_FILE.exists():
@@ -85,6 +85,7 @@ def notify(line):
         req = urllib.request.Request(
             "https://ntfy.sh/" + topic, data=line.encode("utf-8"), method="POST")
         req.add_header("Title", "Calcio Vero")
+        req.add_header("Priority", str(priority))
         urllib.request.urlopen(req, timeout=15).read()
         say("notified: " + line)
     except Exception as e:
@@ -259,6 +260,7 @@ def drive(st, key, models, kickoff_text, nudge_text, title):
         o["session"] = sid
         api("POST", f"/api/session/{sid}/prompt", {"text": kickoff_text})
         say(f"{title}: session {sid} on {model}")
+        notify(f"Al lavoro: {title}", priority=2)
         return
     if busy(sid):
         return
@@ -304,6 +306,11 @@ def relay(st):
         "no tool. Reply in Italian, plain and short (at most ten lines): what was done, whether it "
         "went well, the key numbers, and any question or doubt for him.\n\n" + news.strip())})
     say("relayed a report")
+    heads = re.findall(r"(?m)^## (ORDER \w+|COORDINATOR)", news)
+    if heads:
+        what = ", ".join(h.replace("ORDER", "ordine").replace("COORDINATOR", "coordinatore")
+                         for h in heads)
+        notify(f"Nuovo rapporto ({what}): apri 'Catena - rapporti'", priority=2)
 
 
 QUESTIONS = TARGET / "chain-questions.md"
@@ -412,7 +419,9 @@ def dialogue(st):
             "Reply in Italian, one line: who it is for and that the reply goes here.\n\n" + b.strip())})
         sent.add(b.split()[1])
         say(f"coordinator message {b.split()[1]} -> {to}")
-        if not claude_present():
+        if claude_present():
+            notify(f"Il coordinatore scrive a Claude ({b.split()[1]})", priority=2)
+        else:
             notify(f"Il coordinatore ti scrive ({b.split()[1]}): apri 'Catena - coordinatore <-> Claude / te'")
     st["outbox_sent"] = sorted(sent)
     seen = set(st.get("inbox_msgs", []))
