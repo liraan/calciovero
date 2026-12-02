@@ -1,4 +1,4 @@
-"""The chain's watchdog: keeps opencode working on the chain's orders with free models.
+"""The chain's watchdog (session titles in Italian: the maintainer reads them in the opencode app): keeps opencode working on the chain's orders with free models.
 
 Runs on its own (no Claude Code tokens). Every few minutes it:
   - starts the opencode server if it is not listening (port 4096, the permanent
@@ -256,7 +256,7 @@ def relay(st):
         return
     sid = st.get("reports_session")
     if sid is None:
-        sid = api("POST", "/api/session", {"title": "Chain reports"})["id"]
+        sid = api("POST", "/api/session", {"title": "Catena - rapporti"})["id"]
         st["reports_session"] = sid
     api("POST", f"/api/session/{sid}/prompt", {"text": (
         "A new report of the chain, posted for the maintainer to read on his phone. "
@@ -284,7 +284,7 @@ def ask(st):
     new = [b.strip() for b in blocks if b.startswith("## Q-") and b.split()[1] not in asked]
     if new:
         if sid is None:
-            sid = api("POST", "/api/session", {"title": "Chain questions"})["id"]
+            sid = api("POST", "/api/session", {"title": "Catena - domande per te (rispondi qui: Q-n A/B/C)"})["id"]
             st["questions_session"] = sid
         for b in new:
             api("POST", f"/api/session/{sid}/prompt", {"text": MARK + (
@@ -316,7 +316,7 @@ def tick(st):
     ask(st)
     num, tier = first_open_order()
     if num is not None and not reported(num):
-        drive(st, num, TIERS[tier], kickoff(num), nudge(num), f"Chain order {num}")
+        drive(st, num, TIERS[tier], kickoff(num), nudge(num), f"Catena - esecutore - ordine {num}")
         return
     # No order to execute: the coordinator, when there is something to review,
     # or at most once an hour to open or write the next orders.
@@ -330,7 +330,7 @@ def tick(st):
         c = None
     if c is None:
         st["coord_round"] = now
-    drive(st, "coord", TIERS[2], coordinator_kickoff(), coordinator_nudge(), "Chain coordinator")
+    drive(st, "coord", TIERS[2], coordinator_kickoff(), coordinator_nudge(), "Catena - coordinatore")
     if not pending:
         st["jobs"]["coord"]["done"] = True
 
