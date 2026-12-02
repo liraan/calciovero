@@ -47,6 +47,7 @@ The maintainer's rule: **free models only** (cost 0 per token). Claude Code name
 |---|---|---|
 | 1 | mechanical orders: probes, data files, docs, regenerations, measures | `opencode/big-pickle` (the default) → `opencode/hy4-flash-free` → `opencode/deepseek-v4.1-flash-free` (200k context: not for long sessions) → `openrouter/google/gemma-4-31b-it:free` |
 | 2 | a behaviour change of the engine, a cause to find, a review that failed once | `nvidia/moonshotai/kimi-k3.1-pro` → `nvidia/mistralai/mistral-large-4-1t-a52b` → `opencode/nemotron-3.5-super-vl-free` → `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` → tier 1 with the `plan` agent first, then `build` |
+| design | interface orders (`tier design`, `OPENCODE-DESIGN.md`): the model looks at the screens it builds | `nvidia/moonshotai/kimi-k3.1-pro` → `nvidia/mistralai/mistral-large-4-1t-a52b` → `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` → `opencode/mimo-v2.6-flash-free` (all see images) |
 
 When to move:
 - an error of the provider (401, 429, quota, model unavailable): the next model of the same tier, same order;

@@ -50,6 +50,12 @@ TIERS = {
         "opencode/deepseek-v4.1-flash-free",
         "openrouter/google/gemma-4-31b-it:free",
     ],
+    "design": [
+        "nvidia/moonshotai/kimi-k3.1-pro",
+        "nvidia/mistralai/mistral-large-4-1t-a52b",
+        "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "opencode/mimo-v2.6-flash-free",
+    ],
     2: [
         "nvidia/moonshotai/kimi-k3.1-pro",
         "nvidia/mistralai/mistral-large-4-1t-a52b",
@@ -125,7 +131,9 @@ def first_open_order():
     for line in ORDERS.read_text(encoding="utf-8").splitlines():
         m = re.match(r"\|\s*(\d{3}[a-z]?)\s*\|\s*open\s*\|(.*)\|", line)
         if m:
-            tier = 2 if re.search(r"\btier 2\b", m.group(2)) else 1
+            text = m.group(2)
+            tier = ("design" if re.search(r"\btier design\b", text)
+                    else 2 if re.search(r"\btier 2\b", text) else 1)
             return m.group(1), tier
     return None, None
 
@@ -155,8 +163,11 @@ def busy(sid):
 
 
 def kickoff(num):
+    design = "tier design" in ORDERS.read_text(encoding="utf-8").split(f"| {num} |")[-1].split("\n")[0]
     return (
-        f"Read context/prompts/OPENCODE-CHAIN.md and carry out ONE order of the chain: "
+        ("This is an interface order: follow also context/prompts/OPENCODE-DESIGN.md "
+         "(capture the screen, look at it, correct, at most five rounds). " if design else "")
+        + f"Read context/prompts/OPENCODE-CHAIN.md and carry out ONE order of the chain: "
         f"order {num} in C:/Users/liraan/calciovero/target/opencode-orders.md, on the branch "
         f"oc/{num} in the worktree C:/Users/liraan/calciovero-oc, based on origin/main. "
         "Run every long job in the FOREGROUND (CARGO_BUILD_JOBS=1, "
@@ -320,11 +331,42 @@ def ask(st):
     st["answered_msgs"] = sorted(seen)
 
 
+DESIGN_REQUESTS = TARGET / "design-requests.md"
+
+
+def collect_design(st):
+    """What the maintainer writes in the design session goes to
+    target/design-requests.md; the coordinator makes orders of it."""
+    sid = st.get("design_session")
+    if sid is None:
+        sid = api("POST", "/api/session", {
+            "title": "Catena - design (scrivi qui cosa vuoi nell'interfaccia)"})["id"]
+        st["design_session"] = sid
+        api("POST", f"/api/session/{sid}/prompt", {"text": MARK + (
+            "This session collects the maintainer's wishes for the game's interface. Use no "
+            "tool and do not act. Reply in Italian, one line: 'Scrivi qui cosa vuoi cambiare "
+            "nell'interfaccia: il coordinatore ne fa un ordine di design.'")})
+        return
+    seen = set(st.get("design_msgs", []))
+    for m in api("GET", f"/api/session/{sid}/message?limit=50") or []:
+        if m.get("type") != "user" or m["id"] in seen:
+            continue
+        seen.add(m["id"])
+        body = (m.get("payload") or {}).get("text") or ""
+        if body.startswith(MARK) or not body.strip():
+            continue
+        with DESIGN_REQUESTS.open("a", encoding="utf-8") as f:
+            f.write("## " + time.strftime("%Y-%m-%d %H:%M") + "\n" + body.strip() + "\n\n")
+        say("design request recorded")
+    st["design_msgs"] = sorted(seen)
+
+
 def tick(st):
     if not listening():
         start_server()
     relay(st)
     ask(st)
+    collect_design(st)
     num, tier = first_open_order()
     if num is not None and not reported(num):
         title = f"Catena - esecutore - ordine {num}: {order_task(num)}"
@@ -338,6 +380,10 @@ def tick(st):
     # No order to execute: the coordinator, when there is something to review,
     # or at most once an hour to open or write the next orders.
     pending = rows("reported")
+    size = DESIGN_REQUESTS.stat().st_size if DESIGN_REQUESTS.exists() else 0
+    if size != st.get("design_size", 0):
+        st["design_size"] = size
+        pending = pending + ["design"]
     now = time.time()
     c = st.get("jobs", {}).get("coord")
     if not pending and now - st.get("coord_round", 0) < 3600:
