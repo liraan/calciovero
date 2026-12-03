@@ -99,3 +99,4 @@ Earlier captures (until 2026-11-13) are in `git log -- process/captures/`.
 2026-12-01 23:13 | pause - | written | 0f7b516 | 1 | - | context/captures/2026-12.md
 2026-12-02 00:34 | pause - | written | 6253a3a | 1 | - | context/captures/2026-12.md
 2026-12-03 07:58 | pause - | written | fad3952 | 2 | - | context/captures/2026-12.md
+2026-12-03 13:44 | pause - | written | 6bfc62c | 2 | - | context/captures/2026-12.md
