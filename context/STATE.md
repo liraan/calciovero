@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `fad3952` - "test: lock the two ball radii as one measure"
+**Last commit verified:** `84d3190` - "fix(chain): a busy mark older than the server is not busy"
 
 ## Active mandate (2026-11-16)
 
