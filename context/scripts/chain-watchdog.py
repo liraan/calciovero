@@ -206,9 +206,13 @@ def set_model(model):
     return True
 
 
+# An order's number: 003, 003b, a fix order 003b-1, a test order T1.
+ORDER_NUM = r"(\d{3}[a-z]?(?:-\d+)?|T\d+)"
+
+
 def first_open_order():
     for line in ORDERS.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"\|\s*(\d{3}[a-z]?|T\d+)\s*\|\s*open\s*\|(.*)\|", line)
+        m = re.match(r"\|\s*" + ORDER_NUM + r"\s*\|\s*open\s*\|(.*)\|", line)
         if m:
             text = m.group(2)
             tier = ("test" if re.search(r"\btier test\b", text)
@@ -237,7 +241,9 @@ def order_task(num):
 
 
 def reported(num):
-    return f"## ORDER {num}" in (LOG.read_text(encoding="utf-8") if LOG.exists() else "")
+    # Exact number: the report of 003b is not the report of 003b-1, nor 003's.
+    log = LOG.read_text(encoding="utf-8") if LOG.exists() else ""
+    return re.search(r"(?m)^## ORDER " + re.escape(num) + r"(?![\w-])", log) is not None
 
 
 def last_message(sid):
@@ -287,7 +293,7 @@ def fingerprint(num):
 def rows(status):
     out = []
     for line in ORDERS.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"\|\s*(\d{3}[a-z]?|T\d+)\s*\|\s*" + status + r"\s*\|", line)
+        m = re.match(r"\|\s*" + ORDER_NUM + r"\s*\|\s*" + status + r"\s*\|", line)
         if m:
             out.append(m.group(1))
     return out
