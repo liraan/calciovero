@@ -42,6 +42,10 @@ PASSWORD = (HOME / ".config/opencode/secrets/server-password").read_text().strip
 BASE = "http://127.0.0.1:4096"
 EVERY_S = 300
 MAX_NUDGES = 4
+# When this watchdog started the server (epoch ms; 0 = it found one running).
+# A session whose last "busy" mark is older cannot be working: the server that
+# ran it died before writing "idle" (a reboot), and it would wait forever.
+SERVER_SINCE_MS = 0
 
 # Free models only (the maintainer's rule); the order of OPENCODE-CHAIN.md.
 TIERS = {
@@ -165,6 +169,8 @@ def listening():
 
 
 def start_server():
+    global SERVER_SINCE_MS
+    SERVER_SINCE_MS = int(time.time() * 1000)
     env = dict(os.environ, OPENCODE_SERVER_PASSWORD=PASSWORD)
     log = (TARGET / "opencode-serve.log").open("a", encoding="utf-8")
     subprocess.Popen(
@@ -253,7 +259,8 @@ def last_message(sid):
 
 def busy(sid):
     t = api("GET", f"/api/session/{sid}")["time"]
-    return t.get("busy", 0) > t.get("idle", 0)
+    mark = t.get("busy", 0)
+    return mark > t.get("idle", 0) and mark > SERVER_SINCE_MS
 
 
 def kickoff(num):
