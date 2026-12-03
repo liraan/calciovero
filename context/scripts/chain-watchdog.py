@@ -858,6 +858,9 @@ def claude_headless(st):
         [shutil.which("claude") or str(HOME / ".local/bin/claude.exe"), "-p", "Read context/prompts/CLAUDE-HEADLESS.md and do what it says, now, to the end.",
          "--permission-mode", "auto", "--output-format", "text"],
         cwd=str(TARGET.parent), stdout=out, stderr=subprocess.STDOUT,
+        # The SessionStart hook (.claude/settings.json) marks a session with a
+        # window as present; this run has none, so it must not mark itself.
+        env={**os.environ, "CALCIOVERO_HEADLESS": "1"},
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     say("Claude Code run started")
     to_claude_channel("Claude Code al lavoro.")

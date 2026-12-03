@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$CALCIOVERO_HEADLESS\" ] || { mkdir -p \"$CLAUDE_PROJECT_DIR/target\" && touch \"$CLAUDE_PROJECT_DIR/target/claude-interactive\" \"$CLAUDE_PROJECT_DIR/target/claude-present\" 2>/dev/null; } || true"
+          }
+        ]
+      }
+    ]
+  }
+}
