@@ -54,6 +54,9 @@ TIERS = {
         "opencode/hy4-flash-free",
         "opencode/deepseek-v4.1-flash-free",
         "openrouter/google/gemma-4-31b-it:free",
+        # The local FreeLLMAPI pool (C:/Users/liraan/tools/freellmapi, started
+        # by start-chain.ps1): free providers behind one endpoint, last resort.
+        "freellmapi/auto:smart",
     ],
     # The collaudo's tier: a model that does not exist first, to prove the
     # move to the next model on a provider error.
@@ -73,6 +76,7 @@ TIERS = {
         "opencode/nemotron-3.5-super-vl-free",
         "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
         "opencode/big-pickle",
+        "freellmapi/auto:smart",
     ],
 }
 
