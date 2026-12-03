@@ -34,6 +34,8 @@ Respond in Italian. Work autonomously; ask only for choices that touch the doctr
 
 ## MANDATORY: Use Gortex MCP tools instead of Read/Grep/Glob
 
+> **Where it applies (maintainer, 2026-12-03):** Gortex runs on the maintainer's PC. In a session where its MCP server is not connected (a cloud session, `claude -p` without it), this section does not apply: use `Read`/`Grep`/`Glob` and say once that Gortex is absent. Never install or start it to satisfy the rule.
+
 Gortex is running as an MCP server. You **MUST** prefer graph queries over file reads on every task in this repo — `search_symbols`, `find_usages`, `get_symbol_source`, `get_editing_context`, `smart_context`, `edit_symbol` / `edit_file` / `rename_symbol` / `batch_edit`. Hook posture is configurable; follow every Gortex hook instruction even when `Read` / `Grep` / `Glob` remain callable. The full per-tool catalog loads via `tools/list` — not restated here.
 
 ### Calibration: the graph narrows scope, source confirms behavior
