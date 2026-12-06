@@ -74,7 +74,7 @@ serde_json = "1"
 # lock through the GUI. Pinned exactly: the packed bytes stay the same.
 miniz_oxide = { version = "=0.9.1", default-features = false, features = ["with-alloc"] }
 # Local SQL archive of Plane B, rebuilt from events. Only tool crates use it.
-rusqlite = { version = "0.38", features = ["bundled"] }
+rusqlite = { version = "0.40", features = ["bundled"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
