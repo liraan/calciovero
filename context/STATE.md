@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `04fb76f` - "feat(chain): the local FreeLLMAPI pool as the last free model"
+**Last commit verified:** `58f491da` - "chore(chain): the chain moved to its own repo; retire the old launchers"
 
 ## Active mandate (2026-11-16)
 
