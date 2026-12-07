@@ -12,4 +12,4 @@ First read `context/plans/ROADMAP.md` (the phase, the loop, the forks); then the
 
 ## The chain (from 2026-12-02)
 
-If the chain ran while Claude Code was away (`context/prompts/OPENCODE-CHAIN.md`): touch `target/claude-present` first (from then on the coordinator stops merging), then read `target/opencode-log.md` from the last section you reviewed, `target/coordinator-outbox.md`, `target/chain-answers.md`, `target/chain-ALERT.md` if any, and `git log` of what the coordinator merged; review each merge as if it were yours (a fix order where it falls short, never a force-push).
+If the chain ran while Claude Code was away (`context/prompts/OPENCODE-CHAIN.md`): read `target/bus/cv-claude.jsonl` (the bridge's messages and the tick's alerts), then `target/opencode-log.md` and the orders table; review the `reported` rows and tell the maintainer which to approve.

@@ -1,10 +1,10 @@
 # The design loop of the chain (interface work)
 
-> For an order marked `tier design` (the watchdog gives it a free model that sees images: Kimi K3.1 Pro first). The maintainer's wish of 2026-12-02: interface work without the usual frustration, so the model looks at what it builds and corrects it before anyone else has to.
+> For an order marked `tier design` (the chain gives it the design agent and a free model). The maintainer's wish of 2026-12-02: interface work without the usual frustration, so the model looks at what it builds and corrects it before anyone else has to.
 
 ## Where the requests come from
 
-The maintainer writes what he wants, in Italian, in the opencode session **"Catena - design (scrivi qui cosa vuoi nell'interfaccia)"**, from the phone or the desktop. The watchdog copies each message to `target/design-requests.md`. The coordinator turns each new request into an order marked `tier design` (one screen or one change per order), with: the screen, what must change, the reference images if any (`context/previews/`, `target/design-refs/`), and what "done" looks like.
+The maintainer writes what he wants, in Italian, in the Matrix room; the bridge appends it to `target/design-requests.md`. The coordinator turns each new request into an order marked `tier design` (one screen or one change per order), with: the screen, what must change, the reference images if any (`context/previews/`, `target/design-refs/`), and what "done" looks like.
 
 ## The loop, for each order
 

@@ -9,7 +9,7 @@ Respond in Italian. Work autonomously; ask only for choices that touch the doctr
 1. Read `context/REVIEW-QUEUE.md` (the "open" lines: work done by the operator without you) and the queue in `context/HANDOFF.md` §4 with its register. The short prompt to restart is `context/prompts/CLAUDE-RESUME.md`.
 2. Read in `context/STATE.md` the bookmark ("Last commit verified") and the **Next**; the rest of the plans only if a line asks for it.
 3. `git status` and `git log --oneline -5`: uncommitted work on disk must first be verified and closed.
-4. In a session with the maintainer (a terminal, or the Claude app through Remote Control): `touch target/claude-interactive target/claude-present` at the start and at every check, so the windowless run of the chain (`context/prompts/CLAUDE-HEADLESS.md`) does not work on `main` alongside you.
+4. The chain lives in `C:/Users/liraan/calciovero-chain` (`context/prompts/OPENCODE-CHAIN.md`). Read what it told you in `target/bus/cv-claude.jsonl`; talk to it only through the bridge, by appending `{"time": <epoch s>, "message": "..."}` to `target/bus/cv-claude-in.jsonl`. Never prompt its sessions directly.
 
 ## Project rules (non-negotiable)
 - **C2 green before every push:** `cargo build --release`, `cargo clippy --workspace --all-targets -- -D warnings`, `bash context/scripts/session.sh check changed` (only the tests that guard the touched files; a shared module, another core crate or `Cargo.toml`/`Cargo.lock` selects the full suite), `cargo fmt --all --check`, `cargo run --release --bin ds-test-runner -- --check --seed 42`, `bash context/scripts/gates.sh`. `bash context/scripts/session.sh close` runs them in order; the reduced path `C2-ridotto` and the details are in `context/RULES.md` C2.

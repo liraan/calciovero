@@ -4,7 +4,7 @@
 
 ## 1. Who writes on `main`
 
-**Since 2026-12-02 the chain runs this** (`context/prompts/OPENCODE-CHAIN.md`): Claude Code merges while present; when `target/claude-present` is older than 3 hours the coordinator merges, following `context/plans/2026-12-02-chain-work-plan.md`. One writer at a time (decision O). When Claude Code is not there and the maintainer says so, **the operator is the only writer on `main`**. When Claude Code comes back, it reads the register at the bottom and `git log`, and takes over. While Claude Code works, the operator only investigates and tries (the checkpoint protocol, below).
+**Since 2026-12-06 the chain lives in its own repo** `calciovero-chain` (`context/prompts/OPENCODE-CHAIN.md`): one scheduled tick, one opencode agent per role with hard permissions, the maintainer on Matrix, Claude Code through the bridge (`target/bus/cv-claude-in.jsonl` / `cv-claude.jsonl`). Nothing is merged without the maintainer's `approva`; the coordinator merges approved rows following `context/prompts/OPENCODE-COORDINATOR.md`.
 
 ## 2. At the start of every session
 
@@ -23,7 +23,7 @@
 
 ## 4. The queue, by priority
 
-**Roles.** *With Claude Code active:* Claude Code is the only one on `main`; the operator works in his worktree `calciovero-oc` on a branch `fix/<name>`, one cause per `SIM_VERSION`, report in `target/opencode-run.txt`, and Claude Code brings the patches into `main`. *With Claude Code stopped* (tokens spent, the maintainer says so): the operator is the only writer, with [`context/prompts/OPENCODE.md`](prompts/OPENCODE.md); every commit a line in [`context/REVIEW-QUEUE.md`](REVIEW-QUEUE.md), from which Claude Code restarts (`context/prompts/CLAUDE-RESUME.md`). The earlier queue (branches A0-A9, B0-B, up to SIM 250) is in [`captures/HANDOFF-QUEUE-ARCHIVE-2026-12-01.md`](captures/HANDOFF-QUEUE-ARCHIVE-2026-12-01.md).
+**Roles.** *With Claude Code active:* Claude Code is the only one on `main`; the operator works in his worktree `calciovero-oc` on a branch `fix/<name>`, one cause per `SIM_VERSION`, report in `target/opencode-run.txt`, and Claude Code brings the patches into `main`. *With Claude Code stopped* (tokens spent, the maintainer says so): the chain goes on by itself (`context/prompts/OPENCODE-CHAIN.md`), merging only what the maintainer approves; every commit a line in [`context/REVIEW-QUEUE.md`](REVIEW-QUEUE.md), from which Claude Code restarts (`context/prompts/CLAUDE-RESUME.md`). The earlier queue (branches A0-A9, B0-B, up to SIM 250) is in [`captures/HANDOFF-QUEUE-ARCHIVE-2026-12-01.md`](captures/HANDOFF-QUEUE-ARCHIVE-2026-12-01.md).
 
 **State on 2026-12-01 (night):** engine SIM 260 on `main`; SIM 261 (the imagined run, DD-137) is on the branch `sim-261-imagined-run`, not merged: measured 17 of 24 (21 at 260), the passer turned too optimistic, for the maintainer to decide; season SEASON 13. L0: 24 of 24 metrics comparable (DD-128), 21 covered with the envelope (`L0-CALIBRATION.md` §260). The maintainer's order of 2026-12-01: every metric as an effect of what the players decide, with LUNA and partita vera; the causes are in `L0-CALIBRATION.md` ("The four uncovered as effects", "Where the play lives", "The receiver's room and the shot on target", "The tactic as a cause"). L1: the coach's rings 1-7 (the 7th, the agenda, ADR-129); every screen reads `ds-screens` (ADR-131).
 
@@ -60,7 +60,7 @@
 
 ## 7. The protocol with Claude Code present
 
-Since 2026-11-25: the open-ended loop of [`context/prompts/OPENCODE-LOOP.md`](prompts/OPENCODE-LOOP.md). Claude Code writes the orders in `target/opencode-orders.md`; the operator appends the reports to `target/opencode-log.md`, one under the other. The old checkpoint exchange (`claude-checkpoint.txt`, `opencode-run.txt`) is superseded. **The operator neither writes nor pushes on `main` while Claude Code is active** (RULES C1, decision O): on 2026-11-29 three commits on `main` came from opencode with wrong trailers; it does not happen again.
+From 2026-11-25 to 2026-12-02: the open-ended loop of `OPENCODE-LOOP.md` (retired; in git history), then the chain. Claude Code writes the orders in `target/opencode-orders.md`; the operator appends the reports to `target/opencode-log.md`, one under the other. The old checkpoint exchange (`claude-checkpoint.txt`, `opencode-run.txt`) is superseded. **The operator neither writes nor pushes on `main` while Claude Code is active** (RULES C1, decision O): on 2026-11-29 three commits on `main` came from opencode with wrong trailers; it does not happen again.
 
 Claude Code writes `READY <n> <hash>` in `target/claude-checkpoint.txt`; the operator tries that commit in his worktree `C:\Users\liraan\calciovero-oc` and writes the report in `target/opencode-run.txt` (`RUN <n>`). `BUSY`: wait. `STOP`: stop.
 
