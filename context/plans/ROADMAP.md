@@ -47,7 +47,9 @@ The detailed orders: [`2026-12-02-chain-work-plan.md`](2026-12-02-chain-work-pla
 - if a fix raises one metric and lowers another out of its range → keep it on its branch, [ASK].
 - if the same metric resists three diagnosis-and-fix rounds → M-n with the written cause and its OI; go on with the others.
 
-**Gate (the proof):** 24 of 24 metrics inside the declared range (DD-121), measured `ds-reference 42..101` and written in `L0-CALIBRATION.md`; the golden identical on glibc, musl and Windows; the match duration in `STATE.md`; a trial match prepared for the maintainer. Then [ASK]: "L0 è chiuso: vuoi provare la partita prima che passiamo a L1?" (A: sì, aspetto il tuo via / B: vai avanti, la provo dopo).
+**The fair comparison (maintainer, 2026-12-07).** The real numbers come from sides with a coach, an eleven and a shape; the closing measure therefore replays Serie A 2017-18 with the real fixtures, elevens and formation spells **imposed** from the data (DD?-D, option B: observed facts, not chosen by the coach AI). Building that replay is a Phase 1 item: [GO] for the data and the harness, [ASK] only where a source is unclear. The tactic is never a knob to reach a metric (A5-bis): what differs on the replay is the engine's, and it is fixed in the player.
+
+**Gate (the proof):** 24 of 24 metrics inside the declared range (DD-121), measured on the 2017-18 replay (and `ds-reference 42..101` alongside, for continuity) and written in `L0-CALIBRATION.md`; the golden identical on glibc, musl and Windows; the match duration in `STATE.md`; a trial match prepared for the maintainer. Then [ASK]: "L0 è chiuso: vuoi provare la partita prima che passiamo a L1?" (A: sì, aspetto il tuo via / B: vai avanti, la provo dopo).
 
 ## Phase 2 — L1 complete and 0.1 (GAME.md steps 4-5; L1.md steps 5-10)
 
@@ -59,7 +61,8 @@ What is done and what is open: `L1.md` "Order of work" and `STATE.md` (the coach
 - **Step 9, the whole pyramid** (second and third tier, play-offs, play-outs, the Coppa Italia, the generated promoted clubs, the season's transition): [DESIGN] for the real format as data (the regulations as sources), then [GO] one competition per order. **Reminder to the maintainer at step 9:** the legal review of decisions F-K (decision Q) → [STOP], an M-n.
 - **Season realism** (decision Y, `season_realism` against 11 real seasons): diagnosis [GO]; its causes are mostly L0's (Phase 1).
 - **Step 10, the season GUI and 0.1's frozen list** (`GAME.md` "0.1 · Season"): the screens through `ds-screens` [GO]; the look → `tier design` orders with the screenshot loop (`OPENCODE-DESIGN.md`), each change shown to the maintainer; the GUI framework (egui stays the reference; Exact is an experiment) [STOP]; the reporting file and the local error log [GO]; binaries and the ARM64 golden in CI [GO].
-- **Gate:** ten seasons with the same hash, the real format, plugins off (`GAME.md` step 4); 0.1's list complete; the season played from the GUI. Then [STOP]: the maintainer tags `v0.1` (an agent cannot push tags).
+- **The coach is judged here, not in L0** (maintainer, 2026-12-07): his choices (the eleven, the shape, the substitutions, the plan on the opponent) against the real seasons through `season_realism`; a fault of the engine must not pass for one of the coach, nor the other way round.
+- **Gate:** ten seasons with the same hash, the real format, plugins off (`GAME.md` step 4); 0.1's list complete; the season played from the GUI; **a real season simulated with squad, tactic and coach** (the coach's AI choosing, measured by `season_realism`). Then [STOP]: the maintainer tags `v0.1` (an agent cannot push tags).
 
 ## Phase 3 — 0.2 · Market and bench (GAME.md step 6; L1.md steps 11-12)
 
