@@ -19,6 +19,7 @@
 #![allow(clippy::disallowed_methods)]
 #![allow(clippy::match_same_arms)]
 
+use crate::draw;
 use ds_career::Career;
 use ds_gui_view::{MatchView, Palette as ViewPalette};
 use ds_world::Pack;
@@ -27,7 +28,7 @@ use eframe::egui::{
 };
 
 type Appt = (&'static str, &'static str, &'static str);
-type Player = (
+pub(crate) type Player = (
     u32,
     &'static str,
     &'static str,
@@ -421,21 +422,21 @@ enum ThemeId {
 }
 
 #[derive(Clone, Copy)]
-struct Palette {
-    bg: Color32,
-    rail: Color32,
-    solid: Color32,
-    line: Color32,
-    chalk: Color32,
-    text: Color32,
-    muted: Color32,
-    accent: Color32,
-    accent_ink: Color32,
-    club: Color32,
-    club2: Color32,
-    club_ink: Color32,
-    pitch: Color32,
-    pitch2: Color32,
+pub(crate) struct Palette {
+    pub(crate) bg: Color32,
+    pub(crate) rail: Color32,
+    pub(crate) solid: Color32,
+    pub(crate) line: Color32,
+    pub(crate) chalk: Color32,
+    pub(crate) text: Color32,
+    pub(crate) muted: Color32,
+    pub(crate) accent: Color32,
+    pub(crate) accent_ink: Color32,
+    pub(crate) club: Color32,
+    pub(crate) club2: Color32,
+    pub(crate) club_ink: Color32,
+    pub(crate) pitch: Color32,
+    pub(crate) pitch2: Color32,
 }
 
 impl Palette {
@@ -523,7 +524,7 @@ impl Palette {
     }
 }
 
-fn rgb(r: u8, g: u8, b: u8) -> Color32 {
+pub(crate) fn rgb(r: u8, g: u8, b: u8) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
 fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color32 {
@@ -531,7 +532,7 @@ fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color32 {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Sheet {
+pub(crate) enum Sheet {
     Giornata,
     Appuntamenti,
     Posta,
@@ -609,10 +610,10 @@ impl Sheet {
         }
     }
 }
-fn p2(x: f32, y: f32) -> Pos2 {
+pub(crate) fn p2(x: f32, y: f32) -> Pos2 {
     Pos2::new(x, y)
 }
-fn v2(x: f32, y: f32) -> Vec2 {
+pub(crate) fn v2(x: f32, y: f32) -> Vec2 {
     Vec2::new(x, y)
 }
 
@@ -635,12 +636,10 @@ pub struct GuiApp {
     day: usize,
     view_day: usize,
     phase: usize,
-    open: [bool; 8],
-    win_pos: [Option<Pos2>; 8],
+    windows: WindowState,
+    board: BoardState,
     drag: Option<(usize, Vec2)>,
     resize_drag: Option<(usize, Pos2, Vec2)>,
-    win_size: [Vec2; 8],
-    win_rect: [Option<Rect>; 8],
     dot_pressed: Option<(usize, Pos2)>,
     card_player: Option<usize>,
     card_tab: PlayerTab,
@@ -649,7 +648,6 @@ pub struct GuiApp {
     card_pos: Option<Pos2>,
     card_size: Vec2,
     card_rect: Option<Rect>,
-    home_pos: [(f32, f32); 11],
     hover_dot: Option<(bool, usize)>,
     open_row: Option<usize>,
     open_event: Option<usize>,
@@ -664,14 +662,20 @@ pub struct GuiApp {
     tablet_size: Vec2,
     tablet_rect: Option<Rect>,
     tablet_speed: usize,
-    first_frame: bool,
 }
 
-impl Default for GuiApp {
-    fn default() -> Self {
-        let day = Career::new(Pack::v1(), 42, 0)
-            .ok()
-            .map_or(0, |c| usize::try_from(c.day()).unwrap_or(0).min(6));
+/// Per-sheet floating window state: which sheets are open and each window's
+/// remembered position, size and last drawn rect.
+#[derive(Clone)]
+struct WindowState {
+    open: [bool; 8],
+    win_pos: [Option<Pos2>; 8],
+    win_size: [Vec2; 8],
+    win_rect: [Option<Rect>; 8],
+}
+
+impl WindowState {
+    fn new() -> Self {
         let mut open = [false; 8];
         open[Sheet::Rosa.idx()] = true;
         let mut win_pos = [None; 8];
@@ -681,18 +685,42 @@ impl Default for GuiApp {
             win_size[s.idx()] = s.size();
         }
         Self {
+            open,
+            win_pos,
+            win_size,
+            win_rect: [None; 8],
+        }
+    }
+}
+
+/// Board (pitch) state: the remembered positions of the home team dots.
+#[derive(Clone)]
+struct BoardState {
+    home_pos: [(f32, f32); 11],
+}
+
+impl BoardState {
+    fn new() -> Self {
+        Self { home_pos: HOME_POS }
+    }
+}
+
+impl Default for GuiApp {
+    fn default() -> Self {
+        let day = Career::new(Pack::v1(), 42, 0)
+            .ok()
+            .map_or(0, |c| usize::try_from(c.day()).unwrap_or(0).min(6));
+        Self {
             career: Career::new(Pack::v1(), 42, 0).ok(),
             view: MatchView::new(42).expect("the seed's fixture"),
             theme: ThemeId::Lavagna,
             day,
             view_day: day,
             phase: 0,
-            open,
-            win_pos,
+            windows: WindowState::new(),
+            board: BoardState::new(),
             drag: None,
             resize_drag: None,
-            win_size,
-            win_rect: [None; 8],
             dot_pressed: None,
             card_player: None,
             card_tab: PlayerTab::Profilo,
@@ -701,7 +729,6 @@ impl Default for GuiApp {
             card_pos: None,
             card_size: Vec2::new(900.0, 640.0),
             card_rect: None,
-            home_pos: HOME_POS,
             hover_dot: None,
             open_row: None,
             open_event: None,
@@ -716,7 +743,6 @@ impl Default for GuiApp {
             tablet_size: Vec2::new(1240.0, 680.0),
             tablet_rect: None,
             tablet_speed: 1,
-            first_frame: true,
         }
     }
 }
@@ -730,19 +756,12 @@ impl eframe::App for GuiApp {
             s.visuals.widgets.active.fg_stroke = egui::Stroke::NONE;
             s.interaction.resize_grab_radius_side = 0.0;
         });
-        if self.first_frame {
-            ctx.memory_mut(|m| {
-                m.reset_areas();
-                m.data.clear();
-            });
-            self.first_frame = false;
-        }
         if self.scenario() == 1 {
             let dt = ctx.input(|i| i.stable_dt);
             self.view.advance(dt);
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         }
-        let pal = Palette::get(self.theme);
+        let pal = self.palette();
         egui::SidePanel::left("rail")
             .resizable(false)
             .exact_width(60.0)
@@ -762,6 +781,11 @@ impl eframe::App for GuiApp {
 }
 
 impl GuiApp {
+    /// Palette for the current theme (theme context for Palette).
+    fn palette(&self) -> Palette {
+        Palette::get(self.theme)
+    }
+
     fn scenario(&self) -> usize {
         usize::from(self.day == 5)
     }
@@ -817,118 +841,6 @@ impl GuiApp {
         current
     }
 
-    fn resize_handle(ui: &mut egui::Ui, rect: Rect, pal: Palette) {
-        let max = rect.max;
-        let p = ui.painter();
-        let s = egui::Stroke::new(1.5_f32, pal.muted);
-        for i in 0..3 {
-            let o = i as f32 * 5.0;
-            p.line_segment(
-                [
-                    p2(max.x - 16.0 + o, max.y - 4.0),
-                    p2(max.x - 4.0, max.y - 16.0 + o),
-                ],
-                s,
-            );
-        }
-    }
-
-    fn window_frame(pal: Palette) -> egui::Frame {
-        egui::Frame::new()
-            .fill(pal.solid)
-            .corner_radius(CornerRadius::same(14))
-            .stroke(egui::Stroke::new(1.0_f32, pal.line))
-            .shadow(egui::epaint::Shadow {
-                offset: [0, 18],
-                blur: 45,
-                spread: 0,
-                color: Color32::from_black_alpha(110),
-            })
-            .inner_margin(12.0)
-    }
-
-    fn draw_icon(ui: &mut egui::Ui, r: Rect, sheet: Sheet, color: Color32) {
-        let p = ui.painter();
-        let s = egui::Stroke::new(1.6_f32, color);
-        let c = r.center();
-        let line = |a: (f32, f32), b: (f32, f32)| {
-            p.line_segment([p2(c.x + a.0, c.y + a.1), p2(c.x + b.0, c.y + b.1)], s)
-        };
-        match sheet {
-            Sheet::Giornata => {
-                line((-9., -7.), (9., -7.));
-                line((-9., -7.), (-9., 8.));
-                line((9., -7.), (9., 8.));
-                line((-9., 8.), (9., 8.));
-                line((-9., -2.), (9., -2.));
-                line((-5., -10.), (-5., -4.));
-                line((5., -10.), (5., -4.));
-            }
-            Sheet::Posta => {
-                line((-9., -6.), (9., -6.));
-                line((-9., -6.), (-9., 7.));
-                line((9., -6.), (9., 7.));
-                line((-9., 7.), (9., 7.));
-                line((-9., -6.), (0., 1.));
-                line((9., -6.), (0., 1.));
-            }
-            Sheet::Allenamento => {
-                line((-9., 0.), (9., 0.));
-                line((-9., -5.), (-9., 5.));
-                line((-5., -3.), (-5., 3.));
-                line((5., -3.), (5., 3.));
-                line((9., -5.), (9., 5.));
-            }
-            Sheet::Rosa => {
-                p.circle_stroke(p2(c.x - 4., c.y - 4.), 3.5, s);
-                p.circle_stroke(p2(c.x + 4., c.y - 4.), 3.5, s);
-                line((-9., 7.), (-9., 3.));
-                line((-9., 3.), (1., 3.));
-                line((1., 3.), (1., 7.));
-                line((7., 7.), (7., 3.));
-                line((7., 3.), (9., 3.));
-            }
-            Sheet::Energia => {
-                p.add(Shape::convex_polygon(
-                    vec![
-                        p2(c.x + 2., c.y - 10.),
-                        p2(c.x - 6., c.y + 1.),
-                        p2(c.x - 1., c.y + 1.),
-                        p2(c.x - 3., c.y + 10.),
-                        p2(c.x + 6., c.y - 2.),
-                        p2(c.x + 1., c.y - 2.),
-                    ],
-                    Color32::TRANSPARENT,
-                    s,
-                ));
-            }
-            Sheet::Statistiche => {
-                line((-8., 8.), (-8., 0.));
-                line((-3., 8.), (-3., -5.));
-                line((3., 8.), (3., 2.));
-                line((8., 8.), (8., -8.));
-                line((-10., 8.), (10., 8.));
-            }
-            Sheet::Cronaca => {
-                line((-7., -9.), (5., -9.));
-                line((5., -9.), (8., -6.));
-                line((8., -6.), (8., 9.));
-                line((8., 9.), (-7., 9.));
-                line((-7., 9.), (-7., -9.));
-                line((5., -9.), (5., -6.));
-                line((5., -6.), (8., -6.));
-                line((-4., -2.), (5., -2.));
-                line((-4., 2.), (5., 2.));
-                line((-4., 6.), (5., 6.));
-            }
-            Sheet::Appuntamenti => {
-                p.circle_stroke(c, 9., s);
-                line((0., 0.), (0., -6.));
-                line((0., 0.), (5., 2.));
-            }
-        }
-    }
-
     fn rail(&mut self, ui: &mut egui::Ui, pal: Palette) {
         ui.vertical_centered(|ui| {
             ui.add_space(6.0);
@@ -965,11 +877,11 @@ impl GuiApp {
                     ui.add_space(4.0);
                 }
                 let (ir, iresp) = ui.allocate_exact_size(Vec2::new(50., 50.), Sense::click());
-                Self::draw_icon(
+                draw::draw_icon(
                     ui,
                     ir,
                     *sheet,
-                    if self.open[sheet.idx()] {
+                    if self.windows.open[sheet.idx()] {
                         pal.club
                     } else {
                         pal.muted
@@ -977,7 +889,7 @@ impl GuiApp {
                 );
                 if iresp.on_hover_text(sheet.title()).clicked() {
                     let i = sheet.idx();
-                    self.open[i] = !self.open[i];
+                    self.windows.open[i] = !self.windows.open[i];
                 }
             }
         });
@@ -1048,7 +960,7 @@ impl GuiApp {
         }
         self.hover_dot = None;
         for i in 0..11 {
-            let (x, y) = self.home_pos[i];
+            let (x, y) = self.board.home_pos[i];
             let center = p2(
                 rect.min.x + rect.width() * x / 100.,
                 rect.min.y + rect.height() * y / 100.,
@@ -1064,7 +976,7 @@ impl GuiApp {
                         self.dot_pressed = Some((i, h));
                     }
                 }
-                self.home_pos[i] = (
+                self.board.home_pos[i] = (
                     ((hover.unwrap().x - rect.min.x) / rect.width() * 100.).clamp(2., 98.),
                     ((hover.unwrap().y - rect.min.y) / rect.height() * 100.).clamp(3., 97.),
                 );
@@ -1278,7 +1190,7 @@ impl GuiApp {
                                         .clicked()
                                     {
                                         self.view_day = i;
-                                        self.open[Sheet::Appuntamenti.idx()] = true;
+                                        self.windows.open[Sheet::Appuntamenti.idx()] = true;
                                         self.calendar_open = false;
                                     }
                                 }
@@ -1303,7 +1215,7 @@ impl GuiApp {
                             if ui.button("Fino alla partita").clicked() {
                                 self.day = 5;
                                 self.view_day = 5;
-                                self.open[Sheet::Appuntamenti.idx()] = true;
+                                self.windows.open[Sheet::Appuntamenti.idx()] = true;
                                 self.continue_open = false;
                             }
                         });
@@ -1348,45 +1260,47 @@ impl GuiApp {
     fn windows(&mut self, ctx: &egui::Context, pal: Palette) {
         for sheet in Sheet::ALL {
             let i = sheet.idx();
-            if !self.open[i] {
+            if !self.windows.open[i] {
                 continue;
             }
             let mut open = true;
             let mut close_now = false;
             let title = sheet.title().to_owned();
-            let current = self.win_pos[i];
+            let current = self.windows.win_pos[i];
             let mut new_pos = current;
             let mut window = egui::Window::new(title)
                 .open(&mut open)
                 .title_bar(false)
                 .movable(false)
                 .resizable(false)
-                .frame(Self::window_frame(pal))
-                .fixed_size(self.win_size[i]);
+                .frame(draw::window_frame(pal))
+                .fixed_size(self.windows.win_size[i]);
             if let Some(p) = current {
                 window = window.current_pos(p);
             }
             let shown = window.show(ctx, |ui| {
                 let area = ui.available_rect_before_wrap();
-                let mut size = self.win_size[i];
-                new_pos = self.drag_window(ui, i, area, current, &mut size, self.win_rect[i]);
-                self.win_size[i] = size;
+                let mut size = self.windows.win_size[i];
+                new_pos =
+                    self.drag_window(ui, i, area, current, &mut size, self.windows.win_rect[i]);
+                self.windows.win_size[i] = size;
                 let (_, resp) =
                     ui.allocate_exact_size(Vec2::new(ui.available_width(), 8.0), Sense::click());
                 if resp.double_clicked() {
                     close_now = true;
                 }
-                let outer = self.win_rect[i].unwrap_or_else(|| Rect::from_min_size(area.min, size));
-                Self::resize_handle(ui, outer, pal);
+                let outer =
+                    self.windows.win_rect[i].unwrap_or_else(|| Rect::from_min_size(area.min, size));
+                draw::resize_handle(ui, outer, pal);
                 ui.separator();
                 self.window_body(ui, sheet, pal);
             });
-            self.win_rect[i] = shown.map(|r| r.response.rect);
+            self.windows.win_rect[i] = shown.map(|r| r.response.rect);
             if close_now {
                 open = false;
             }
-            self.win_pos[i] = new_pos;
-            self.open[i] = open;
+            self.windows.win_pos[i] = new_pos;
+            self.windows.open[i] = open;
         }
     }
 
@@ -1650,83 +1564,6 @@ impl GuiApp {
             });
     }
 
-    /// Own players are observed at 100%: bands, not exact numbers.
-    fn observed_level(p: &Player, attr: &str) -> usize {
-        let mut state = u64::from(p.0)
-            .wrapping_mul(2_862_933_555_777_941_757)
-            .wrapping_add(3_037_000_493);
-        for b in attr.bytes() {
-            state = state.wrapping_mul(31).wrapping_add(u64::from(b));
-        }
-        let mut level = ((state >> 33) % 4) as i32;
-        let role = p.2;
-        let attack = role.contains("Attaccante") || role.contains("Esterno");
-        let defense = role.contains("Terzino") || role.contains("Portiere");
-        let mid = role.contains("Centrocampista");
-        if matches!(attr, "Dribbling" | "Cross" | "Primo controllo") && attack {
-            level += 1;
-        }
-        if matches!(attr, "Marcatura" | "Intercetto" | "Contrasto" | "Copertura") && defense {
-            level += 1;
-        }
-        if matches!(attr, "Passaggio" | "Visione" | "Lettura") && mid {
-            level += 1;
-        }
-        if matches!(attr, "Colpo di testa" | "Gioco aereo") && defense {
-            level += 1;
-        }
-        if matches!(attr, "Velocità" | "Accelerazione") && p.3 >= 32 {
-            level -= 1;
-        }
-        if p.3 <= 19 && matches!(attr, "Decisione" | "Lettura" | "Anticipo") {
-            level -= 1;
-        }
-        level.clamp(0, 3) as usize
-    }
-
-    fn dots(ui: &mut egui::Ui, level: usize, pal: Palette) {
-        ui.horizontal(|ui| {
-            for k in 0..4 {
-                let color = if k <= level { pal.club } else { pal.line };
-                ui.painter()
-                    .circle_filled(ui.cursor().min + v2(4., 7.), 3., color);
-                ui.add_space(10.);
-            }
-        });
-    }
-
-    fn edit_row(ui: &mut egui::Ui, label: &str, options: &[&str], index: &mut usize, pal: Palette) {
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(label).size(10.5).color(pal.muted));
-            let value = options[*index % options.len()];
-            let b = egui::Button::new(RichText::new(value).size(10.5).strong()).frame(false);
-            if ui.add(b).clicked() {
-                *index = (*index + 1) % options.len();
-            }
-        });
-    }
-
-    fn panel<S: Into<String> + Clone>(
-        ui: &mut egui::Ui,
-        title: &str,
-        rows: &[(&str, S)],
-        pal: Palette,
-    ) {
-        egui::Frame::new()
-            .stroke(egui::Stroke::new(1.0_f32, pal.line))
-            .corner_radius(10)
-            .inner_margin(8)
-            .show(ui, |ui| {
-                ui.label(RichText::new(title).size(10.5).strong());
-                for (k, v) in rows {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(*k).size(10.5).color(pal.muted));
-                        ui.label(RichText::new(v.clone().into()).strong());
-                    });
-                }
-            });
-    }
-
     fn player_card(&mut self, ctx: &egui::Context, pal: Palette) {
         let Some(n) = self.card_player else {
             return;
@@ -1743,7 +1580,7 @@ impl GuiApp {
             .title_bar(false)
             .movable(false)
             .resizable(false)
-            .frame(Self::window_frame(pal))
+            .frame(draw::window_frame(pal))
             .fixed_size(size);
         if let Some(pos) = current {
             window = window.current_pos(pos);
@@ -1761,11 +1598,11 @@ impl GuiApp {
             let card_outer = self
                 .card_rect
                 .unwrap_or_else(|| Rect::from_min_size(area.min, card_size));
-            Self::resize_handle(ui, card_outer, pal);
+            draw::resize_handle(ui, card_outer, pal);
             ui.separator();
             ui.horizontal(|ui| {
                 let (photo, _) = ui.allocate_exact_size(Vec2::new(88., 108.), Sense::hover());
-                Self::portrait(ui, photo, p.0, pal);
+                draw::portrait(ui, photo, p.0, pal);
                 ui.vertical(|ui| {
                     ui.label(RichText::new(p.1).size(20.).strong());
                     ui.label(RichText::new(p.2).color(pal.accent).strong());
@@ -1811,18 +1648,18 @@ impl GuiApp {
                 }
             });
             let mut badges = Vec::new();
-            if Self::observed_level(&p, "Passaggio") >= 2
-                && Self::observed_level(&p, "Lettura") >= 2
+            if crate::draw::observed_level(&p, "Passaggio") >= 2
+                && crate::draw::observed_level(&p, "Lettura") >= 2
             {
                 badges.push("regista");
             }
-            if Self::observed_level(&p, "Dribbling") >= 2
-                && Self::observed_level(&p, "Velocità") >= 2
+            if crate::draw::observed_level(&p, "Dribbling") >= 2
+                && crate::draw::observed_level(&p, "Velocità") >= 2
             {
                 badges.push("incursore");
             }
-            if Self::observed_level(&p, "Marcatura") >= 2
-                && Self::observed_level(&p, "Copertura") >= 2
+            if crate::draw::observed_level(&p, "Marcatura") >= 2
+                && crate::draw::observed_level(&p, "Copertura") >= 2
             {
                 badges.push("muro");
             }
@@ -1870,9 +1707,9 @@ impl GuiApp {
                                                             .size(10.5)
                                                             .color(pal.muted),
                                                     );
-                                                    Self::dots(
+                                                    draw::dots(
                                                         ui,
-                                                        Self::observed_level(&p, attr),
+                                                        crate::draw::observed_level(&p, attr),
                                                         pal,
                                                     );
                                                 });
@@ -1968,7 +1805,7 @@ impl GuiApp {
                                     ],
                                 ),
                             ] {
-                                Self::panel(ui, name, &items, pal);
+                                draw::panel(ui, name, &items, pal);
                             }
                         });
                         cols[1].vertical(|ui| {
@@ -2037,7 +1874,7 @@ impl GuiApp {
                                     ("Stagioni", "2".to_string()),
                                 ]
                             };
-                            Self::panel(ui, "Stagione e carriera", &rows, pal);
+                            draw::panel(ui, "Stagione e carriera", &rows, pal);
                         });
                     });
                 }
@@ -2063,11 +1900,11 @@ impl GuiApp {
                         .inner_margin(8)
                         .show(ui, |ui| {
                             ui.label(RichText::new("Allenamento generale").strong());
-                            Self::edit_row(ui, "Seduta 10:00", &sessions, &mut e[0], pal);
-                            Self::edit_row(ui, "Seduta 11:30", &sessions, &mut e[1], pal);
-                            Self::edit_row(ui, "Seduta 14:30", &sessions, &mut e[2], pal);
-                            Self::edit_row(ui, "Carico", &loads, &mut e[3], pal);
-                            Self::edit_row(ui, "Obiettivo", &goals, &mut e[4], pal);
+                            draw::edit_row(ui, "Seduta 10:00", &sessions, &mut e[0], pal);
+                            draw::edit_row(ui, "Seduta 11:30", &sessions, &mut e[1], pal);
+                            draw::edit_row(ui, "Seduta 14:30", &sessions, &mut e[2], pal);
+                            draw::edit_row(ui, "Carico", &loads, &mut e[3], pal);
+                            draw::edit_row(ui, "Obiettivo", &goals, &mut e[4], pal);
                         });
                     let micro = ["MD-5", "MD-4", "MD-3", "MD-2", "MD-1"];
                     let staff = ["M. Riva", "Vice allenatore", "S. Fonti"];
@@ -2078,9 +1915,9 @@ impl GuiApp {
                         .inner_margin(8)
                         .show(ui, |ui| {
                             ui.label(RichText::new("Gestione dell'allenamento").strong());
-                            Self::edit_row(ui, "Microciclo", &micro, &mut e[5], pal);
-                            Self::edit_row(ui, "Responsabile", &staff, &mut e[6], pal);
-                            Self::edit_row(ui, "Recupero", &rec, &mut e[7], pal);
+                            draw::edit_row(ui, "Microciclo", &micro, &mut e[5], pal);
+                            draw::edit_row(ui, "Responsabile", &staff, &mut e[6], pal);
+                            draw::edit_row(ui, "Recupero", &rec, &mut e[7], pal);
                         });
                 }
                 PlayerTab::Trasferimenti => {
@@ -2107,9 +1944,9 @@ impl GuiApp {
                         .inner_margin(8)
                         .show(ui, |ui| {
                             ui.label(RichText::new("Stato trasferimento").strong());
-                            Self::edit_row(ui, "Stato", &states, &mut e[0], pal);
-                            Self::edit_row(ui, "Club interessati", &clubs, &mut e[1], pal);
-                            Self::edit_row(
+                            draw::edit_row(ui, "Stato", &states, &mut e[0], pal);
+                            draw::edit_row(ui, "Club interessati", &clubs, &mut e[1], pal);
+                            draw::edit_row(
                                 ui,
                                 "Fonte",
                                 &["Direttore sportivo", "Agente", "Osservatore"],
@@ -2123,10 +1960,10 @@ impl GuiApp {
                         .inner_margin(8)
                         .show(ui, |ui| {
                             ui.label(RichText::new("Situazione psicologica").strong());
-                            Self::edit_row(ui, "Vuole trasferirsi", &willing, &mut e[3], pal);
-                            Self::edit_row(ui, "Club preferito", &clubs, &mut e[4], pal);
-                            Self::edit_row(ui, "Motivo", &why, &mut e[5], pal);
-                            Self::edit_row(
+                            draw::edit_row(ui, "Vuole trasferirsi", &willing, &mut e[3], pal);
+                            draw::edit_row(ui, "Club preferito", &clubs, &mut e[4], pal);
+                            draw::edit_row(ui, "Motivo", &why, &mut e[5], pal);
+                            draw::edit_row(
                                 ui,
                                 "Fiducia",
                                 &["Stabile", "In calo", "Rottura"],
@@ -2147,10 +1984,10 @@ impl GuiApp {
                         .inner_margin(8)
                         .show(ui, |ui| {
                             ui.label(RichText::new("Specifiche del contratto").strong());
-                            Self::edit_row(ui, "Scadenza", &expiry, &mut e[0], pal);
-                            Self::edit_row(ui, "Stipendio", &money, &mut e[1], pal);
-                            Self::edit_row(ui, "Clausola", &money, &mut e[2], pal);
-                            Self::edit_row(
+                            draw::edit_row(ui, "Scadenza", &expiry, &mut e[0], pal);
+                            draw::edit_row(ui, "Stipendio", &money, &mut e[1], pal);
+                            draw::edit_row(ui, "Clausola", &money, &mut e[2], pal);
+                            draw::edit_row(
                                 ui,
                                 "Agente",
                                 &["Studio Moretti", "Indipendente", "Nessuno"],
@@ -2164,10 +2001,10 @@ impl GuiApp {
                         .inner_margin(8)
                         .show(ui, |ui| {
                             ui.label(RichText::new("Bonus e situazione in squadra").strong());
-                            Self::edit_row(ui, "Bonus gol", &money, &mut e[4], pal);
-                            Self::edit_row(ui, "Ruolo", &role, &mut e[5], pal);
-                            Self::edit_row(ui, "Gerarchia", &rank, &mut e[6], pal);
-                            Self::edit_row(
+                            draw::edit_row(ui, "Bonus gol", &money, &mut e[4], pal);
+                            draw::edit_row(ui, "Ruolo", &role, &mut e[5], pal);
+                            draw::edit_row(ui, "Gerarchia", &rank, &mut e[6], pal);
+                            draw::edit_row(
                                 ui,
                                 "Rapporto coach",
                                 &["Ottimo", "Buono", "Critico"],
@@ -2189,10 +2026,10 @@ impl GuiApp {
                         .inner_margin(8)
                         .show(ui, |ui| {
                             ui.label(RichText::new("Stato fisico e infortuni").strong());
-                            Self::edit_row(ui, "Stato attuale", &status, &mut e[0], pal);
-                            Self::edit_row(ui, "Ultimo infortunio", &injury, &mut e[1], pal);
-                            Self::edit_row(ui, "Giorni fuori", &days, &mut e[2], pal);
-                            Self::edit_row(
+                            draw::edit_row(ui, "Stato attuale", &status, &mut e[0], pal);
+                            draw::edit_row(ui, "Ultimo infortunio", &injury, &mut e[1], pal);
+                            draw::edit_row(ui, "Giorni fuori", &days, &mut e[2], pal);
+                            draw::edit_row(
                                 ui,
                                 "Recidive",
                                 &["Nessuna", "Una", "Due"],
@@ -2206,10 +2043,10 @@ impl GuiApp {
                         .inner_margin(8)
                         .show(ui, |ui| {
                             ui.label(RichText::new("Report sanitario").strong());
-                            Self::edit_row(ui, "Fisioterapista", &cond, &mut e[4], pal);
-                            Self::edit_row(ui, "Medico", &doc, &mut e[5], pal);
-                            Self::edit_row(ui, "Scienziato", &cond, &mut e[6], pal);
-                            Self::edit_row(
+                            draw::edit_row(ui, "Fisioterapista", &cond, &mut e[4], pal);
+                            draw::edit_row(ui, "Medico", &doc, &mut e[5], pal);
+                            draw::edit_row(ui, "Scienziato", &cond, &mut e[6], pal);
+                            draw::edit_row(
                                 ui,
                                 "Prossimo controllo",
                                 &["Domani", "Dopo partita", "Fine settimana"],
@@ -2230,87 +2067,6 @@ impl GuiApp {
         }
     }
 
-    fn portrait(ui: &mut egui::Ui, r: Rect, id: u32, pal: Palette) {
-        let p = ui.painter();
-        let c = r.center();
-        let skins = [
-            rgb(0xE8, 0xC2, 0x9E),
-            rgb(0xC9, 0x96, 0x6E),
-            rgb(0x8D, 0x5E, 0x43),
-            rgb(0xF0, 0xD4, 0xB8),
-        ];
-        let hairs = [
-            rgb(0x2B, 0x1F, 0x18),
-            rgb(0x5A, 0x3A, 0x22),
-            rgb(0x9A, 0x7A, 0x4E),
-        ];
-        let skin = skins[(id as usize) % 4];
-        let hair = hairs[(id as usize / 3) % 3];
-        p.rect_filled(r, CornerRadius::same(10), pal.bg);
-        p.add(Shape::convex_polygon(
-            vec![
-                p2(c.x - 27., r.max.y),
-                p2(c.x + 27., r.max.y),
-                p2(c.x + 17., c.y + 12.),
-                p2(c.x - 17., c.y + 12.),
-            ],
-            pal.club,
-            egui::Stroke::NONE,
-        ));
-        let head = p2(c.x, c.y - 7.);
-        p.rect_filled(
-            Rect::from_center_size(p2(c.x, c.y + 10.), Vec2::new(11., 14.)),
-            CornerRadius::same(2),
-            skin,
-        );
-        p.circle_filled(p2(head.x - 13., head.y + 1.), 3., skin);
-        p.circle_filled(p2(head.x + 13., head.y + 1.), 3., skin);
-        p.circle_filled(head, 13., skin);
-        match id % 4 {
-            0 => {
-                p.add(Shape::convex_polygon(
-                    vec![
-                        p2(head.x - 14., head.y - 4.),
-                        p2(head.x - 12., head.y - 15.),
-                        p2(head.x + 12., head.y - 15.),
-                        p2(head.x + 14., head.y - 4.),
-                        p2(head.x + 8., head.y - 9.),
-                        p2(head.x - 8., head.y - 9.),
-                    ],
-                    hair,
-                    egui::Stroke::NONE,
-                ));
-            }
-            1 => {
-                p.circle_filled(p2(head.x, head.y - 9.), 12., hair);
-            }
-            2 => {
-                p.circle_filled(p2(head.x - 8., head.y - 8.), 8., hair);
-                p.circle_filled(p2(head.x + 8., head.y - 8.), 8., hair);
-                p.circle_filled(p2(head.x, head.y - 12.), 8., hair);
-            }
-            _ => {
-                p.circle_filled(p2(head.x, head.y - 10.), 11., hair);
-            }
-        }
-        let ink = rgb(0x22, 0x1A, 0x14);
-        let s = egui::Stroke::new(1.0_f32, ink);
-        p.line_segment(
-            [p2(head.x - 8., head.y - 4.), p2(head.x - 3., head.y - 5.)],
-            s,
-        );
-        p.line_segment(
-            [p2(head.x + 3., head.y - 5.), p2(head.x + 8., head.y - 4.)],
-            s,
-        );
-        p.circle_filled(p2(head.x - 5., head.y - 1.), 1.5, ink);
-        p.circle_filled(p2(head.x + 5., head.y - 1.), 1.5, ink);
-        p.line_segment(
-            [p2(head.x - 3., head.y + 6.), p2(head.x + 3., head.y + 6.)],
-            s,
-        );
-    }
-
     fn tablet(&mut self, ctx: &egui::Context, pal: Palette) {
         if !self.tablet_open {
             return;
@@ -2326,7 +2082,7 @@ impl GuiApp {
             .title_bar(false)
             .movable(false)
             .resizable(false)
-            .frame(Self::window_frame(pal))
+            .frame(draw::window_frame(pal))
             .fixed_size(size);
         if let Some(p) = current {
             window = window.current_pos(p);
@@ -2344,7 +2100,7 @@ impl GuiApp {
             let tab_outer = self
                 .tablet_rect
                 .unwrap_or_else(|| Rect::from_min_size(area.min, tab_size));
-            Self::resize_handle(ui, tab_outer, pal);
+            draw::resize_handle(ui, tab_outer, pal);
             ui.separator();
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Alessio Marini").strong());
@@ -2456,7 +2212,7 @@ mod tests {
         for p in PLAYERS {
             for (_, items) in GROUPS {
                 for a in items {
-                    assert!(GuiApp::observed_level(&p, a) < 4);
+                    assert!(crate::draw::observed_level(&p, a) < 4);
                 }
             }
         }
