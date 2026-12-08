@@ -430,9 +430,15 @@ mod tests {
     use ds_match::MatchConfig;
     use ds_model::{BlockHeight, Instruction, Intention, Order, Width};
 
+    /// The first seed from 42 whose match has a goal that is not an own
+    /// goal, found once by the 42..342 scan (chain order 003b-1, SIM 263:
+    /// seed 42's only goal is now an own goal). The routine tests play this
+    /// seed directly: the scan is a one-off, not a per-run cost.
+    const REAL_GOAL_SEED: u64 = 43;
+
     /// A match played with a live tactical change, then saved as it happened.
     fn played_save() -> MatchSave {
-        let mut m = ds_fixtures::match_fixture(42).expect("fixture");
+        let mut m = ds_fixtures::match_fixture(REAL_GOAL_SEED).expect("fixture");
         m.home = m.home.clone().with_instructions(vec![Instruction {
             tick: 9_000,
             channel: None,
@@ -441,8 +447,8 @@ mod tests {
                 width: Width::Wide,
             }),
         }]);
-        let result = ds_match::simulate_from_seed(&m, 42, MatchConfig::default());
-        MatchSave::from_result(&result, &m, 42, GameInstant::from_raw(1))
+        let result = ds_match::simulate_from_seed(&m, REAL_GOAL_SEED, MatchConfig::default());
+        MatchSave::from_result(&result, &m, REAL_GOAL_SEED, GameInstant::from_raw(1))
     }
 
     #[test]

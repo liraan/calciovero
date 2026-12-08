@@ -9,6 +9,50 @@ It is separate from [`CHANGELOG.md`](../CHANGELOG.md) (which tracks documentatio
 ---
 
 
+## 263 — the worth of a zone replaces `near` (chain order 003)
+
+The player valued a space by `1 + near + chance / possession_value`, where
+`near = 1 - distance / length` had no source and made twenty metres up the
+pitch worth almost nothing. He now values it by
+`1 + max(chance, worth(zone)) / possession_value`: the better of the chance
+of a shot from there and the share of a side's possessions from that zone
+that score, read from the sourced `balance/zone_worth.json` (Wyscout Serie A
+2017-18, 380 matches, measured in chain order 001). The max, not a sum: the
+shot chance already contains the shot. Every player reads the whole table;
+how sharply he reads it comes in order 004. No number was fitted to an
+engine metric (A5-bis).
+
+The twin `the_forward_zone_is_worth_more_than_the_back_one` reads a free
+mate twenty metres forward of a passer in the middle third against one the
+same distance behind him; it was written first and was red on `origin/main`
+(the old formula took three arguments), and it is green with the table.
+ADR-052 §3 amended in its ADR file. Golden L0/L1 and the seeds regenerated;
+the measure is reported by the chain, not written here by the operator.
+
+Chain order 003b keeps SIM 263 (003 is not merged): the unit
+`possession_value` is no longer declared 0.02. It is the measured share of
+a side's possessions that end in a goal of that side, definition fixed
+before measuring: a possession is a run of on-ball acts of one side, a goal
+belongs to it when the scoring side's Goal event falls after its first act
+and before the other side's next on-ball act, own goals to the other side.
+`tools/ds-reference/probes/wyscout_possession_value.py` on the Wyscout
+soccer-logs, Serie A 2017-18, 380 matches, gives 853/136431 =
+0.00625224472443946 (0.625224%); written as measured in
+`balance/thought.json`, never changed after looking at an engine metric
+(A5-bis). Goldens and seeds regenerated again for the same SIM.
+
+Chain order 003b-1 makes the probe follow that definition. The other side's
+Foul, Offside and Interruption no longer end a possession; its Shot or Free
+Kick tagged 101 scores (a keeper's Save attempt does not), as does the other
+side's own goal during the running possession. The corrected measure is
+1008/119180 = 0.0084577949320355766 (0.845779%), and `zone_worth.json` is
+re-measured with the same rule. The local events and match scores both have
+1017 goals (37 own goals), not the 1019 stated by the review; 9 own goals
+follow the other side's Save attempt, whose on-ball act has already closed
+the possession, leaving 1008 credited by the declared rule. Goldens and seeds
+are regenerated for the corrected tables; the measure is in
+`L0-CALIBRATION.md` §263.
+
 ## 236 — the restart owns the ball, the gloves and the marks (DD-112)
 
 Three findings from `research_notes/.../audit_bug_repo.md`, all applications

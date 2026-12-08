@@ -2021,6 +2021,18 @@ The maintainer's order of 2026-12-02: the analysis of 2026-12-01 again, on main 
 
 Read with LUNA and partita vera: the engine's passer almost never passes through a covered lane, and when he does the man in it almost never cuts it (the lane cover is weak, the passer too careful: the same root as the play that does not advance); the preventive marking is weaker than a real side's (no one marks the men left up while his side attacks: `defend` offers `Mark` only when the opponents have the ball); a shot is blocked by any opponent whose reach covers its path, always (`technique.rs`: a body in reach is a wall), where a real defender must choose to throw himself in and the ball passes between legs. And a man without the ball never chooses to obstruct a runner with his body (bodies are solid and runners go round them, `spatial.rs::way_round`, but no act puts a body in a run, and no contact off the ball weighs strength). Nothing changed (A5-bis).
 
-## The next measurement
+## The measurement of 263 (chain order 003b-1, 2026-12-03)
 
-After every corrected cause: the same measurement, the table updated here, the `SIM_VERSION` with its entry in `CHANGELOG-SIM.md`.
+**Probe rule:** a possession ends only at the other side's next on-ball act (Duel/Foul/Offside/Interruption/own-goal tag 102 don't end it); a goal = side's Shot/Free Kick tag 101 (never a Save attempt) + other side's tag 102 during a running possession. Goal events: 1017 total (853 Shot/Shot, 89 Free Kick/Penalty, 36 Free Kick/Free kick shot, 2 Free Kick/Corner, 37 own goals: 30 Touch, 4 Clearance, 2 Head pass, 1 Simple pass). Credited: 1008 (own goal during running possession not credited). Not credited: 9 (same side as running possession, follow other side's Save attempt). Possessions: 119180. Share: 1008/119180 = 0.0084577949320355766 (0.845779%). Not 1019: both `events_Italy.json` and `matches_Italy.json` contain 1017 goals (37 OG), verified by `target-oc/compare_003b1_match_scores.py`. Old share was 853/136431 = 0.00625224472443946.
+
+**Zone worth (re-measured with the same rule):** `zone_worth.json` inside [0.00242..0.10880], flank [0.00345..0.01111]. Old (003b engine): inside 0.064..12.805, flank 0.000..3.448.
+
+**Metrics coverage:** 21/24 covered (uncovered: crosses, aerial_duels, interceptions — same as 003b and SIM 262). Goals engine 2.28 vs union 2.68 (ratio 0.85), own_goals 0.37, shots 23.82, shots_on_target 5.33.
+
+**Forward share by zone (engine 003b-1, seeds 42..101):** own third inside 31.3% (003b was 32.3%, 262: 32%, real 64.0%). Full table in `003b-1-choice-zone.txt`.
+
+**Engine goal-after table (003b-1, seeds 42..101):** from `003b-1-pv-probe.txt` (e.g. 90-100 inside 14.916%, 80-90 inside 2.480%). Real new table from `003b-1-real-after.txt`: inside 0.242/0.375/0.553/0.812/0.841/1.129/1.279/2.231/5.310/10.880; flank 0.345/0.354/0.424/0.681/0.731/0.846/1.090/1.237/1.225/1.111. Old 003b engine table in `possession_value_42_101.txt`.
+
+**What changed vs 003b:** share 0.0084577949320355766 vs 0.00625224472443946; goals 1017 vs review's 1019; zone worth ranges updated; 21/24 metrics covered (same as 003b).
+
+## The next measurement

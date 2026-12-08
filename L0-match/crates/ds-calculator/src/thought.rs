@@ -144,12 +144,15 @@ impl ThoughtBalance {
     }
 
     /// What a space is worth to the side attacking `goal`, in units of
-    /// keeping the ball: keeping it there, more the nearer to the goal
-    /// (`length` the pitch), plus the chance quality of the space.
+    /// The value of a space, in units of keeping the ball (ADR-052 §3).
+    ///
+    /// One unit for keeping it, plus the better of the chance of a shot from
+    /// there and the zone's worth the player knows, divided by what keeping
+    /// the ball is worth against a goal. The max, not a sum: the chance from
+    /// there already contains the shot.
     #[must_use]
-    pub fn space_value(&self, distance_to_goal_cm: f64, length_cm: f64, chance: f64) -> f64 {
-        let near = (1.0 - distance_to_goal_cm / length_cm.max(1.0)).clamp(0.0, 1.0);
-        1.0 + near + chance / self.possession_value.max(1e-6)
+    pub fn space_value(&self, chance: f64, worth: f64) -> f64 {
+        1.0 + chance.max(worth) / self.possession_value.max(1e-6)
     }
 
     /// An option's worth: sure by `confidence`, it reaches a space worth
@@ -512,6 +515,20 @@ mod tests {
         for cell in z.inside.iter().chain(z.flank.iter()) {
             assert!(*cell > 0.0 && *cell < 1.0, "cell {cell}");
         }
+    }
+
+    /// Twin (order 003): a free mate twenty metres forward of the passer in
+    /// the middle third against one twenty metres back. The forward zone
+    /// reads more worth from the source than the linear `near` term gave.
+    #[test]
+    fn the_forward_zone_is_worth_more_than_the_back_one() {
+        let t = ThoughtBalance::load();
+        let z = ZoneWorth::load();
+        let (length, width) = (10_500, 6_800);
+        let back = z.worth(6_800, 3_400, length, width);
+        let forward = z.worth(8_800, 3_400, length, width);
+        let gain = t.space_value(0.0, forward) - t.space_value(0.0, back);
+        assert!(gain > 1.0, "gain {gain}, back {back}, forward {forward}");
     }
 
     /// The source's table rises from our own goal towards theirs: a position

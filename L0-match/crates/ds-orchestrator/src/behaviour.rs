@@ -70,7 +70,6 @@ pub fn soon(from: (i32, i32), to: (i32, i32)) -> f64 {
 pub fn space_value(p: (i32, i32), goal: (i32, i32), other: (i32, i32)) -> f64 {
     let m = mind();
     let d = distance_squared(p, goal).isqrt() as f64;
-    let length = f64::from((goal.0 - other.0).abs());
     let chance = ds_calculator::thought::chance(
         (d, keeper_off(d), 0.0),
         goal_cone(p, goal),
@@ -78,7 +77,15 @@ pub fn space_value(p: (i32, i32), goal: (i32, i32), other: (i32, i32)) -> f64 {
         &m.save,
         &m.thought,
     );
-    m.thought.space_value(d, length, chance)
+    // The side attacking `goal` reads the zone from its own goal `other`;
+    // both goals stand at mid-width, so `goal.1` is the pitch's half width.
+    let worth = ds_calculator::thought::ZoneWorth::load().worth(
+        (p.0 - other.0).abs(),
+        p.1,
+        (goal.0 - other.0).abs(),
+        2 * goal.1,
+    );
+    m.thought.space_value(chance, worth)
 }
 
 /// Whether a player goes for a ball nobody has.
