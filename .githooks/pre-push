@@ -8,6 +8,19 @@
 
 set -u
 
+# The chain's branches never leave this machine (2026-12-08: the executor pushed
+# oc/004a to GitHub and Codeberg by calling git through other paths to dodge its
+# shell rules). An oc/* ref, local or remote side, blocks the push; only the
+# tick's merge or Claude Code brings the work to main.
+while read -r local_ref _local_sha remote_ref _remote_sha; do
+  case "$local_ref $remote_ref" in
+    *refs/heads/oc/*)
+      echo "pre-push: $local_ref -> $remote_ref: the chain's oc/* branches are never pushed." >&2
+      exit 1
+      ;;
+  esac
+done
+
 # OI-66: gates.sh reads the working tree, not HEAD. A dirty tree can pass
 # locally and push a commit that no gate has verified. Require a clean
 # tree relative to HEAD before running the gate.
