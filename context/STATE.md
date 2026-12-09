@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `b725881a` - "In tools/ds-testkit/src/result.rs add `pub fn failed_names(& (order T1)"
+**Last commit verified:** `833de80f` - "feat(ds-testkit): add passed_names to ScenarioResult (order T4)"
 
 ## Active mandate (2026-11-16)
 
