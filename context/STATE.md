@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `833de80f` - "feat(ds-testkit): add passed_names to ScenarioResult (order T4)"
+**Last commit verified:** `2b0f7344` - "Add integration test in simulate.rs that runs matches with s (order stoppage-guard)"
 
 ## Active mandate (2026-11-16)
 
