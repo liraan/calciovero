@@ -88,6 +88,16 @@ impl ScenarioResult {
     pub fn is_ok(&self) -> bool {
         self.error.is_none() && !self.checks.is_empty() && self.checks.iter().all(|c| c.passed)
     }
+
+    /// Returns the names of the checks that did not pass, in the order they were recorded.
+    #[must_use]
+    pub fn failed_names(&self) -> Vec<&'static str> {
+        self.checks
+            .iter()
+            .filter(|c| !c.passed)
+            .map(|c| c.name)
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -106,5 +116,19 @@ mod tests {
         assert!(passed.is_ok());
         passed.error("could not finish");
         assert!(!passed.is_ok());
+    }
+
+    /// `failed_names` returns the names of failed checks in the order they were recorded.
+    #[test]
+    fn failed_names_lists_failed_checks_in_order() {
+        let mut result = ScenarioResult::new();
+        result.pass("check_1");
+        result.fail("check_2", "reason 2");
+        result.pass("check_3");
+        result.fail("check_4", "reason 4");
+        result.fail("check_5", "reason 5");
+
+        let failed = result.failed_names();
+        assert_eq!(failed, vec!["check_2", "check_4", "check_5"]);
     }
 }
