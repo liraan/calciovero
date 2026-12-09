@@ -98,6 +98,16 @@ impl ScenarioResult {
             .map(|c| c.name)
             .collect()
     }
+
+    /// Returns the names of the checks that passed, in the order they were recorded.
+    #[must_use]
+    pub fn passed_names(&self) -> Vec<&'static str> {
+        self.checks
+            .iter()
+            .filter(|c| c.passed)
+            .map(|c| c.name)
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -130,5 +140,19 @@ mod tests {
 
         let failed = result.failed_names();
         assert_eq!(failed, vec!["check_2", "check_4", "check_5"]);
+    }
+
+    /// `passed_names` returns the names of passed checks in the order they were recorded.
+    #[test]
+    fn passed_names_lists_passed_checks_in_order() {
+        let mut result = ScenarioResult::new();
+        result.pass("check_1");
+        result.fail("check_2", "reason 2");
+        result.pass("check_3");
+        result.fail("check_4", "reason 4");
+        result.pass("check_5");
+
+        let passed = result.passed_names();
+        assert_eq!(passed, vec!["check_1", "check_3", "check_5"]);
     }
 }
