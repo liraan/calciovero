@@ -342,3 +342,38 @@ fn stoppage_seconds(ctx: &MatchContext<'_>, half: Half, table: &StoppageTime) ->
         .collect();
     u64::from(stoppage_for(&events, table))
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::context::MatchConfig;
+    use crate::driver::simulate_from_seed;
+    use ds_fixtures::match_fixture;
+    use ds_stats::Half;
+
+    /// Stoppage per half does not exceed ten minutes (600 seconds).
+    /// Runs seeds 42–51 and checks both halves.
+    #[test]
+    fn stoppage_per_half_does_not_exceed_ten_minutes() {
+        const MAX_STOPPAGE_SECS: u64 = 600;
+        ds_fixtures::each_seed(42..52, |seed| {
+            let m = match_fixture(seed).expect("fixture");
+            let r = simulate_from_seed(&m, seed, MatchConfig::default());
+            for half in [Half::First, Half::Second] {
+                // The stoppage is computed via stoppage_for on the half's events
+                let table = crate::balance::StoppageTime::load();
+                let events: Vec<_> = r
+                    .events
+                    .events()
+                    .iter()
+                    .filter(|e| e.half == half)
+                    .cloned()
+                    .collect();
+                let stoppage_secs = u64::from(crate::balance::stoppage_for(&events, &table));
+                assert!(
+                    stoppage_secs <= MAX_STOPPAGE_SECS,
+                    "seed {seed} {half:?} stoppage {stoppage_secs}s exceeds {MAX_STOPPAGE_SECS}s"
+                );
+            }
+        });
+    }
+}
