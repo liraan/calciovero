@@ -25,7 +25,7 @@ You’ll need **Rust 1.85 or later (stable)** and **Git**.
 
 Clone the repository, run the health and determinism checks, then watch a match on the text pitch:
 
-[![Terminal match view showing a 2D text pitch and match activity](assets/demo-2d.gif)](assets/demo-2d.gif)
+[![Terminal match view showing a 2D text pitch and match activity](assets/demo-2d.webp)](assets/demo-2d.webp)
 
 *Look for players and the ball moving on a 2D text pitch, alongside match events generated from a fixed seed.*
 
