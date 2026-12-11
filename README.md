@@ -58,7 +58,7 @@ The terminal board shows player positions, ball movement, and match activity in 
 ### Clone and run
 
 ```bash
-git clone [https://github.com/liraan/calciovero.git](https://github.com/liraan/calciovero.git)
+git clone https://github.com/liraan/calciovero.git
 cd calciovero
 
 # Run health and determinism checks
