@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `ed3e9bc5` - "docs(claude): the chain is catena v2, reached as a guest in the room"
+**Last commit verified:** `f16417a4` - "SIM 264: coverage hysteresis and the per-mate pass miss; the tactical DNA report"
 
 ## Active mandate (2026-11-16)
 
