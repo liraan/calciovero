@@ -1392,9 +1392,11 @@ impl MatchState {
 
     /// Emits `RelationEnterExit` when an opponent enters (or exits) the
     /// coverage of the carrier (MD-04). Coverage is "opponent within
-    /// `space_threshold_cm` of the ball": a geometric relation, not a
-    /// per-tick event. The narrator classifies the enter fact as
-    /// `Pressure` (T1); the engine emits the fact, not the event.
+    /// `pressure_radius_cm` of the ball": a geometric relation, not a
+    /// per-tick event. Hysteresis: the opponent stays in coverage until
+    /// `pressure_exit_milli` (1.3x) of that radius. The narrator classifies
+    /// the enter fact as `Pressure` (T1); the engine emits the fact, not
+    /// the event. Exits are silent (no event emitted).
     pub(crate) fn update_coverage(&mut self, ctx: &mut MatchContext<'_>, tick: u64) {
         // Loaded once (it was parsed from JSON at every tick). An opponent
         // presses within the radius, and keeps pressing until he is
@@ -1410,13 +1412,19 @@ impl MatchState {
         // nobody. Before `SIM_VERSION` 50 every opponent the ball flew past
         // "pressed" it; with passes at their real speed that was 2,000
         // Pressure events a match.
-        if self.spatial.carrier().is_none() {
-            self.coverage.clear();
+        // Preserve coverage while the carrier is absent (a pass in flight,
+        // a loose ball). It is kept until a carrier returns and the
+        // possession flip clears it: no time limit on the interruption.
+        let Some(carrier) = self.spatial.carrier() else {
+            // Keep the existing coverage; it will be diffed against the
+            // fresh set when a carrier next appears. If the same carrier
+            // returns, no spurious enters are emitted; the diff reflects
+            // the opponents still near the ball at that moment.
             return;
-        }
+        };
 
         // Compute the current coverage set (immutable phase).
-        let (nominal_carrier, current): (PlayerId, BTreeSet<PlayerId>) = {
+        let current: BTreeSet<PlayerId> = {
             let (_, opp) = self.squads(ctx);
             let mut set: BTreeSet<PlayerId> = BTreeSet::new();
             for p in &opp.players {
@@ -1427,13 +1435,7 @@ impl MatchState {
                     }
                 }
             }
-            // The carrier himself (SIM 200, code audit S11): before, the
-            // nearest of his side to the ball, a leftover of the "nearest
-            // agent" model, which named a teammate when the ball ran ahead.
-            let Some(carrier) = self.spatial.carrier() else {
-                return;
-            };
-            (carrier, set)
+            set
         };
 
         // Possession flipped: the previous coverage referred to the other
@@ -1449,7 +1451,7 @@ impl MatchState {
 
         for opponent in enters {
             let fact = crate::fact::Fact::RelationEnterExit {
-                carrier: nominal_carrier,
+                carrier,
                 opponent,
                 entered: true,
             };

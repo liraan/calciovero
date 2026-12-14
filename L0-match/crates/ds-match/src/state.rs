@@ -226,7 +226,8 @@ pub struct MatchState {
     /// persistent across ticks; `update_coverage` diffs it and emits
     /// `RelationEnterExit` for the new members (MD-04). Discarded on
     /// possession change: the previous coverage referred to the other
-    /// team.
+    /// team. Opponents beyond `pressure_exit_milli` (1.3x
+    /// `pressure_radius_cm`) drop silently — no exit event is emitted.
     pub(crate) coverage: BTreeSet<PlayerId>,
     /// The possession the current `coverage` set refers to.
     pub(crate) coverage_possession: Possession,

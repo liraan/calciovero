@@ -9,6 +9,14 @@ It is separate from [`CHANGELOG.md`](../CHANGELOG.md) (which tracks documentatio
 ---
 
 
+## 264 — coverage hysteresis across carrier interruptions (OI-106)
+
+Coverage was unconditionally cleared when the carrier was `None` (a pass in
+flight, a loose ball), causing every opponent to re-enter as a fresh `Pressure`
+event when the carrier returned. Coverage is now preserved while the carrier is
+absent, with no time limit; it is still cleared on a genuine possession change
+(F.5).
+Exits from coverage remain silent (no event emitted), as declared in F.5.
 ## 263 — the worth of a zone replaces `near` (chain order 003)
 
 The player valued a space by `1 + near + chance / possession_value`, where

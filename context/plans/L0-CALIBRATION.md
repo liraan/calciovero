@@ -2035,4 +2035,8 @@ Read with LUNA and partita vera: the engine's passer almost never passes through
 
 **What changed vs 003b:** share 0.0084577949320355766 vs 0.00625224472443946; goals 1017 vs review's 1019; zone worth ranges updated; 21/24 metrics covered (same as 003b).
 
+## The measurement of 264 (2026-12-14, Claude Code)
+
+Same command, `--seeds 42..101`. SIM 264: the coverage of the pressure kept across a carrier's absence (no re-entered `Pressure` after every pass) and the per-mate miss in the three pass readings that still used the passer's own (`CHANGELOG-SIM.md` §264). **21 of 24 covered**, as 263; uncovered `crosses` 3,15, `aerial_duels` 4,67, `interceptions` 121,83 (the same three). Goals 2,35 (263: 2,28), own goals 0,43 (0,37), shots 24,10 (23,82), on target 5,90 (5,33), passes 1048,52, saves 4,02, stoppage 1,67/4,25. No number moved.
+
 ## The next measurement

@@ -1238,16 +1238,10 @@ fn own_spread(own_error: f64, power: f64, pressure: f64, strike: f64, nerves: f6
 /// reckoning (`own_spread`) of his pass's base miss at the power the pass
 /// needs, scaled as the engine scales the pass's error from the shot's
 /// (`kick.json` `pass_error_ref_rad` over `error_ref_rad`).
-fn own_pass_spread(scene: &PerceivedScene, v0: f64, pressure: f64) -> f64 {
+fn own_pass_spread(pass_miss_rad: f64, own_nerves: f64, v0: f64, pressure: f64) -> f64 {
     let k = &mind().kick;
     let power = (v0 / k.speed_ref_cm_per_tick.max(1.0)).min(1.0);
-    own_spread(
-        scene.reception.pass_miss_rad,
-        power,
-        pressure,
-        0.0,
-        scene.own_nerves,
-    ) * k.pass_error_ref_rad
+    own_spread(pass_miss_rad, power, pressure, 0.0, own_nerves) * k.pass_error_ref_rad
         / k.error_ref_rad.max(1e-6)
 }
 
@@ -1465,7 +1459,8 @@ fn clear_candidate(
             // (SIM 238, #3), the same the engine applies, not the wider
             // "how pressed I feel" used for the decision to clear.
             let spread = d * own_pass_spread(
-                scene,
+                scene.reception.pass_miss_rad,
+                scene.own_nerves,
                 m.kick.speed_ref_cm_per_tick,
                 kick_pressure(pos, scene, balance, 0),
             ) / m.thought.believed_speed_cm_per_tick;
@@ -1739,7 +1734,24 @@ fn pass_candidates(
         // (SIM 194, `resolve_pass`: `distance x error x contact`, the
         // contact anywhere across it): the share of it that stays within his
         // man's reach finds him; the rest runs on, missed.
-        let across = d * own_pass_spread(scene, v0, pass_error_pressure(pos, scene, balance));
+        let pass_miss = scene
+            .reception
+            .pass_miss_by_mate
+            .get(id)
+            .copied()
+            .unwrap_or(scene.reception.pass_miss_rad);
+        let pass_nerves = scene
+            .reception
+            .pass_nerves_by_mate
+            .get(id)
+            .copied()
+            .unwrap_or(scene.own_nerves);
+        let across = d * own_pass_spread(
+            pass_miss,
+            pass_nerves,
+            v0,
+            pass_error_pressure(pos, scene, balance),
+        );
         // While it rolls he goes to it (his reach, and the ground he covers
         // once he has reacted, at the pace the passer believes).
         let rolling = m.kick.rolling_ticks(d, v0, scene.ground_keep);
@@ -1795,8 +1807,24 @@ fn pass_candidates(
             // The loft is struck under the kick's pressure, as the engine
             // resolves every pass (SIM 238, #3); `pressure` stays the felt
             // pressure that grades the decision, not the error of this kick.
-            let spread = d * own_pass_spread(scene, v0, pass_error_pressure(pos, scene, balance))
-                / m.thought.believed_speed_cm_per_tick;
+            let pass_miss = scene
+                .reception
+                .pass_miss_by_mate
+                .get(id)
+                .copied()
+                .unwrap_or(scene.reception.pass_miss_rad);
+            let pass_nerves = scene
+                .reception
+                .pass_nerves_by_mate
+                .get(id)
+                .copied()
+                .unwrap_or(scene.own_nerves);
+            let spread = d * own_pass_spread(
+                pass_miss,
+                pass_nerves,
+                v0,
+                pass_error_pressure(pos, scene, balance),
+            ) / m.thought.believed_speed_cm_per_tick;
             let arrival = |p: &ds_calculator::thought::Imagined| {
                 let run = dmath::hypot(f64::from(p.at.0 - tpos.0), f64::from(p.at.1 - tpos.1));
                 (p.reaction + run / p.speed.max(1.0)).max(flight)
@@ -1857,7 +1885,24 @@ fn pass_candidates(
             // the lofted pass carries `distance x (1 + error)`): if that
             // takes it over his own goal line between the posts, he sees the
             // ball in his own net, not at his man's feet.
-            let long = d * own_pass_spread(scene, v0, pass_error_pressure(pos, scene, balance));
+            let pass_miss = scene
+                .reception
+                .pass_miss_by_mate
+                .get(id)
+                .copied()
+                .unwrap_or(scene.reception.pass_miss_rad);
+            let pass_nerves = scene
+                .reception
+                .pass_nerves_by_mate
+                .get(id)
+                .copied()
+                .unwrap_or(scene.own_nerves);
+            let long = d * own_pass_spread(
+                pass_miss,
+                pass_nerves,
+                v0,
+                pass_error_pressure(pos, scene, balance),
+            );
             // DD 2: the lofted ball is valued at where it lands (ADR-101 /
             // SIM 213), so the room that grades it is the room there. No
             // lookahead past the landing, as ADR-101 requires.

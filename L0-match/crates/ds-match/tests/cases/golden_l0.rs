@@ -18,9 +18,9 @@ const N: u64 = 10;
 /// First seed of the range.
 const SEED_START: u64 = 42;
 
-/// The expected hash of the concatenated state hashes, at `SIM_VERSION` 263.
+/// The expected hash of the concatenated state hashes, at `SIM_VERSION` 264.
 /// Regenerate when `SIM_VERSION` changes.
-const EXPECTED: &str = "69d0c1d3816990907e316bb44f20be6b05c7ad1e92f4327b6dfed3198467e65e551ed87a7dfa4dfb52b4bd632874feb283f646c80b9840e389a1d0640fd0f3b1aa333d1fceaab7d377416536b78ccd36f5fb5226484bd9c1a9485c2af9aec7482db2d14e6e1bb5714cfbba57f105760f300b6bfa1010e286bb02f68ed7e260b2ac10bcb9bc21a6f4e10b24390865fe89e29764051849b1f9a8ce834ceeb6810770426837fe902652ca3b9516381ad23e2dc5e570e7e5cd3324bbf8500cf2ceed0ce4548f1299f001bfaff14ae95727a9484e6905ef6897f1dca14a18e81b2fbe206d2a54431fd239b58a740645e4e73e7fc3b35ce1e4838c6483018c4629d2e6c5c593dba46fb82435137bf870036e47726d88741873a4b90240eb904f6833c3a60cc62fe6740d70617f385c6cb9e2987cf0309c8272b8584b7f999c0b8011ed";
+const EXPECTED: &str = "f14dafbc15355453b662f20c3553f4bc77a22721051cce2a180eecd0eae7f100b21abd98adf296dac749551a83e42cf9ba9254104b471cee3f2acc0ca22e5fa56cd3894da28580dcbc7d143c2d1f15188cb812e635b4da1ac58ec8b4f2813ee4d4dcb4c7e26def508cbbf112e5517a995131566e66d55cf5dd4e54e3b4fd45cfb8901b00fcc592a7e41cc36feeb6eef7972c17723c167c7ba8a2712dd201f81a5492c9e2cb9aa47cc6037e6be5e55c6597702eef40534861d70df4f3c2c09449d3438078c80ee0af36ec14dba325d3b8ca884b9c21846b29e75c6045b5a672f8b7488b3a65e39902acf44fbf4deb6ee39437ef7cf3c4e9c69e12a937e7ea4947be52723ea72d9a27fc47ad3507ceb1bafd618779ceace39b71bf8ea87de3647aa4efcc14189a7c8c4112fff69a26e97ccb755f98fe2bfced7113dbf286808932";
 
 #[test]
 fn golden_l0_is_deterministic() {
@@ -48,7 +48,7 @@ fn golden_l0_is_deterministic() {
 /// The expected hash with a fixed instruction stream (ADR-059): the home
 /// coach asks for a high, wide block at the 30th minute, the away coach for
 /// a low, narrow one at the 60th. Regenerate when `SIM_VERSION` changes.
-const EXPECTED_INSTRUCTED: &str = "e9bcc81b0b09a6c1436e1168ba1b3b19ece458c2950f83c2c7c05f367c0dfa8a507598ad58c6efde46ace2669cbb20db8de8b2088d36687d1504f5d7b490344cafaad498e388c7230e8a983d53d092dcf4fdadae9be5f05aa5a6940d7b58e1da807d15850360f9668a5d8827f9892c303239469120c96be71e863479e0136997f492384bb9752dd294694cdeaa9421f6d7b3f33dd3cb638b96952c2a9f94cf07897be79d503256820aaef1f7e12062842e87100c3d06e9fce5eff42b261c8dd0950e016acecbfa59ec320a235d0b0323e53d5ec3903ddfcdd08abc58738c785a7ad24e06bf1d06fc259250699071d00b9fad6f2b60a60b52b6b426efd941d4484bc13ba1a2d8fc20fe2a731d286efea51f8cb5e6cdd8fed368b20d1675e6a27cf3d6e5f05b5d970c664b22f8519571bc7ff3b4d38328cbd6fc821a09654511a3";
+const EXPECTED_INSTRUCTED: &str = "64637d6951136efba06529bd180fb728c8585e653e27f0f9fd9d632e0c035f70911b60395b4e6716d3147b0e7b12d46bfdb751df444e90a355f604cac3d50ccf8107d8614d921ce52190e82183c0519222ffb791d6569ef9a194530c1468f22710783f647401a85b130ad8a2603a5fdaedad73c77fd01c4741e6930919fb3274067b0839c7088be7bf45edb35301662e7768d6101a7e991dcfa5b1c858132655315d37e216fa7e6bf351a70e52178ac779f57d95eb12912a7f9c7acf07b5afdd6ae3e01ecd1673eed5059a1b3a548987e1f54a0ba4fe24f5173468da141b62ed190e9cc5ea0e62f14f5339115139a04d29d7dd8662ef9a713b56f82b517137fb2b4c35b291256188048b6ad636d5b179d758fefa26bb6104e5c31bcd1281dbe21a54bbd87846c1e82b82bc3ad0efda26f06cc4b16d48bfe73d40789435a44830";
 
 #[test]
 fn golden_l0_with_instructions_is_deterministic() {
@@ -83,8 +83,8 @@ fn golden_l0_with_instructions_is_deterministic() {
 /// The expected hash of a cup match that goes to extra time and to
 /// penalties (Laws 7 and 10, plan L0-CLOSE 10h): the first seed from 42
 /// whose cup match is level after 120 minutes, decided by the shoot-out;
-/// the seed is part of what is hashed. SIM 263.
-const EXPECTED_CUP: &str = "43:e54b30659977c8585cef8581fcf7b2a8437520c8d2f7300452126c69c66678c3";
+/// the seed is part of what is hashed. SIM 264.
+const EXPECTED_CUP: &str = "45:40bfe91b357aa4d69847865748fe6b393ee34b51ec2efd24ecdbe257158b298c";
 
 fn play_cup(seed: u64) -> ds_match::MatchResult {
     let mut m = match_fixture(seed).expect("fixture");
