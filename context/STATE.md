@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `49c2b4b3` - "docs: keep calciovero separate from the chain and the tools around it"
+**Last commit verified:** `000b8f6f` - "Implement fixture-echo adapter (Task 1)"
 
 ## Active mandate (2026-11-16)
 
