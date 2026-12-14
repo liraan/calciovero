@@ -7,7 +7,7 @@ It is outside the rings: nothing in `doctrine/`, `L0-match/` or `tools/` reads i
 | File | What it is |
 |---|---|
 | [`NEW-AI-PROMPT.md`](NEW-AI-PROMPT.md) | the prompt to paste into a new chat with an AI that has never opened the repository: what to read, how to answer, the direction, the technical procedure |
-| [`HANDOFF.md`](HANDOFF.md) | for an operator (opencode or another AI) who carries on when Claude Code is away: who writes on `main`, the work queue in order, the proven procedures (a SIM bump, a season change), the traps, a log |
+| [`HANDOFF.md`](HANDOFF.md) | for an operator (another AI) who carries on when Claude Code is away: who writes on `main`, the work queue in order, the proven procedures (a SIM bump, a season change), the traps, a log |
 | [`STATE.md`](STATE.md) | the bookmark: last commit verified, where we are, the plan, the open items (the history archived in `captures/`) |
 | [`RULES.md`](RULES.md) | how we work: the pact, the filters (luna, partita vera), honesty, git, the sessions |
 | [`IDEAS.md`](IDEAS.md) | ideas still alive, not decisions; the rejected ones, so they are not discussed again |

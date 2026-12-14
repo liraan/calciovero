@@ -1,10 +1,10 @@
 # Handoff: carrying on the work without Claude Code
 
-**What it is.** The instructions for an operator (opencode or another AI) who carries on the work when Claude Code is not there (tokens spent, session closed). Read it with `CLAUDE.md`, `context/RULES.md` and `context/STATE.md`; the prompt to introduce yourself is `context/NEW-AI-PROMPT.md`, role "operator". Claude Code keeps it up to date at every step; the operator adds a line to the register at the bottom.
+**What it is.** The instructions for an operator (another AI) who carries on the work when Claude Code is not there (tokens spent, session closed). Read it with `CLAUDE.md`, `context/RULES.md` and `context/STATE.md`; the prompt to introduce yourself is `context/NEW-AI-PROMPT.md`, role "operator". Claude Code keeps it up to date at every step; the operator adds a line to the register at the bottom.
 
 ## 1. Who writes on `main`
 
-**Since 2026-12-06 the chain lives in its own repo** `calciovero-chain` (`context/prompts/OPENCODE-CHAIN.md`): one scheduled tick, one opencode agent per role with hard permissions, the maintainer on Matrix, Claude Code through the bridge (`target/bus/cv-claude-in.jsonl` / `cv-claude.jsonl`). Nothing is merged without the maintainer's `approva`; the coordinator merges approved rows following `context/prompts/OPENCODE-COORDINATOR.md`.
+Claude Code is the only one who writes on `main`. Another agent works on its own branch, in its own worktree, and Claude Code reviews and brings its work into `main` (the review list: `context/plans/2026-12-02-l0-work-plan.md`). When Claude Code is away and the maintainer allows it, the operator may merge what the maintainer approves; every such commit gets a line in [`REVIEW-QUEUE.md`](REVIEW-QUEUE.md), from which Claude Code restarts (`context/prompts/CLAUDE-RESUME.md`). How any outside tool organises its agents is that tool's business and is not described in this repository.
 
 ## 2. At the start of every session
 
@@ -23,7 +23,7 @@
 
 ## 4. The queue, by priority
 
-**Roles.** *With Claude Code active:* Claude Code is the only one on `main`; the operator works in his worktree `calciovero-oc` on a branch `fix/<name>`, one cause per `SIM_VERSION`, report in `target/opencode-run.txt`, and Claude Code brings the patches into `main`. *With Claude Code stopped* (tokens spent, the maintainer says so): the chain goes on by itself (`context/prompts/OPENCODE-CHAIN.md`), merging only what the maintainer approves; every commit a line in [`context/REVIEW-QUEUE.md`](REVIEW-QUEUE.md), from which Claude Code restarts (`context/prompts/CLAUDE-RESUME.md`). The earlier queue (branches A0-A9, B0-B, up to SIM 250) is in [`captures/HANDOFF-QUEUE-ARCHIVE-2026-12-01.md`](captures/HANDOFF-QUEUE-ARCHIVE-2026-12-01.md).
+**Roles.** As in §1: one cause per `SIM_VERSION`, each on its own branch, brought into `main` by Claude Code; without Claude Code, only what the maintainer approves, each commit a line in [`REVIEW-QUEUE.md`](REVIEW-QUEUE.md). The earlier queue (branches A0-A9, B0-B, up to SIM 250) is in [`captures/HANDOFF-QUEUE-ARCHIVE-2026-12-01.md`](captures/HANDOFF-QUEUE-ARCHIVE-2026-12-01.md).
 
 **State on 2026-12-01 (night):** engine SIM 260 on `main`; SIM 261 (the imagined run, DD-137) is on the branch `sim-261-imagined-run`, not merged: measured 17 of 24 (21 at 260), the passer turned too optimistic, for the maintainer to decide; season SEASON 13. L0: 24 of 24 metrics comparable (DD-128), 21 covered with the envelope (`L0-CALIBRATION.md` §260). The maintainer's order of 2026-12-01: every metric as an effect of what the players decide, with LUNA and partita vera; the causes are in `L0-CALIBRATION.md` ("The four uncovered as effects", "Where the play lives", "The receiver's room and the shot on target", "The tactic as a cause"). L1: the coach's rings 1-7 (the 7th, the agenda, ADR-129); every screen reads `ds-screens` (ADR-131).
 
@@ -56,13 +56,10 @@
 - The probes in `tools/ds-reference/examples/` carry `#![allow(clippy::all, clippy::pedantic, clippy::nursery, dead_code)]` at the top; those that a measure in `L0-CALIBRATION.md` cites are committed, one-off traces are not.
 - `git add tools/ds-gui-android` also takes the untracked `dist/`, which stays out of the repo: unstage it before committing.
 - A long measure can be stopped by the system when memory is short (it is not a failure): run it again with the machine freer (WSL shut down, one cargo job at a time).
-- **Gortex's daemon can fall** (2026-12-01: `daemon not reachable`, then an MCP call refused for a reset session). Check with `gortex daemon status`; if it is down, the maintainer allows restarting it with `gortex daemon start --detach`. The index exclusions for this repo (the preview backups, `.opencode/`) are in Gortex's global configuration (`gortex config exclude list`), not in the repo; the previews' `_runtime` stays indexed by the maintainer's choice, and its 3 orphan WebSocket contracts are false positives.
 
 ## 7. The protocol with Claude Code present
 
-From 2026-11-25 to 2026-12-02: the open-ended loop of `OPENCODE-LOOP.md` (retired; in git history), then the chain. Claude Code writes the orders in `target/opencode-orders.md`; the operator appends the reports to `target/opencode-log.md`, one under the other. The old checkpoint exchange (`claude-checkpoint.txt`, `opencode-run.txt`) is superseded. **The operator neither writes nor pushes on `main` while Claude Code is active** (RULES C1, decision O): on 2026-11-29 three commits on `main` came from opencode with wrong trailers; it does not happen again.
-
-Claude Code writes `READY <n> <hash>` in `target/claude-checkpoint.txt`; the operator tries that commit in his worktree `C:\Users\liraan\calciovero-oc` and writes the report in `target/opencode-run.txt` (`RUN <n>`). `BUSY`: wait. `STOP`: stop.
+The operator works on its own branch; Claude Code reviews it with the list of `context/plans/2026-12-02-l0-work-plan.md` and brings it into `main` (§1). The earlier protocols are in git history.
 
 ## Register
 

@@ -8,8 +8,4 @@ Resume Calcio Vero. Read only `context/REVIEW-QUEUE.md` (the "open" rows), the q
 
 ## The roadmap
 
-First read `context/plans/ROADMAP.md` (the phase, the loop, the forks); then the rest.
-
-## The chain (from 2026-12-02)
-
-If the chain ran while Claude Code was away (`context/prompts/OPENCODE-CHAIN.md`): read `target/bus/cv-claude.jsonl` (the bridge's messages and the tick's alerts), then `target/opencode-log.md` and the orders table; review the `reported` rows and tell the maintainer which to approve.
+First read `context/plans/ROADMAP.md` (the phase, how to walk it, the forks); then the rest.

@@ -1,6 +1,6 @@
 # Plan: what a zone is worth, as each player knows it (A, then B)
 
-The design: `2026-12-02-space-value-knowledge-design.md` (approved 2026-12-02). Carried out as orders of the chain (`context/prompts/OPENCODE-CHAIN.md`); Claude Code reviews and merges each.
+The design: `2026-12-02-space-value-knowledge-design.md` (approved 2026-12-02). Carried out item by item (`2026-12-02-l0-work-plan.md`); Claude Code reviews and merges each.
 
 ## Today's code
 

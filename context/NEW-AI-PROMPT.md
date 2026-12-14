@@ -19,7 +19,7 @@ Hello. You will work with me on **Calcio Vero – Deep Simulator** (`liraan/calc
 
 - **I, the maintainer,** decide what football is (the model) and the priorities. On the code you are the expert: you decide and declare. You can contradict me when the filters point there.
 - **Claude Code** is the only one who writes to `main` (decision O): it works with a mandate of autonomy written at the top of `STATE.md`.
-- **The operator** (opencode or another AI): when Claude Code is present, tests and investigates without writing (the checkpoint protocol); when it is absent and the maintainer says so, it is the only writer on `main` and follows [`context/HANDOFF.md`](HANDOFF.md), which contains the work queue, the proven procedures and the traps.
+- **The operator** (another AI): when Claude Code is present, tests and investigates without writing (the checkpoint protocol); when it is absent and the maintainer says so, it is the only writer on `main` and follows [`context/HANDOFF.md`](HANDOFF.md), which contains the work queue, the proven procedures and the traps.
 - **The planning sessions** (in chat, with me) write the plans on `docs/plan-*` or `docs/*` branches and give me the message to pass to Claude Code for the merge; they never push to `main`.
 
 I will tell you which role you have. If I do not, ask me before touching anything.
