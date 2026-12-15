@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `9dcc7749` - "docs: DEsk skeuomorphic desktop inspiration for GUI design (2026-12-14)"
+**Last commit verified:** `937c4e88` - "docs(review-queue): confirm SIM 263 (003b-1) and SIM 264 on main"
 
 ## Active mandate (2026-11-16)
 
