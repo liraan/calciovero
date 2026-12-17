@@ -54,7 +54,7 @@ only Wyscout 2017-18: numbers, bands and in-band count do not change.
 - **Sequence rule:** every cause must pass **both** the puppet test
   **and** the measurement on the same 60 matches. A cause that raises the metrics but
   leaves the act unchanged when the reading changes is a more orderly puppet
-  and must be rejected. The threshold (22 of 22 since 2026-11-24, `CLAUDE.md`) remains the measure; the final judgment is the
+  and must be rejected. The threshold (22 of 22 since 2026-11-24, `context/STATE.md`) remains the measure; the final judgment is the
   look on the field: *does one see a player who has played thousands of hours?*
 
 ## The onion (maintainer, 2026-11-19)
@@ -1801,7 +1801,7 @@ The corridors are read from his left as he attacks (`offball::corridors_from_his
 
 ## DD-128: every metric measured with the source's definition (2026-12-01, SIM 253, no model change)
 
-The maintainer's closure (24 of 24, `CLAUDE.md`) asks the four "not comparable" to be made comparable by measuring the engine with the source's own definition, fixed before measuring. Done in `tools/ds-reference` only, the engine untouched:
+The maintainer's closure (24 of 24, `context/STATE.md`) asks the four "not comparable" to be made comparable by measuring the engine with the source's own definition, fixed before measuring. Done in `tools/ds-reference` only, the engine untouched:
 - **crosses**: open-play on both sides; the engine's pass with the `cross` qualifier is not counted when it is the kick of a restart (corner, free kick, throw-in, goal kick, kick-off).
 - **interceptions**: both count each opponent's pass read and cut once, whatever touch cuts it (Wyscout tag 1401; the engine's `Interception`, told before the cutter's choice): the same act, now comparable.
 - **stoppage**: both from the last recorded act of the half (pass, shot, duel, foul, restart...), not the whistle, as Wyscout's log ends a half.

@@ -7,6 +7,7 @@
 use ds_match_api::{MatchPlugin, PluginCard};
 
 use crate::state::prelude::*;
+use crate::trace::DecisionRecord;
 
 /// The thought.
 #[derive(Debug, Clone, Copy, Default)]
@@ -32,7 +33,11 @@ impl MatchState {
     /// is still inside `tick`. The tick is decision-free, which is the
     /// part that mattered; making the tick a pure counter is a separate
     /// refactor, tracked as a note on IDEA-011.
-    #[allow(clippy::too_many_lines)]
+    ///
+    /// # Panics
+    /// Panics if the trace sink lock is poisoned (another thread panicked
+    /// while holding it). Should not happen in single-threaded simulation.
+    #[allow(clippy::too_many_lines, clippy::redundant_clone)]
     pub fn decide(&mut self, tick: u64, ctx: &mut MatchContext<'_>) {
         self.remember(ctx.hidden);
         self.decide_off_ball(tick, ctx);
@@ -277,8 +282,101 @@ impl MatchState {
                     .believed_run_pace(attacker, intesa, (seen_pace, generic_pace));
             scene.run_pace.insert(id, believed);
         }
-        let (chosen_kind, _) =
-            ds_orchestrator::Actor::new(attacker).decide(&scene, ctx.hidden, tick);
+        let (chosen_kind, choice_ctx, _) =
+            ds_orchestrator::Actor::new(attacker).decide_with_context(&scene, ctx.hidden, tick);
+        // Trace sink: record the decision at the moment it's made (ADR-123).
+        // The sink holds an Arc<Mutex<Box<dyn TraceSink>>>; lock once per decision.
+        // Derive a stable decision_id from match seed, possession, tick, actor
+        let decision_id = crate::trace::decision_id(
+            ctx.match_.seed.raw(),
+            self.possession_ticks_seq, // possession_seq
+            tick,
+            attacker,
+        );
+        let chosen_kind_debug = format!("{chosen_kind:?}");
+        let target = match chosen_kind {
+            ds_orchestrator::ChoiceKind::Pass(r) | ds_orchestrator::ChoiceKind::Loft(r) => Some(r),
+            ds_orchestrator::ChoiceKind::Through { to, .. } => Some(to),
+            _ => None,
+        };
+        if let Some(trace) = &ctx.trace {
+            let squad = self.squads(ctx).0;
+            let offered_zones: Vec<crate::trace::OfferedZone> =
+                self.active_offers
+                    .iter()
+                    .filter(|(pid, _)| **pid != attacker && Some(**pid) != gk)
+                    .filter_map(|(pid, (offer_id, place))| {
+                        squad.players.iter().find(|p| p.id == *pid).map(|p| {
+                            crate::trace::OfferedZone {
+                                offer_id: offer_id.clone(),
+                                x_cm: place.0,
+                                y_cm: place.1,
+                                radius_cm: self.reception_balance.loose_control_radius_cm,
+                                offered_by_role: p.role.as_str().to_string(),
+                                offered_by: *pid,
+                            }
+                        })
+                    })
+                    .collect();
+            let options: Vec<crate::trace::OptionRecord> = choice_ctx
+                .candidates
+                .iter()
+                .enumerate()
+                .map(|(i, c)| {
+                    // Link options to the offer of their own target (provenance
+                    // at the off-ball source, never inferred geometrically).
+                    let (target, offer_id) = match c.kind {
+                        ds_orchestrator::ChoiceKind::Pass(r)
+                        | ds_orchestrator::ChoiceKind::Loft(r) => {
+                            let linked = offered_zones
+                                .iter()
+                                .find(|zone| zone.offered_by == r)
+                                .map(|zone| zone.offer_id.clone());
+                            (Some(r), linked)
+                        }
+                        ds_orchestrator::ChoiceKind::Through { to, .. } => (Some(to), None),
+                        _ => (None, None),
+                    };
+                    crate::trace::OptionRecord {
+                        option_id: format!("{decision_id}-{i}"),
+                        kind: format!("{:?}", c.kind),
+                        target,
+                        geometric: c.geometric,
+                        visibility: c.visibility,
+                        admission_reason: "none".to_string(), // TODO: track admission reason
+                        offer_id,
+                        admitted: true, // TODO: track admitted
+                    }
+                })
+                .collect();
+            let chosen_option_id = options
+                .iter()
+                .find(|o| o.kind == chosen_kind_debug)
+                .map_or_else(|| format!("{decision_id}-0"), |o| o.option_id.clone());
+
+            trace.lock().unwrap().on_decision(DecisionRecord {
+                decision_id: decision_id.clone(),
+                seed: ctx.match_.seed.raw(),
+                possession_seq: self.possession_ticks_seq,
+                tick,
+                actor: attacker,
+                side: match self.possession {
+                    Possession::Home => "home".to_string(),
+                    Possession::Away => "away".to_string(),
+                },
+                perception: crate::trace::PublicPerceivedScene::from_full(&scene),
+                offered_zones,
+                options,
+                choice: crate::trace::ChoiceRecord {
+                    option_id: chosen_option_id.clone(),
+                    kind: chosen_kind_debug.clone(),
+                    target,
+                },
+                chosen_option_id: chosen_option_id.clone(),
+            });
+            self.last_decision_id = Some(decision_id.clone());
+            self.last_chosen_option_id = Some(chosen_option_id);
+        }
         let chosen = match chosen_kind {
             ds_orchestrator::ChoiceKind::Pass(receiver)
             | ds_orchestrator::ChoiceKind::Loft(receiver) => ChosenAction::Pass {
@@ -378,6 +476,41 @@ impl MatchState {
                 self.spatial
                     .set_carry_target(Some((x + dx * step / len, y + dy * step / len)));
             }
+            // Trace execution: carry/advance
+            if let Some(trace) = &ctx.trace {
+                let side = match self.possession {
+                    Possession::Home => "home".to_string(),
+                    Possession::Away => "away".to_string(),
+                };
+                trace
+                    .lock()
+                    .unwrap()
+                    .on_execution(crate::trace::ExecutionRecordV2 {
+                        decision_id: decision_id.clone(),
+                        action_id: decision_id.clone(),
+                        seed: ctx.match_.seed.raw(),
+                        tick,
+                        actor: attacker,
+                        execution: crate::trace::ExecutionRecord {
+                            kind: chosen_kind_debug.clone(),
+                            receiver: None,
+                            outcome: "carried".to_string(),
+                            distance_cm: 0,
+                            duration_ticks: 0,
+                            delivery_type: "ground".to_string(),
+                            cross: crate::trace::CrossRecord {
+                                cross_attempted: false,
+                                cross_completed: false,
+                            },
+                            aerial_duel: crate::trace::AerialDuelRecord {
+                                aerial_delivery: false,
+                                duel_contested: false,
+                                delivery_side: Some(side),
+                                duel_won_by_delivery_side: None,
+                            },
+                        },
+                    });
+            }
         }
         if chosen == ChosenAction::Shift {
             // A touch inside, towards the middle, onto his better foot.
@@ -390,11 +523,81 @@ impl MatchState {
                 self.spatial
                     .set_carry_target(Some((x, y + step * (mid - y).signum())));
             }
+            // Trace execution: shift
+            if let Some(trace) = &ctx.trace {
+                let side = match self.possession {
+                    Possession::Home => "home".to_string(),
+                    Possession::Away => "away".to_string(),
+                };
+                trace
+                    .lock()
+                    .unwrap()
+                    .on_execution(crate::trace::ExecutionRecordV2 {
+                        decision_id: decision_id.clone(),
+                        action_id: decision_id.clone(),
+                        seed: ctx.match_.seed.raw(),
+                        tick,
+                        actor: attacker,
+                        execution: crate::trace::ExecutionRecord {
+                            kind: chosen_kind_debug.clone(),
+                            receiver: None,
+                            outcome: "shifted".to_string(),
+                            distance_cm: 0,
+                            duration_ticks: 0,
+                            delivery_type: "ground".to_string(),
+                            cross: crate::trace::CrossRecord {
+                                cross_attempted: false,
+                                cross_completed: false,
+                            },
+                            aerial_duel: crate::trace::AerialDuelRecord {
+                                aerial_delivery: false,
+                                duel_contested: false,
+                                delivery_side: Some(side),
+                                duel_won_by_delivery_side: None,
+                            },
+                        },
+                    });
+            }
         }
         if chosen == ChosenAction::Hold {
             // He stays on it, his body between it and the man on him.
             let at = self.spatial.agent(attacker).map(|a| a.position);
             self.spatial.set_carry_target(at);
+            // Trace execution: hold
+            if let Some(trace) = &ctx.trace {
+                let side = match self.possession {
+                    Possession::Home => "home".to_string(),
+                    Possession::Away => "away".to_string(),
+                };
+                trace
+                    .lock()
+                    .unwrap()
+                    .on_execution(crate::trace::ExecutionRecordV2 {
+                        decision_id: decision_id.clone(),
+                        action_id: decision_id.clone(),
+                        seed: ctx.match_.seed.raw(),
+                        tick,
+                        actor: attacker,
+                        execution: crate::trace::ExecutionRecord {
+                            kind: chosen_kind_debug.clone(),
+                            receiver: None,
+                            outcome: "held".to_string(),
+                            distance_cm: 0,
+                            duration_ticks: 0,
+                            delivery_type: "ground".to_string(),
+                            cross: crate::trace::CrossRecord {
+                                cross_attempted: false,
+                                cross_completed: false,
+                            },
+                            aerial_duel: crate::trace::AerialDuelRecord {
+                                aerial_delivery: false,
+                                duel_contested: false,
+                                delivery_side: Some(side),
+                                duel_won_by_delivery_side: None,
+                            },
+                        },
+                    });
+            }
         }
         if let ChosenAction::Carry(to) = chosen {
             // Into the space he chose, as far as his carry goes.
@@ -406,6 +609,41 @@ impl MatchState {
                 let step = self.carry_balance.carry_distance_cm.min(len);
                 self.spatial
                     .set_carry_target(Some((x + dx * step / len, y + dy * step / len)));
+            }
+            // Trace execution: carry
+            if let Some(trace) = &ctx.trace {
+                let side = match self.possession {
+                    Possession::Home => "home".to_string(),
+                    Possession::Away => "away".to_string(),
+                };
+                trace
+                    .lock()
+                    .unwrap()
+                    .on_execution(crate::trace::ExecutionRecordV2 {
+                        decision_id: decision_id.clone(),
+                        action_id: decision_id.clone(),
+                        seed: ctx.match_.seed.raw(),
+                        tick,
+                        actor: attacker,
+                        execution: crate::trace::ExecutionRecord {
+                            kind: chosen_kind_debug.clone(),
+                            receiver: None,
+                            outcome: "carried".to_string(),
+                            distance_cm: 0,
+                            duration_ticks: 0,
+                            delivery_type: "ground".to_string(),
+                            cross: crate::trace::CrossRecord {
+                                cross_attempted: false,
+                                cross_completed: false,
+                            },
+                            aerial_duel: crate::trace::AerialDuelRecord {
+                                aerial_delivery: false,
+                                duel_contested: false,
+                                delivery_side: Some(side),
+                                duel_won_by_delivery_side: None,
+                            },
+                        },
+                    });
             }
         }
         if matches!(chosen, ChosenAction::Carry(_) | ChosenAction::Advance) {
@@ -496,6 +734,45 @@ impl MatchState {
             self.spatial.set_carrier(None);
             self.spatial
                 .set_ball_in_flight(from, outcome.initial_velocity);
+            // Trace execution: pass at launch
+            if let Some(trace) = &ctx.trace {
+                let side = match self.possession {
+                    Possession::Home => "home".to_string(),
+                    Possession::Away => "away".to_string(),
+                };
+                trace
+                    .lock()
+                    .unwrap()
+                    .on_execution(crate::trace::ExecutionRecordV2 {
+                        decision_id: decision_id.clone(),
+                        action_id: decision_id.clone(),
+                        seed: ctx.match_.seed.raw(),
+                        tick,
+                        actor: attacker,
+                        execution: crate::trace::ExecutionRecord {
+                            kind: chosen_kind_debug.clone(),
+                            receiver: target,
+                            outcome: "launched".to_string(),
+                            distance_cm: ((from.0 - to.0).pow(2) + (from.1 - to.1).pow(2)).isqrt(),
+                            duration_ticks: 0,
+                            delivery_type: if lofted {
+                                "aerial_long".to_string()
+                            } else {
+                                "ground".to_string()
+                            },
+                            cross: crate::trace::CrossRecord {
+                                cross_attempted: cross,
+                                cross_completed: false,
+                            },
+                            aerial_duel: crate::trace::AerialDuelRecord {
+                                aerial_delivery: lofted,
+                                duel_contested: false,
+                                delivery_side: Some(side),
+                                duel_won_by_delivery_side: None,
+                            },
+                        },
+                    });
+            }
             // F.4-d: save the opponents the passer did NOT see at launch.
             // The cone filters the interceptor, not the pass target.
             let seen = crate::perception::visible_to(&self.spatial, attacker);
@@ -527,6 +804,7 @@ impl MatchState {
                 restart,
                 throw_in: scene.throw_in,
                 indirect: indirect_free_kick,
+                action_id: Some(decision_id.clone()),
             });
             // REC: the Pass event is emitted at landing, in `tick`
             // (resolve_reception), not at launch: `complete` is the
@@ -544,11 +822,47 @@ impl MatchState {
                 (&opponents, dead_ball),
                 (aim_y, power, contact_height),
                 None,
+                Some(decision_id.clone()),
             );
             if indirect_free_kick {
                 if let Some(p) = self.pending.as_mut() {
                     p.indirect = true;
                 }
+            }
+            // Trace execution: shot at launch
+            if let Some(trace) = &ctx.trace {
+                let side = match self.possession {
+                    Possession::Home => "home".to_string(),
+                    Possession::Away => "away".to_string(),
+                };
+                trace
+                    .lock()
+                    .unwrap()
+                    .on_execution(crate::trace::ExecutionRecordV2 {
+                        decision_id: decision_id.clone(),
+                        action_id: decision_id.clone(),
+                        seed: ctx.match_.seed.raw(),
+                        tick,
+                        actor: attacker,
+                        execution: crate::trace::ExecutionRecord {
+                            kind: chosen_kind_debug.clone(),
+                            receiver: None,
+                            outcome: "launched".to_string(),
+                            distance_cm: 0,
+                            duration_ticks: 0,
+                            delivery_type: "aerial_long".to_string(),
+                            cross: crate::trace::CrossRecord {
+                                cross_attempted: false,
+                                cross_completed: false,
+                            },
+                            aerial_duel: crate::trace::AerialDuelRecord {
+                                aerial_delivery: true,
+                                duel_contested: false,
+                                delivery_side: Some(side),
+                                duel_won_by_delivery_side: None,
+                            },
+                        },
+                    });
             }
         // Reachable from the carrier's scene only when `ChoiceKind::Duel`
         // is emitted; `build_choice` no longer emits it (a carrier has
@@ -560,6 +874,48 @@ impl MatchState {
         // the migration: `resolve_duel` would lose its only caller.
         } else if let ChosenAction::Clear(to) = chosen {
             self.play_clearance(ctx, tick, attacker, to);
+            // Trace execution: clearance at launch
+            if let Some(trace) = &ctx.trace {
+                let side = match self.possession {
+                    Possession::Home => "home".to_string(),
+                    Possession::Away => "away".to_string(),
+                };
+                let (fx, fy, _) = self.spatial.ball_3d();
+                trace
+                    .lock()
+                    .unwrap()
+                    .on_execution(crate::trace::ExecutionRecordV2 {
+                        decision_id: decision_id.clone(),
+                        action_id: decision_id.clone(),
+                        seed: ctx.match_.seed.raw(),
+                        tick,
+                        actor: attacker,
+                        execution: crate::trace::ExecutionRecord {
+                            kind: chosen_kind_debug.clone(),
+                            receiver: None,
+                            outcome: "launched".to_string(),
+                            distance_cm: ((fx - to.0).pow(2) + (fy - to.1).pow(2)).isqrt(),
+                            duration_ticks: 0,
+                            delivery_type: "clearance".to_string(),
+                            cross: crate::trace::CrossRecord {
+                                cross_attempted: false,
+                                cross_completed: false,
+                            },
+                            aerial_duel: crate::trace::AerialDuelRecord {
+                                aerial_delivery: true,
+                                duel_contested: false,
+                                delivery_side: Some(side),
+                                duel_won_by_delivery_side: None,
+                            },
+                        },
+                    });
+            }
+            self.emit_resolved(
+                ctx,
+                tick,
+                Some(&decision_id),
+                crate::trace::ResolutionOutcome::NotApplicable,
+            );
         } else if chosen == ChosenAction::Duel {
             // `build_choice` does not emit Duel today (Plan E). When it does,
             // the defender is the nearest opponent the carrier *sees*, not
@@ -598,6 +954,45 @@ impl MatchState {
             if outcome.winner == defender {
                 self.flip_possession();
                 self.spatial.set_carrier(Some(defender));
+            }
+            // Trace execution: duel resolved
+            if let Some(trace) = &ctx.trace {
+                let side = match self.possession {
+                    Possession::Home => "home".to_string(),
+                    Possession::Away => "away".to_string(),
+                };
+                trace
+                    .lock()
+                    .unwrap()
+                    .on_execution(crate::trace::ExecutionRecordV2 {
+                        decision_id: decision_id.clone(),
+                        action_id: decision_id.clone(),
+                        seed: ctx.match_.seed.raw(),
+                        tick,
+                        actor: attacker,
+                        execution: crate::trace::ExecutionRecord {
+                            kind: chosen_kind_debug.clone(),
+                            receiver: Some(defender),
+                            outcome: if outcome.winner == attacker {
+                                "won".to_string()
+                            } else {
+                                "lost".to_string()
+                            },
+                            distance_cm: 0,
+                            duration_ticks: 0,
+                            delivery_type: "ground".to_string(),
+                            cross: crate::trace::CrossRecord {
+                                cross_attempted: false,
+                                cross_completed: false,
+                            },
+                            aerial_duel: crate::trace::AerialDuelRecord {
+                                aerial_delivery: false,
+                                duel_contested: true,
+                                delivery_side: Some(side),
+                                duel_won_by_delivery_side: Some(outcome.winner == attacker),
+                            },
+                        },
+                    });
             }
         }
     }
@@ -738,6 +1133,8 @@ impl MatchState {
                 .and_then(|c| self.spatial.agent(c))
                 .map(|a| a.position);
             let mut held: Vec<(PlayerId, (i32, i32))> = Vec::new();
+            // Collect offer data to insert after scene construction (avoids borrow conflict)
+            let mut pending_offers: Vec<(PlayerId, String, (i32, i32))> = Vec::new();
             let mut view = TeamView::new(&self.spatial, other, home, length, carrier, ahead_ticks);
             view.mate_carrier = carrier_mate;
             view.ours = squad
@@ -1096,6 +1493,16 @@ impl MatchState {
                             )
                         };
                         held.push((id, place));
+                        // Record offer data for later insertion to avoid borrow conflict
+                        if !keeper {
+                            let offer_id = crate::trace::decision_id(
+                                ctx.match_.seed.raw(),
+                                self.possession_ticks_seq,
+                                tick,
+                                id,
+                            );
+                            pending_offers.push((id, offer_id, place));
+                        }
                         view.mate_ball((me, place), c, &off, (length, width))
                     }),
                     to_mark: carrier_pos.and_then(|_| view.man_to_mark(me)).map(|m| {
@@ -1134,6 +1541,10 @@ impl MatchState {
                     dead_ball: self.restart_pass.is_some(),
                     carrier_to_come,
                 };
+                // Insert active offers from pending_offers to avoid borrow conflict
+                for (pid, offer_id, place) in std::mem::take(&mut pending_offers) {
+                    self.active_offers.insert(pid, (offer_id, place));
+                }
                 if let Some(place) = closed {
                     held.push((id, place));
                 }
@@ -1228,6 +1639,7 @@ impl MatchState {
     /// given, is the speed of the ball he strikes first time (ADR-064),
     /// which spoils the contact as his own run does.
     #[allow(clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn play_shot(
         &mut self,
         ctx: &mut MatchContext<'_>,
@@ -1236,6 +1648,7 @@ impl MatchState {
         (opponents, dead_ball): (&[PlayerId], bool),
         (aim_y, power, contact_height): (f64, f64, f64),
         run: Option<f64>,
+        action_id: Option<String>,
     ) {
         let from = match self.spatial.agent(attacker) {
             Some(a) => (a.position.0, a.position.1, 0),
@@ -1343,6 +1756,7 @@ impl MatchState {
             restart: false,
             throw_in: false,
             indirect: false,
+            action_id,
             shot: Some(ShotPending {
                 attacker,
                 struck: tick,
@@ -1497,6 +1911,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: crate::context::MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1591,6 +2006,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1618,6 +2034,7 @@ mod tests {
                 restart: false,
                 throw_in: false,
                 indirect: false,
+                action_id: None,
             });
             // He has seen the nearer mate and the rival where they stand;
             // the receiver is out of his cone. All twenty-two still decide
@@ -1680,6 +2097,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1705,6 +2123,7 @@ mod tests {
                 restart: false,
                 throw_in: false,
                 indirect: false,
+                action_id: None,
             });
             s.perception
                 .memory
@@ -1748,6 +2167,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: crate::context::MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1788,6 +2208,7 @@ mod tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let mut s = MatchState::new(&m);
@@ -1854,6 +2275,7 @@ mod tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let mut s = MatchState::new(&m);

@@ -62,6 +62,7 @@ mod tests {
             hidden: &mut hidden,
             chain: &mut chain,
             config,
+            trace: None,
         };
         let mut engine = TextMatchEngine::new();
         engine.simulate(ctx)

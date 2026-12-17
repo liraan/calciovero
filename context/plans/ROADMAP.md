@@ -1,6 +1,6 @@
 # The roadmap to the end of the project, with its branches (2026-12-02)
 
-**Who reads it, and when.** Every agent that resumes work on this repo reads this file **first**, before anything else (for Claude Code: `CLAUDE.md`, "First thing"). It says **where the project goes, which step is next, and what to do at each fork**. It does not restate the plans: it points to them. When it and a plan disagree, the plan of the level wins for the content, `GAME.md` for the order, `CLAUDE.md`/`RULES.md` for the rules; then this file is fixed.
+**Who reads it, and when.** Every agent that resumes work on this repo reads this file **first**, before anything else (for the primary AI agent: `context/STATE.md` and `context/RULES.md`, "First thing"). It says **where the project goes, which step is next, and what to do at each fork**. It does not restate the plans: it points to them. When it and a plan disagree, the plan of the level wins for the content, `GAME.md` for the order, `context/STATE.md`/`context/RULES.md` for the rules; then this file is fixed.
 
 **What "the end" is.** `GAME.md` defines it: the versions 0.1 → 0.2 → 0.3 → 0.4 → 1.0 → 1.1, each closed by its proof. This roadmap leads there. It is honest about its limit: **only the next phase is written as orders**; the later phases need designs that only the maintainer can decide, and this file says how to reach each design and what to do until it exists.
 
@@ -23,7 +23,7 @@ The detailed work: [`2026-12-02-l0-work-plan.md`](2026-12-02-l0-work-plan.md), t
 
 **Branches:**
 - if a metric is uncovered → a read-only diagnosis; if the cause is a bug → [GO] fix; if it is a mechanic or a number → [ASK]; never retouch a number.
-- if a metric is not comparable (crosses, interceptions, the two stoppage times) → [GO] measure the engine with **the source's own definition, written down before measuring** (`CLAUDE.md`, "How L0 is closed"); if the source's definition is unclear → [ASK].
+- if a metric is not comparable (crosses, interceptions, the two stoppage times) → [GO] measure the engine with **the source's own definition, written down before measuring** (`context/STATE.md` and `context/RULES.md`, "How L0 is closed"); if the source's definition is unclear → [ASK].
 - if a fix raises one metric and lowers another out of its range → keep it on its branch, [ASK].
 - if the same metric resists three diagnosis-and-fix rounds → tell the maintainer the written cause and its OI; go on with the others.
 

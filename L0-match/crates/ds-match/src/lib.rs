@@ -40,13 +40,15 @@ pub mod shape;
 pub mod simulate;
 pub mod spatial;
 pub mod state;
+pub mod trace;
 
 #[cfg(test)]
 pub(crate) mod test_support;
 
 pub use context::{MatchConfig, MatchContext};
 pub use driver::{
-    simulate_from_seed, simulate_from_seed_recorded, simulate_keyed, simulate_keyed_recorded,
+    simulate_from_seed, simulate_from_seed_recorded, simulate_from_seed_with_trace, simulate_keyed,
+    simulate_keyed_recorded,
 };
 pub use engine::{MatchEngine, TextMatchEngine};
 pub use perception::{Neighbour, distance_squared, nearest_opponents, nearest_teammates};
@@ -59,6 +61,10 @@ pub use save::{MatchSave, SCHEMA_VERSION, SIM_VERSION, SaveError, replay};
 pub use simulate::{simulate_match, simulate_match_recorded};
 pub use spatial::{AgentState, BallState, SpatialState};
 pub use state::MatchState;
+pub use trace::{
+    DecisionRecord, ExecutionRecord, ExecutionRecordV2, NoTraceSink, PublicPerceivedScene,
+    ResolutionOutcome, ResolvedRecord, TraceDigest, TraceSink, decision_id,
+};
 // Tactical intentions are part of the match the engine plays; re-exported so
 // tools such as ds-reference need no second dependency on ds-model.
 pub use ds_model::{BlockHeight, Intention, Width};

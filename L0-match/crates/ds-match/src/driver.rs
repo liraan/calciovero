@@ -10,10 +10,12 @@
 use ds_model::Match;
 use ds_orchestrator::GroundTruth;
 use ds_stats::EventChain;
+use std::sync::{Arc, Mutex};
 
 use crate::context::{MatchConfig, MatchContext};
 use crate::engine::{MatchEngine, TextMatchEngine};
 use crate::result::MatchResult;
+use crate::trace::TraceSink;
 
 /// Simulates a match from a `Match` and a seed, returning the `MatchResult`.
 ///
@@ -29,6 +31,28 @@ use crate::result::MatchResult;
 /// written per tick at ten a second (code audit C6).
 #[must_use]
 pub fn simulate_from_seed(match_: &Match, seed: u64, config: MatchConfig) -> MatchResult {
+    simulate_from_seed_with_trace(match_, seed, config, None)
+}
+
+/// Simulates a match from a `Match` and a seed with an optional trace sink.
+///
+/// When `trace` is `Some`, the sink is called at each carrier decision with
+/// the decision context (ADR-123). When `None`, no trace is recorded (zero
+/// overhead).
+///
+/// Uses `TextMatchEngine` (the only engine today).
+///
+/// # Panics
+///
+/// If `config.ticks_per_second` is not `TICKS_PER_SECOND`: the balance is
+/// written per tick at ten a second (code audit C6).
+#[must_use]
+pub fn simulate_from_seed_with_trace(
+    match_: &Match,
+    seed: u64,
+    config: MatchConfig,
+    trace: Option<Arc<Mutex<Box<dyn TraceSink>>>>,
+) -> MatchResult {
     assert_eq!(
         config.ticks_per_second,
         crate::context::TICKS_PER_SECOND,
@@ -41,6 +65,7 @@ pub fn simulate_from_seed(match_: &Match, seed: u64, config: MatchConfig) -> Mat
         hidden: &mut hidden,
         chain: &mut chain,
         config,
+        trace,
     };
     let mut engine = TextMatchEngine::new();
     engine.simulate(ctx)
@@ -75,6 +100,7 @@ pub fn simulate_keyed(
         hidden: &mut hidden,
         chain: &mut chain,
         config,
+        trace: None,
     };
     let mut engine = TextMatchEngine::new();
     engine.simulate(ctx)
@@ -107,6 +133,7 @@ pub fn simulate_from_seed_recorded(
         hidden: &mut hidden,
         chain: &mut chain,
         config,
+        trace: None,
     };
     crate::simulate::simulate_match_recorded(&mut ctx)
 }
@@ -138,6 +165,7 @@ pub fn simulate_keyed_recorded(
         hidden: &mut hidden,
         chain: &mut chain,
         config,
+        trace: None,
     };
     crate::simulate::simulate_match_recorded(&mut ctx)
 }

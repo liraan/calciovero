@@ -19,3 +19,4 @@ mod repertoire;
 mod save_forced;
 mod shot_forced;
 mod tick_record;
+mod trace_diagnostics;

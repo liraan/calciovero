@@ -1,6 +1,6 @@
-# Prompt to have Claude Code resume after the operator
+# Prompt to have the AI agent resume after the operator
 
-> Paste into a new Claude Code session. Designed to spend few tokens: you read one page, not the history.
+> Paste into a new AI session. Designed to spend few tokens: you read one page, not the history.
 
 ---
 

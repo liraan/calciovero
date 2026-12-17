@@ -432,6 +432,7 @@ mod tests {
             hidden: &mut hidden,
             chain: &mut chain,
             config: crate::context::MatchConfig::default(),
+            trace: None,
         };
         let carrier = m.home.players[6].id;
         let ball = (6000, 3400);
@@ -466,6 +467,7 @@ mod tests {
             hidden: &mut hidden,
             chain: &mut chain,
             config: crate::context::MatchConfig::default(),
+            trace: None,
         };
         let mut s = crate::state::MatchState::new(&m);
         let (bx, by) = (6_000, 3_400);
@@ -514,6 +516,7 @@ mod tests {
             hidden: &mut hidden,
             chain: &mut chain,
             config: crate::context::MatchConfig::default(),
+            trace: None,
         };
         let (length, width) = crate::state::pitch_cm(&ctx);
         let duel = ds_calculator::duel::DuelBalance::load();
@@ -582,6 +585,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: crate::context::MatchConfig::default(),
             };
             let mut s = crate::state::MatchState::new(&m);
@@ -623,6 +627,7 @@ mod tests {
             hidden: &mut hidden,
             chain: &mut chain,
             config: crate::context::MatchConfig::default(),
+            trace: None,
         };
         let mut s = crate::state::MatchState::new(&m);
         let (length, width) = crate::state::pitch_cm(&ctx);
@@ -670,6 +675,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: crate::context::MatchConfig::default(),
             };
             let mut s = crate::state::MatchState::new(&m);

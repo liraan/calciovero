@@ -67,6 +67,7 @@ fn save_contains_no_latent_field_name() {
         match_: &match_,
         hidden: &mut hidden,
         chain: &mut chain,
+        trace: None,
         config: MatchConfig::default(),
     };
     let mut engine = TextMatchEngine::new();

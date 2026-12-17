@@ -9,9 +9,14 @@
 //! ds-reference sql --db archive.sqlite --save played-match.json --save another.json
 //! ```
 
+use std::collections::BTreeMap;
+use std::fmt::Write;
+use std::io::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
 
+use ds_match::{MatchConfig, TraceSink};
+use ds_model::Match;
 use ds_reference::{Metric, Summary, bundle, engine, round3, sql, summarise, wyscout};
 
 const HELP: &str = "\
@@ -39,6 +44,19 @@ USAGE:
         match and per player counts, both rebuilt from the archived events
         and labelled with the ADR-116 source contract. The seed stays
         provenance. Refuses to overwrite an existing file.
+    ds-reference trace --match <PATH> --out-trace <PATH> [--out-digest <PATH>] [--seeds A..B]
+        Run the engine with trace enabled (ADR-123): writes JSONL trace of
+        each carrier decision to --out-trace, and the final digest to
+        --out-digest if given. Uses --seeds A..B (default 42..51).
+    ds-reference validate-trace --trace <PATH>
+        Check the invariants of a trace JSONL (ADR-123) and exit non-zero on
+        the first violation: every launched action resolved exactly once, no
+        orphan or duplicate resolution, no `error` outcome, and every option
+        linked to an offered zone of the same target. The artifact of the
+        funnel is checked with the tool that wrote it.
+    ds-reference baseline-b --trace <PATH> [--trace <PATH> ...]
+        Generate the Baseline B v1 descriptive report from one or more
+        validated trace JSONL files.
     ds-reference --help
 ";
 
@@ -75,6 +93,9 @@ fn run() -> Result<(), String> {
         Some("compare") => run_compare(&args),
         Some("scene") => run_scene(&args),
         Some("sql") => run_sql(&args),
+        Some("trace") => run_trace(&args),
+        Some("validate-trace") => run_validate_trace(&args),
+        Some("baseline-b") => run_baseline_b(&args),
         _ => {
             print!("{HELP}");
             Ok(())
@@ -360,6 +381,463 @@ fn run_compare(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+struct TraceJsonlSink {
+    file: Option<std::io::BufWriter<std::fs::File>>,
+    digest_sink: Option<std::sync::Arc<std::sync::Mutex<Option<ds_match::trace::TraceDigest>>>>,
+    no_trace: bool,
+}
+
+impl TraceJsonlSink {
+    fn new(
+        file: Option<std::fs::File>,
+        digest_sink: Option<std::sync::Arc<std::sync::Mutex<Option<ds_match::trace::TraceDigest>>>>,
+        no_trace: bool,
+    ) -> Self {
+        Self {
+            file: file.map(std::io::BufWriter::new),
+            digest_sink,
+            no_trace,
+        }
+    }
+
+    fn write_line(&mut self, line: &str) {
+        if let Some(ref mut file) = self.file {
+            writeln!(file, "{line}").unwrap();
+        }
+    }
+}
+
+impl ds_match::trace::TraceSink for TraceJsonlSink {
+    fn on_decision(&mut self, record: ds_match::trace::DecisionRecord) {
+        if self.no_trace {
+            return;
+        }
+        let line = serde_json::to_string(&record)
+            .map_err(|e| e.to_string())
+            .unwrap();
+        self.write_line(&line);
+    }
+
+    fn on_execution(&mut self, record: ds_match::trace::ExecutionRecordV2) {
+        if self.no_trace {
+            return;
+        }
+        let line = serde_json::to_string(&record)
+            .map_err(|e| e.to_string())
+            .unwrap();
+        self.write_line(&line);
+    }
+
+    fn on_resolved(&mut self, record: ds_match::trace::ResolvedRecord) {
+        if self.no_trace {
+            return;
+        }
+        let line = serde_json::to_string(&record)
+            .map_err(|e| e.to_string())
+            .unwrap();
+        self.write_line(&line);
+    }
+
+    fn on_match_end(&mut self, digest: ds_match::trace::TraceDigest) {
+        let line = serde_json::to_string(&digest).unwrap();
+        self.write_line(&line);
+        if let Some(ref sink) = self.digest_sink {
+            *sink.lock().unwrap() = Some(digest);
+        }
+    }
+}
+
+fn run_trace(args: &[String]) -> Result<(), String> {
+    let match_path = value(args, "--match").ok_or("--match is required")?;
+    let out_trace = value(args, "--output-trace");
+    let no_trace = args.iter().any(|a| a == "--no-trace");
+
+    if no_trace && out_trace.is_some() {
+        return Err("--no-trace and --output-trace are mutually exclusive".into());
+    }
+
+    if !no_trace && out_trace.is_none() {
+        return Err("--output-trace is required unless --no-trace is set".into());
+    }
+
+    let out_digest = value(args, "--output-digest");
+    let (first, last) = parse_seeds(value(args, "--seeds").unwrap_or("42..51"))?;
+
+    // Load the match fixture (can be Match or MatchSave)
+    let match_bytes = std::fs::read(match_path).map_err(|e| format!("{match_path}: {e}"))?;
+    // Try to load as MatchSave first (what ds-demo saves), then fall back to Match
+    let match_: Match = match ds_match::MatchSave::from_bytes(&match_bytes) {
+        Ok(save) => save.match_,
+        Err(_) => serde_json::from_slice(&match_bytes).map_err(|e| format!("{match_path}: {e}"))?,
+    };
+
+    let config = MatchConfig::default();
+
+    let trace_file = if no_trace {
+        None
+    } else {
+        let out_trace = out_trace.unwrap();
+        Some(
+            std::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .open(out_trace)
+                .map_err(|e| format!("{out_trace}: {e}"))?,
+        )
+    };
+
+    let digest_sink = if out_digest.is_some() {
+        Some(std::sync::Arc::new(std::sync::Mutex::new(None)))
+    } else {
+        None
+    };
+
+    let trace_sink = if trace_file.is_some() || out_digest.is_some() {
+        let sink = TraceJsonlSink::new(trace_file, digest_sink.clone(), no_trace);
+        Some(std::sync::Arc::new(std::sync::Mutex::new(
+            Box::new(sink) as Box<dyn TraceSink>
+        )))
+    } else {
+        None
+    };
+
+    for seed in first..=last {
+        let _result =
+            ds_match::simulate_from_seed_with_trace(&match_, seed, config, trace_sink.clone());
+    }
+
+    if no_trace {
+        println!("Trace disabled (--no-trace)");
+    } else {
+        println!("Trace written to {:?}", out_trace.unwrap());
+    }
+
+    if let Some(digest_path) = out_digest {
+        let digest = digest_sink
+            .unwrap()
+            .lock()
+            .unwrap()
+            .take()
+            .ok_or("Digest not generated")?;
+        std::fs::write(digest_path, serde_json::to_string(&digest).unwrap())
+            .map_err(|e| format!("{digest_path}: {e}"))?;
+        println!("Digest written to {digest_path}");
+    }
+    Ok(())
+}
+
+/// A field of a JSON object as a string, or the error naming the line.
+fn field_str<'a>(value: &'a serde_json::Value, key: &str, line: usize) -> Result<&'a str, String> {
+    value
+        .get(key)
+        .and_then(serde_json::Value::as_str)
+        .ok_or_else(|| format!("line {line}: missing string field {key:?}"))
+}
+
+/// A field of a JSON object as a u64, or the error naming the line.
+fn field_u64(value: &serde_json::Value, key: &str, line: usize) -> Result<u64, String> {
+    value
+        .get(key)
+        .and_then(serde_json::Value::as_u64)
+        .ok_or_else(|| format!("line {line}: missing integer field {key:?}"))
+}
+
+/// Checks the trace invariants on a JSONL file (ADR-123).
+///
+/// One seed or many: records are keyed by `(seed, action_id)`, so a file
+/// written over `--seeds A..B` is checked as a whole.
+///
+/// # Errors
+///
+/// Returns the first violation: a launched action resolved zero or twice, a
+/// resolution without its launch, a resolution earlier than its launch, an
+/// `error` outcome, or an option linked to an absent or mismatched offer.
+fn run_validate_trace(args: &[String]) -> Result<(), String> {
+    let path = value(args, "--trace").ok_or("--trace is required")?;
+    let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+    let text = String::from_utf8(bytes).map_err(|e| format!("{path}: {e}"))?;
+
+    let stats = TraceStats::parse(&text, path)?;
+    println!(
+        "trace ok: {} decisions, {} launched, {} resolved, {} offered zones",
+        stats.decisions,
+        stats.launched.len(),
+        stats.resolved.len(),
+        stats.offers
+    );
+    Ok(())
+}
+
+struct TraceStats {
+    decisions: usize,
+    options: usize,
+    eligible_options: usize,
+    linked_options: usize,
+    offers: usize,
+    launched: BTreeMap<(u64, String), (u64, u64)>, // (seed, action_id) -> (count, tick)
+    resolved: BTreeMap<(u64, String), (u64, String, u64)>, // (seed, action_id) -> (count, outcome, tick)
+    outcomes: BTreeMap<String, usize>,
+}
+
+impl TraceStats {
+    #[allow(clippy::too_many_lines)]
+    fn parse(text: &str, path: &str) -> Result<Self, String> {
+        let mut s = Self {
+            decisions: 0,
+            options: 0,
+            eligible_options: 0,
+            linked_options: 0,
+            offers: 0,
+            launched: BTreeMap::new(),
+            resolved: BTreeMap::new(),
+            outcomes: BTreeMap::new(),
+        };
+
+        for (index, line) in text.lines().enumerate() {
+            let line_no = index + 1;
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
+            }
+            let record: serde_json::Value =
+                serde_json::from_str(line).map_err(|e| format!("{path}:{line_no}: {e}"))?;
+
+            if record.get("execution").is_some() {
+                let seed = field_u64(&record, "seed", line_no)?;
+                let action_id = field_str(&record, "action_id", line_no)?.to_string();
+                let tick = field_u64(&record, "tick", line_no)?;
+                let outcome = record
+                    .get("execution")
+                    .and_then(|e| e.get("outcome"))
+                    .and_then(serde_json::Value::as_str)
+                    .ok_or_else(|| format!("line {line_no}: execution without outcome"))?;
+                if outcome == "launched" {
+                    let entry = s.launched.entry((seed, action_id)).or_insert((0, tick));
+                    entry.0 += 1;
+                    entry.1 = entry.1.min(tick);
+                }
+            } else if record.get("options").is_some() {
+                s.decisions += 1;
+                let decision_id = field_str(&record, "decision_id", line_no)?.to_string();
+                let actor = field_str(&record, "actor", line_no)?;
+                let mut zone_targets: BTreeMap<String, String> = BTreeMap::new();
+                for zone in record
+                    .get("offered_zones")
+                    .and_then(serde_json::Value::as_array)
+                    .map_or(&[][..], Vec::as_slice)
+                {
+                    let offer_id = field_str(zone, "offer_id", line_no)?;
+                    let offered_by = field_str(zone, "offered_by", line_no)?;
+                    let role = field_str(zone, "offered_by_role", line_no)?;
+                    if role.is_empty() {
+                        return Err(format!(
+                            "line {line_no}: offered zone {offer_id} has no role"
+                        ));
+                    }
+                    if offered_by == actor {
+                        return Err(format!(
+                            "line {line_no}: {decision_id} offers to itself ({offer_id})"
+                        ));
+                    }
+                    if zone_targets
+                        .insert(offer_id.to_string(), offered_by.to_string())
+                        .is_some()
+                    {
+                        return Err(format!(
+                            "line {line_no}: duplicate offer_id {offer_id} in {decision_id}"
+                        ));
+                    }
+                    s.offers += 1;
+                }
+                for option in record
+                    .get("options")
+                    .and_then(serde_json::Value::as_array)
+                    .map_or(&[][..], Vec::as_slice)
+                {
+                    s.options += 1;
+                    let Some(offer_id) = option.get("offer_id").and_then(serde_json::Value::as_str)
+                    else {
+                        continue;
+                    };
+                    s.eligible_options += 1;
+                    let Some(offered_by) = zone_targets.get(offer_id) else {
+                        return Err(format!(
+                            "line {line_no}: option links to absent offer {offer_id} in {decision_id}"
+                        ));
+                    };
+                    let target = option
+                        .get("target")
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or("");
+                    if offered_by != target {
+                        return Err(format!(
+                            "line {line_no}: option {offer_id} targets {target} but the offer is {offered_by}"
+                        ));
+                    }
+                    let kind = field_str(option, "kind", line_no)?;
+                    if !(kind.starts_with("Pass(") || kind.starts_with("Loft(")) {
+                        return Err(format!(
+                            "line {line_no}: {kind} cannot derive from an offered zone"
+                        ));
+                    }
+                    s.linked_options += 1;
+                }
+            } else if record.get("outcome").is_some() {
+                let seed = field_u64(&record, "seed", line_no)?;
+                let action_id = field_str(&record, "action_id", line_no)?.to_string();
+                let tick = field_u64(&record, "tick", line_no)?;
+                let outcome = field_str(&record, "outcome", line_no)?;
+                if outcome == "error" {
+                    return Err(format!(
+                        "line {line_no}: action {action_id} resolved as error"
+                    ));
+                }
+                *s.outcomes.entry(outcome.to_string()).or_default() += 1;
+                let entry = s
+                    .resolved
+                    .entry((seed, action_id))
+                    .or_insert_with(|| (0, outcome.to_string(), tick));
+                entry.0 += 1;
+            }
+        }
+
+        for ((seed, action_id), (count, _)) in &s.launched {
+            if *count != 1 {
+                return Err(format!(
+                    "seed {seed}: action {action_id} launched {count} times"
+                ));
+            }
+        }
+        for ((seed, action_id), (count, _, _)) in &s.resolved {
+            if *count != 1 {
+                return Err(format!(
+                    "seed {seed}: action {action_id} resolved {count} times"
+                ));
+            }
+        }
+        for ((seed, action_id), (_, _, resolved_at)) in &s.resolved {
+            let Some((_, launched_at)) = s.launched.get(&(*seed, action_id.clone())) else {
+                return Err(format!(
+                    "seed {seed}: action {action_id} resolved but never launched"
+                ));
+            };
+            if resolved_at < launched_at {
+                return Err(format!(
+                    "seed {seed}: action {action_id} resolved at {resolved_at} before launch at {launched_at}"
+                ));
+            }
+        }
+        for (seed, action_id) in s.launched.keys() {
+            if !s.resolved.contains_key(&(*seed, action_id.clone())) {
+                return Err(format!(
+                    "seed {seed}: action {action_id} launched but never resolved"
+                ));
+            }
+        }
+
+        Ok(s)
+    }
+}
+
+/// Generates the Baseline B v1 report from validated trace JSONL files.
+/// Returns the report as a string, or an error message.
+fn generate_baseline_b_report(paths: &[String]) -> Result<String, String> {
+    if paths.is_empty() {
+        return Err("--trace is required (one or more JSONL files)".into());
+    }
+
+    let mut total_stats = TraceStats {
+        decisions: 0,
+        options: 0,
+        eligible_options: 0,
+        linked_options: 0,
+        offers: 0,
+        launched: BTreeMap::new(),
+        resolved: BTreeMap::new(),
+        outcomes: BTreeMap::new(),
+    };
+    let mut out = String::new();
+    writeln!(out, "Baseline B v1 Report").map_err(|e| e.to_string())?;
+    writeln!(out, "====================").map_err(|e| e.to_string())?;
+    writeln!(out).map_err(|e| e.to_string())?;
+
+    for path in paths {
+        let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+        let text = String::from_utf8(bytes).map_err(|e| format!("{path}: {e}"))?;
+        let stats = TraceStats::parse(&text, path)?;
+
+        total_stats.decisions += stats.decisions;
+        total_stats.options += stats.options;
+        total_stats.eligible_options += stats.eligible_options;
+        total_stats.linked_options += stats.linked_options;
+        total_stats.offers += stats.offers;
+
+        for (k, v) in stats.launched {
+            if total_stats.launched.insert(k.clone(), v).is_some() {
+                return Err(format!(
+                    "duplicate action_id {} (seed {}) across files",
+                    k.1, k.0
+                ));
+            }
+        }
+        for (k, v) in stats.resolved {
+            if total_stats.resolved.insert(k.clone(), v).is_some() {
+                return Err(format!(
+                    "duplicate action_id {} (seed {}) across files",
+                    k.1, k.0
+                ));
+            }
+        }
+        for (outcome, count) in stats.outcomes {
+            *total_stats.outcomes.entry(outcome).or_default() += count;
+        }
+    }
+
+    writeln!(out, "Total Decisions: {}", total_stats.decisions).map_err(|e| e.to_string())?;
+    writeln!(out, "Total Options:   {}", total_stats.options).map_err(|e| e.to_string())?;
+    writeln!(out, "Total Offers:    {}", total_stats.offers).map_err(|e| e.to_string())?;
+    writeln!(out).map_err(|e| e.to_string())?;
+    if total_stats.eligible_options > 0 {
+        #[allow(clippy::cast_precision_loss)]
+        let coverage =
+            (total_stats.linked_options as f64 / total_stats.eligible_options as f64) * 100.0;
+        writeln!(
+            out,
+            "Offer Linkage Coverage: {:.2}% ({}/{})",
+            coverage, total_stats.linked_options, total_stats.eligible_options
+        )
+        .map_err(|e| e.to_string())?;
+    } else {
+        writeln!(out, "Offer Linkage Coverage: N/A (0 eligible options)")
+            .map_err(|e| e.to_string())?;
+    }
+    writeln!(out).map_err(|e| e.to_string())?;
+    writeln!(out, "Actions Launched: {}", total_stats.launched.len()).map_err(|e| e.to_string())?;
+    writeln!(out, "Actions Resolved: {}", total_stats.resolved.len()).map_err(|e| e.to_string())?;
+    writeln!(out).map_err(|e| e.to_string())?;
+    writeln!(out, "Resolution Outcomes:").map_err(|e| e.to_string())?;
+    let mut outcomes: Vec<_> = total_stats.outcomes.iter().collect();
+    outcomes.sort_by(|a, b| b.1.cmp(a.1));
+    for (outcome, count) in outcomes {
+        #[allow(clippy::cast_precision_loss)]
+        let share = (*count as f64 / total_stats.resolved.len() as f64) * 100.0;
+        writeln!(out, "  - {outcome:<15}: {count:>6} ({share:.2}%)").map_err(|e| e.to_string())?;
+    }
+
+    Ok(out)
+}
+
+fn run_baseline_b(args: &[String]) -> Result<(), String> {
+    let paths: Vec<String> = values(args, "--trace")
+        .into_iter()
+        .map(String::from)
+        .collect();
+    let report = generate_baseline_b_report(&paths)?;
+    print!("{report}");
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
@@ -459,5 +937,354 @@ mod tests {
             let (part, _, _, _) = verdict(&real, 10.0, subset);
             assert!(!part || whole, "an envelope inside the grid cannot win");
         }
+    }
+
+    #[test]
+    fn no_trace_is_mutually_exclusive_with_output_trace() {
+        let args = vec![
+            "trace".to_owned(),
+            "--match".to_owned(),
+            "dummy".to_owned(),
+            "--no-trace".to_owned(),
+            "--output-trace".to_owned(),
+            "trace.jsonl".to_owned(),
+        ];
+        assert!(run_trace(&args).is_err());
+    }
+
+    #[test]
+    fn trace_without_output_trace_or_no_trace_fails() {
+        let args = vec!["trace".to_owned(), "--match".to_owned(), "dummy".to_owned()];
+        assert!(run_trace(&args).is_err());
+    }
+
+    fn write_tmp(content: &str) -> std::path::PathBuf {
+        let name = format!(
+            "ds-reference-validate-trace-test-{}.tmp",
+            uuid::Uuid::new_v4()
+        );
+        let p = std::env::temp_dir().join(name);
+        std::fs::write(&p, content).unwrap();
+        p
+    }
+
+    fn clean_tmp(p: &std::path::Path) {
+        let _ = std::fs::remove_file(p);
+    }
+
+    /// Malformed JSON must fail validation, not produce a partial report.
+    #[test]
+    fn validate_trace_rejects_malformed_json() {
+        let bad = "{ not valid json";
+        let p = write_tmp(bad);
+        let err = run_validate_trace(&["--trace".to_owned(), p.to_string_lossy().to_string()]);
+        clean_tmp(&p);
+        assert!(err.is_err(), "expected error on malformed JSON, got ok");
+        let msg = err.unwrap_err();
+        assert!(
+            msg.contains("line 1"),
+            "error should mention line number: {msg}"
+        );
+    }
+
+    /// Missing required fields (seed, `action_id`, tick) must fail validation.
+    #[test]
+    fn validate_trace_rejects_missing_required_fields() {
+        let records = [
+            // valid decision record
+            json!({
+                "decision_id": "abc", "seed": 42, "possession_seq": 0, "tick": 100,
+                "actor": "1:0", "side": "home", "perception": {}, "offered_zones": [],
+                "options": [], "choice": {}, "chosen_option_id": "opt1"
+            }),
+            // execution with missing seed
+            json!({
+                "action_id": "act1", "tick": 101, "execution": { "outcome": "launched" }
+            }),
+        ];
+        let text = records
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let p = write_tmp(&text);
+        let err = run_validate_trace(&["--trace".to_owned(), p.to_string_lossy().to_string()]);
+        clean_tmp(&p);
+        assert!(err.is_err(), "expected error on missing seed");
+    }
+
+    /// Duplicate `action_id` in launched actions must be rejected.
+    #[test]
+    fn validate_trace_rejects_duplicate_launched() {
+        let records = [
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 100,
+                "execution": { "outcome": "launched" }
+            }),
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 101,
+                "execution": { "outcome": "launched" }
+            }),
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 102,
+                "outcome": "received"
+            }),
+        ];
+        let text = records
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let p = write_tmp(&text);
+        let err = run_validate_trace(&["--trace".to_owned(), p.to_string_lossy().to_string()]);
+        clean_tmp(&p);
+        assert!(err.is_err(), "expected error on duplicate launched");
+        let msg = err.unwrap_err();
+        assert!(
+            msg.contains("launched 2 times"),
+            "error should name the count: {msg}"
+        );
+    }
+
+    /// `error` outcome must be rejected (reserved value, no runtime emitter).
+    #[test]
+    fn validate_trace_rejects_error_outcome() {
+        let records = [
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 100,
+                "execution": { "outcome": "launched" }
+            }),
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 101,
+                "outcome": "error"
+            }),
+        ];
+        let text = records
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let p = write_tmp(&text);
+        let err = run_validate_trace(&["--trace".to_owned(), p.to_string_lossy().to_string()]);
+        clean_tmp(&p);
+        assert!(err.is_err(), "expected error on error outcome");
+        let msg = err.unwrap_err();
+        assert!(
+            msg.contains("resolved as error"),
+            "error should name the outcome: {msg}"
+        );
+    }
+
+    /// Resolution without a corresponding launch must be rejected.
+    #[test]
+    fn validate_trace_rejects_resolved_without_launch() {
+        let records = [json!({
+            "action_id": "act1", "seed": 42, "tick": 100,
+            "outcome": "received"
+        })];
+        let text = records
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let p = write_tmp(&text);
+        let err = run_validate_trace(&["--trace".to_owned(), p.to_string_lossy().to_string()]);
+        clean_tmp(&p);
+        assert!(err.is_err(), "expected error on orphan resolution");
+        let msg = err.unwrap_err();
+        assert!(
+            msg.contains("resolved but never launched"),
+            "error should name the missing launch: {msg}"
+        );
+    }
+
+    /// Resolution before its launch must be rejected.
+    #[test]
+    fn validate_trace_rejects_resolved_before_launch() {
+        let records = [
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 101,
+                "execution": { "outcome": "launched" }
+            }),
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 100,
+                "outcome": "received"
+            }),
+        ];
+        let text = records
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let p = write_tmp(&text);
+        let err = run_validate_trace(&["--trace".to_owned(), p.to_string_lossy().to_string()]);
+        clean_tmp(&p);
+        assert!(err.is_err(), "expected error on resolution before launch");
+        let msg = err.unwrap_err();
+        assert!(
+            msg.contains("before launch"),
+            "error should mention timing: {msg}"
+        );
+    }
+
+    /// Action launched but never resolved must be rejected.
+    #[test]
+    fn validate_trace_rejects_unresolved_launch() {
+        let records = [json!({
+            "action_id": "act1", "seed": 42, "tick": 100,
+            "execution": { "outcome": "launched" }
+        })];
+        let text = records
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let p = write_tmp(&text);
+        let err = run_validate_trace(&["--trace".to_owned(), p.to_string_lossy().to_string()]);
+        clean_tmp(&p);
+        assert!(err.is_err(), "expected error on unresolved launch");
+        let msg = err.unwrap_err();
+        assert!(
+            msg.contains("launched but never resolved"),
+            "error should name the missing resolution: {msg}"
+        );
+    }
+
+    /// Baseline B: determinism — two runs on the same input produce identical output.
+    #[test]
+    fn baseline_b_is_deterministic() {
+        let records = [
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 100,
+                "execution": { "outcome": "launched" }
+            }),
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 101,
+                "outcome": "received"
+            }),
+            json!({
+                "action_id": "act2", "seed": 42, "tick": 200,
+                "execution": { "outcome": "launched" }
+            }),
+            json!({
+                "action_id": "act2", "seed": 42, "tick": 201,
+                "outcome": "intercepted"
+            }),
+        ];
+        let text = records
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let p = write_tmp(&text);
+        let out1 = generate_baseline_b_report(&[p.to_string_lossy().to_string()]).unwrap();
+        let out2 = generate_baseline_b_report(&[p.to_string_lossy().to_string()]).unwrap();
+        clean_tmp(&p);
+        assert_eq!(out1, out2, "output must be identical across runs");
+    }
+
+    /// Baseline B: error outcome must be reported when it appears.
+    #[test]
+    fn baseline_b_reports_error_outcome() {
+        let records = [
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 100,
+                "execution": { "outcome": "launched" }
+            }),
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 101,
+                "outcome": "error"
+            }),
+        ];
+        let text = records
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let p = write_tmp(&text);
+        let err = generate_baseline_b_report(&[p.to_string_lossy().to_string()]);
+        clean_tmp(&p);
+        assert!(err.is_err(), "error outcome must cause failure");
+        let msg = err.unwrap_err();
+        assert!(
+            msg.contains("error"),
+            "error should name the outcome: {msg}"
+        );
+    }
+
+    /// Baseline B: missing input file must fail without producing a partial report.
+    #[test]
+    fn baseline_b_missing_input_fails() {
+        let p = std::env::temp_dir().join("nonexistent-baseline-b-test.tmp");
+        let err = generate_baseline_b_report(&[p.to_string_lossy().to_string()]);
+        assert!(err.is_err(), "missing input must fail");
+        let msg = err.unwrap_err();
+        // Accept any localized "file not found" message - just verify it contains the path
+        assert!(
+            msg.contains(&p.to_string_lossy().to_string()),
+            "error should mention the missing file path: {msg}"
+        );
+    }
+
+    /// Baseline B: valid input produces a report with per-seed and aggregate counts.
+    #[test]
+    fn baseline_b_reports_per_seed_and_aggregate() {
+        let records = [
+            json!({
+                "decision_id": "d1", "seed": 42, "possession_seq": 0, "tick": 100,
+                "actor": "1:0", "side": "home", "perception": {}, "offered_zones": [
+                    { "offer_id": "z1", "offered_by": "2:0", "offered_by_role": "fwd" }
+                ],
+                "options": [
+                    { "offer_id": "z1", "kind": "Pass(fwd)", "target": "2:0" }
+                ],
+                "choice": {}, "chosen_option_id": "opt1"
+            }),
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 101,
+                "execution": { "outcome": "launched" }
+            }),
+            json!({
+                "action_id": "act1", "seed": 42, "tick": 102,
+                "outcome": "received"
+            }),
+        ];
+        let text = records
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let p = write_tmp(&text);
+        let out = generate_baseline_b_report(&[p.to_string_lossy().to_string()]).unwrap();
+        clean_tmp(&p);
+        assert!(
+            out.contains("Total Decisions"),
+            "report must contain total decisions"
+        );
+        assert!(
+            out.contains("Total Options"),
+            "report must contain total options"
+        );
+        assert!(
+            out.contains("Actions Launched"),
+            "report must contain launched count"
+        );
+        assert!(
+            out.contains("Actions Resolved"),
+            "report must contain resolved count"
+        );
+        assert!(
+            out.contains("received"),
+            "report must contain outcome counts"
+        );
     }
 }

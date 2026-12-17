@@ -200,6 +200,7 @@ impl MatchState {
         (bx, by, bz): (i32, i32, i32),
         goal: (i32, i32),
         (aim_y, power, contact_height, _speed): (f64, f64, f64, f64),
+        action_id: Option<String>,
     ) {
         let home = ctx.match_.home.players.iter().any(|p| p.id == winner);
         let _ = tick;
@@ -244,6 +245,7 @@ impl MatchState {
             restart: false,
             throw_in: false,
             indirect: false,
+            action_id,
             shot: Some(ShotPending {
                 attacker: winner,
                 struck: tick,
@@ -346,6 +348,7 @@ impl MatchState {
         // position when the ball was played and wins it in the air is
         // penalised as one who receives it on the ground. Before, the air
         // cleared the marks unread: a header from offside was never called.
+        let pending_action_id = self.pending.as_ref().and_then(|p| p.action_id.clone());
         let passer_home = self
             .pending
             .as_ref()
@@ -353,7 +356,15 @@ impl MatchState {
             .and_then(|p| p.passer)
             .map(|p| ctx.match_.home.players.iter().any(|q| q.id == p));
         if passer_home == Some(home) && self.offside_at_pass.contains(&winner) {
-            let played = self.pending.take().map(|p| p.launched);
+            let pending = self.pending.take();
+            let action_id = pending.as_ref().and_then(|p| p.action_id.clone());
+            let played = pending.map(|p| p.launched);
+            self.emit_resolved(
+                ctx,
+                tick,
+                action_id.as_deref(),
+                crate::trace::ResolutionOutcome::Offside,
+            );
             self.call_offside(ctx, tick, winner, home, ((bx, by), played));
             return;
         }
@@ -362,12 +373,17 @@ impl MatchState {
         let back_pass = self.is_back_pass_to(winner);
         self.tell_pass_met_in_air(ctx, tick, home);
         self.pending = None;
+        let pass_outcome = if passer_home == Some(home) {
+            crate::trace::ResolutionOutcome::Received
+        } else {
+            crate::trace::ResolutionOutcome::Intercepted
+        };
         self.offside_at_pass.clear();
-        self.possession = if home {
+        self.claim_possession(if home {
             Possession::Home
         } else {
             Possession::Away
-        };
+        });
         let hands = contenders.iter().any(|c| c.id == winner && c.hands);
         let goal = (if home { length } else { 0 }, width / 2);
         let own = (length - goal.0, goal.1);
@@ -377,6 +393,7 @@ impl MatchState {
         let in_their_area = depth(goal) <= laws.law1.penalty_area_depth_cm
             && (by - goal.1).abs() <= laws.law1.penalty_area_half_width_cm;
         if hands {
+            self.emit_resolved(ctx, tick, pending_action_id.as_deref(), pass_outcome);
             if back_pass && self.call_back_pass_offence(ctx, tick, winner, (bx, by)) {
                 return;
             }
@@ -401,15 +418,18 @@ impl MatchState {
                     (bx, by, bz),
                     goal,
                     (aim_y, power, contact_height, speed),
+                    pending_action_id,
                 );
             } else {
                 // No header at goal he would choose (SIM 204, T29): he
                 // brings it down, as anywhere else on the pitch. Before, the
                 // engine made every high ball won in their area a header at
                 // the middle of the goal.
+                self.emit_resolved(ctx, tick, pending_action_id.as_deref(), pass_outcome);
                 self.spatial.set_carrier(Some(winner));
             }
         } else if depth(own) < length / 2 && passer_home != Some(home) {
+            self.emit_resolved(ctx, tick, pending_action_id.as_deref(), pass_outcome);
             // Their ball, or nobody's, in his own half (SIM 204, T29: a pass
             // of his own side he brings down; before, every high ball in his
             // half was headed away, his keeper's short ball too).
@@ -455,6 +475,7 @@ impl MatchState {
                 self.spatial.set_carrier(Some(winner));
             }
         } else {
+            self.emit_resolved(ctx, tick, pending_action_id.as_deref(), pass_outcome);
             // Down to his feet.
             self.spatial.set_carrier(Some(winner));
         }
@@ -549,7 +570,7 @@ impl MatchState {
         // offside marks belong to the pass it ends, not to this touch.
         self.offside_at_pass.clear();
         self.offside_played = None;
-        self.pending = None;
+        self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::NotApplicable);
         // A clearance is not a pass: nobody receives his own (ADR-051,
         // ADR-072). The kicker needs a moment before he plays it again,
         // as after a failed touch (SIM 135, OI-119).
@@ -625,12 +646,12 @@ impl MatchState {
         // (SIM 211; before, it could come back to his own foot at +1).
         let retry = ctx.hidden.duel_balance().retry_ticks;
         self.challenges.insert(shooter, tick + retry);
-        self.pending = None;
-        self.possession = if shooter_home {
+        self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::Blocked);
+        self.claim_possession(if shooter_home {
             Possession::Away
         } else {
             Possession::Home
-        };
+        });
         self.emit_event(
             ctx,
             tick,
@@ -801,12 +822,19 @@ impl MatchState {
             return false;
         };
         let home = ctx.match_.home.players.iter().any(|p| p.id == id);
-        self.pending = None;
-        self.possession = if home {
+        let outcome = match self.pending.as_ref().and_then(|p| p.passer) {
+            Some(by) if crate::perception::team_of(by) == crate::perception::team_of(id) => {
+                crate::trace::ResolutionOutcome::Received
+            }
+            Some(_) => crate::trace::ResolutionOutcome::Intercepted,
+            None => crate::trace::ResolutionOutcome::NotApplicable,
+        };
+        self.resolve_pending(ctx, tick, outcome);
+        self.claim_possession(if home {
             Possession::Home
         } else {
             Possession::Away
-        };
+        });
         self.play_clearance(ctx, tick, id, to);
         true
     }
@@ -1033,17 +1061,17 @@ impl MatchState {
     /// lost (ADR-058): `Pass { complete: false }`, and the ball is anyone's.
     /// The possession changes only when someone controls it.
     pub(crate) fn lose_a_missed_pass(&mut self, ctx: &mut MatchContext<'_>, tick: u64) {
-        let Some(p) = self.pending.as_ref() else {
-            return;
-        };
         // A shot that stopped short of the line is over too: the ball is
         // anyone's (no clock ends it, ADR-058).
-        if p.shot.is_some() {
+        if self.pending.as_ref().is_some_and(|p| p.shot.is_some()) {
             if self.spatial.ball_state() != crate::spatial::BallState::InFlight {
-                self.pending = None;
+                self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::ShotMissed);
             }
             return;
         }
+        let Some(p) = self.pending.as_ref() else {
+            return;
+        };
         if p.interceptor.is_some() {
             return;
         }
@@ -1070,7 +1098,7 @@ impl MatchState {
             .pending
             .as_ref()
             .map_or((false, None), |p| (p.cross, p.foot));
-        self.pending = None;
+        self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::Missed);
         // The marks stay (SIM 200, code audit S12, Law 11): a man in an
         // offside position when it was played who takes the missed pass is
         // offside; the marks go when someone not marked takes it.
@@ -1163,14 +1191,26 @@ impl MatchState {
         if let Some((Some(by), through)) = pass {
             // Before the pass is over: whether he had reacted to it (OI-119).
             let struck = self.unready(ctx, tick, Some(by), id);
-            let (cross, foot, played, restart) = self
-                .pending
-                .as_ref()
-                .map_or((false, None, None, false), |p| {
-                    (p.cross, p.foot, Some(p.launched), p.restart)
-                });
+            let (cross, foot, played, restart, action_id) =
+                self.pending
+                    .as_ref()
+                    .map_or((false, None, None, false, None), |p| {
+                        (
+                            p.cross,
+                            p.foot,
+                            Some(p.launched),
+                            p.restart,
+                            p.action_id.clone(),
+                        )
+                    });
             self.pending = None;
             if home(by) == home(id) && self.offside_at_pass.contains(&id) {
+                self.emit_resolved(
+                    ctx,
+                    tick,
+                    action_id.as_deref(),
+                    crate::trace::ResolutionOutcome::Offside,
+                );
                 self.call_offside(ctx, tick, id, home(id), (ball, played));
                 return;
             }
@@ -1204,11 +1244,23 @@ impl MatchState {
                 if !rec.controlled {
                     // A heavy touch: the ball comes off him, slower, for
                     // whoever.
+                    self.emit_resolved(
+                        ctx,
+                        tick,
+                        action_id.as_deref(),
+                        crate::trace::ResolutionOutcome::Missed,
+                    );
                     self.comes_off(id);
                     let retry = ctx.hidden.duel_balance().retry_ticks;
                     self.challenges.insert(id, tick + retry);
                     return;
                 }
+                self.emit_resolved(
+                    ctx,
+                    tick,
+                    action_id.as_deref(),
+                    crate::trace::ResolutionOutcome::Received,
+                );
                 // Strato 3: a completed pass between two teammates grows
                 // their mutual intesa (decision BB).
                 // A pair with no intesa yet (a man who came on) starts from
@@ -1226,9 +1278,21 @@ impl MatchState {
             } else {
                 // Struck into him before he reacted: it hits him and runs on.
                 if struck {
+                    self.emit_resolved(
+                        ctx,
+                        tick,
+                        action_id.as_deref(),
+                        crate::trace::ResolutionOutcome::Intercepted,
+                    );
                     self.off_the_body(ctx, tick, id, by);
                     return;
                 }
+                self.emit_resolved(
+                    ctx,
+                    tick,
+                    action_id.as_deref(),
+                    crate::trace::ResolutionOutcome::Intercepted,
+                );
                 // The pass is cut out whether he controls it first or clears
                 // it with the same touch: tell the interception before his
                 // choice, so this failed pass is counted once in either case.
@@ -1254,11 +1318,11 @@ impl MatchState {
             }
         }
         self.spatial.set_carrier(Some(id));
-        self.possession = if home(id) {
+        self.claim_possession(if home(id) {
             Possession::Home
         } else {
             Possession::Away
-        };
+        });
         // He has just controlled it: he decides after his own time, read
         // in his scene (ADR-044 §6), not on the tick he receives it.
         let opponents = if home(id) {
@@ -1380,6 +1444,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: crate::context::MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1399,6 +1464,7 @@ mod tests {
                 restart,
                 throw_in: false,
                 indirect: false,
+                action_id: None,
             });
             s.spatial.set_ball_in_flight((at.0, at.1, 0), (20, 0, 0));
             s.ball_from = s.spatial.ball_3d();
@@ -1437,6 +1503,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1483,6 +1550,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1540,6 +1608,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1590,6 +1659,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: crate::context::MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1626,6 +1696,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: crate::context::MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1673,6 +1744,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1694,6 +1766,7 @@ mod tests {
                 restart: false,
                 throw_in: false,
                 indirect: false,
+                action_id: None,
             });
             s.spatial.set_ball_in_flight((at.0, at.1, 0), (100, 0, 0));
             s.ball_from = s.spatial.ball_3d();
@@ -1749,6 +1822,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1838,6 +1912,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);
@@ -1886,6 +1961,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: MatchConfig::default(),
             };
             let mut s = MatchState::new(&m);

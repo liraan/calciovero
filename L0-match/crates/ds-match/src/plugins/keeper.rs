@@ -308,6 +308,7 @@ mod tests {
                 hidden: &mut hidden,
                 chain: &mut chain,
                 config: MatchConfig::default(),
+                trace: None,
             };
             state.keeper_meets_the_shot(
                 &mut ctx,
@@ -364,6 +365,7 @@ mod tests {
                 hidden: &mut hidden,
                 chain: &mut chain,
                 config: MatchConfig::default(),
+                trace: None,
             };
             let mut s = MatchState::new(&m);
             s.spatial.set_position(gk, (length, centre));
@@ -384,6 +386,7 @@ mod tests {
                 restart: false,
                 throw_in: false,
                 indirect: false,
+                action_id: None,
             });
             let saved = s.keeper_meets_the_ball(
                 &mut ctx,
@@ -423,6 +426,7 @@ mod tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: MatchConfig::default(),
         };
         let mut s = MatchState::new(&m);

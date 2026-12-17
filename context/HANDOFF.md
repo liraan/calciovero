@@ -1,10 +1,10 @@
 # Handoff: carrying on the work without Claude Code
 
-**What it is.** The instructions for an operator (another AI) who carries on the work when Claude Code is not there (tokens spent, session closed). Read it with `CLAUDE.md`, `context/RULES.md` and `context/STATE.md`; the prompt to introduce yourself is `context/NEW-AI-PROMPT.md`, role "operator". Claude Code keeps it up to date at every step; the operator adds a line to the register at the bottom.
+**What it is.** The instructions for an operator (another AI) who carries on the work when the primary AI agent is not there (tokens spent, session closed). Read it with `context/RULES.md` and `context/STATE.md`; the prompt to introduce yourself is `context/NEW-AI-PROMPT.md`, role "operator". The primary AI agent keeps it up to date at every step; the operator adds a line to the register at the bottom.
 
 ## 1. Who writes on `main`
 
-Claude Code is the only one who writes on `main`. Another agent works on its own branch, in its own worktree, and Claude Code reviews and brings its work into `main` (the review list: `context/plans/2026-12-02-l0-work-plan.md`). When Claude Code is away and the maintainer allows it, the operator may merge what the maintainer approves; every such commit gets a line in [`REVIEW-QUEUE.md`](REVIEW-QUEUE.md), from which Claude Code restarts (`context/prompts/CLAUDE-RESUME.md`). How any outside tool organises its agents is that tool's business and is not described in this repository.
+The primary AI agent is the only one who writes on `main`. Another agent works on its own branch, in its own worktree, and the primary AI agent reviews and brings its work into `main` (the review list: `context/plans/2026-12-02-l0-work-plan.md`). When the primary AI agent is away and the maintainer allows it, the operator may merge what the maintainer approves; every such commit gets a line in [`REVIEW-QUEUE.md`](REVIEW-QUEUE.md), from which the primary AI agent restarts (`context/prompts/AI-RESUME.md`). How any outside tool organises its agents is that tool's business and is not described in this repository.
 
 ## 2. At the start of every session
 
@@ -12,7 +12,7 @@ Claude Code is the only one who writes on `main`. Another agent works on its own
 2. Read `context/STATE.md` (the bookmark "Last commit verified", "Where we are", the **Next**) and the queue below.
 3. If another agent builds in the same folder, use a build folder of your own: `CARGO_TARGET_DIR=target-<name>` (otherwise Windows locks the test executable, error LNK1104).
 
-## 3. The rules that are not broken (in short; the real text is in `CLAUDE.md` and `RULES.md`)
+## 3. The rules that are not broken (in short; the real text is in `context/RULES.md` and `context/STATE.md`)
 
 - **C2 green before every push:** `cargo build --release`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all --check`, `bash context/scripts/session.sh check changed` (only the tests that guard the touched files; a shared module, another core crate or `Cargo.toml`/`Cargo.lock` select the whole suite), `cargo run --release --bin ds-test-runner -- --check --seed 42`, `bash context/scripts/gates.sh`. `session.sh close` runs them in order; the real text is `RULES.md` C2.
 - **A5-bis:** never choose a number by looking at the metric. **A metric out of band is a bug to find**, in how a player sees, thinks, moves, in how the Laws are applied, or in the measure itself. L0 closes at 24 of 24 (maintainer, 2026-11-30).
@@ -68,7 +68,7 @@ The operator works on its own branch; Claude Code reviews it with the list of `c
 | 2026-11-24 | Claude Code | SIM 203-204 (10 of 22); L1 steps 1-4, first rings of 5 and 6; editable world; documentation cleanup; this file | `db5221b` |
 | 2026-11-24 | Claude Code | SIM 205 (T29 closed); opencode's review (7/10: good discipline, stops at the first cause, had loosened a threshold); the rule on thresholds | `19050bd` |
 | 2026-11-24 | Claude Code | SIM 206 as a patch for the operator (L0 to opencode, maintainer); L1 step 7, first ring (discipline) | `be3273b` |
-| 2026-11-24 | Claude Code | L1 step 5, second ring (the human place, adaptability, DD-70); the handover to the operator as the only writer: `prompts/OPENCODE.md`, `REVIEW-QUEUE.md`, `prompts/CLAUDE-RESUME.md` | `1275a83` |
+| 2026-11-24 | Claude Code | L1 step 5, second ring (the human place, adaptability, DD-70); the handover to the operator as the only writer: `prompts/OPENCODE.md`, `REVIEW-QUEUE.md`, `prompts/AI-RESUME.md` | `1275a83` |
 | 2026-11-24 | Claude Code | cleanup (files, branches, worktrees); the coach's study; the small season played once in the tests | `aa0cfd1` |
 | 2026-11-24 | Claude Code | decision BM; the discipline on the text of the CGS (`0984db5`); the coach's ring 1 | `cc9748a` |
 | 2026-11-24 | Claude Code | the coach's ring 2, rotation | `c2a1f2a` |

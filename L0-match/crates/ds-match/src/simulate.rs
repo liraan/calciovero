@@ -18,7 +18,9 @@ use crate::context::MatchContext;
 use crate::record::TickRecord;
 use crate::result::MatchResult;
 use crate::state::MatchState;
+use crate::trace::{TraceDigest, hash_public_state};
 use ds_stats::{EventType, Half};
+use std::collections::BTreeMap;
 
 /// The guard: a recovery above the regulation length means the engine is
 /// divergent (contribution rate >= 1). Panic in debug, clamp in release.
@@ -100,6 +102,7 @@ fn step(
         hidden: &mut *ctx.hidden,
         chain: &mut *ctx.chain,
         config: ctx.config,
+        trace: ctx.trace.clone(),
     };
     state.tick(t, &mut now);
     state.decide(t, &mut now);
@@ -110,15 +113,17 @@ fn step(
 /// the shoot-out read who is on the pitch after the substitutions, not the
 /// starting squads. Before, a man who came on could not kick a penalty of
 /// the shoot-out and the count of the kickers fell with every change.
-const fn on_live<'a>(ctx: &'a mut MatchContext<'_>, live: &'a ds_model::Match) -> MatchContext<'a> {
+fn on_live<'a>(ctx: &'a mut MatchContext<'_>, live: &'a ds_model::Match) -> MatchContext<'a> {
     MatchContext {
         match_: live,
         hidden: &mut *ctx.hidden,
         chain: &mut *ctx.chain,
         config: ctx.config,
+        trace: ctx.trace.clone(),
     }
 }
 
+#[allow(clippy::too_many_lines)]
 fn run(ctx: &mut MatchContext<'_>, rec: &mut Recorder<'_>) -> MatchResult {
     let tps = u64::from(ctx.config.ticks_per_second).max(1);
     let table = StoppageTime::load();
@@ -128,7 +133,7 @@ fn run(ctx: &mut MatchContext<'_>, rec: &mut Recorder<'_>) -> MatchResult {
 
     // --- First half ---
     state.begin_half(Half::First, 0);
-    state.kick_off(ctx, Half::First);
+    state.kick_off(ctx, 0, Half::First);
     state.emit_boundary(ctx, 0, EventType::KickOff);
     let tick_after_first = run_half(
         &mut state,
@@ -145,7 +150,7 @@ fn run(ctx: &mut MatchContext<'_>, rec: &mut Recorder<'_>) -> MatchResult {
 
     // --- Second half ---
     state.begin_half(Half::Second, tick_after_first);
-    state.kick_off(&mut on_live(ctx, &live), Half::Second);
+    state.kick_off(&mut on_live(ctx, &live), tick_after_first, Half::Second);
     state.emit_boundary(ctx, tick_after_first, EventType::SecondHalf);
     let tick_after_second = run_half(
         &mut state,
@@ -171,7 +176,7 @@ fn run(ctx: &mut MatchContext<'_>, rec: &mut Recorder<'_>) -> MatchResult {
     let mut end = tick_after_second;
     for (i, half) in extra.iter().copied().enumerate() {
         state.begin_half(half, end);
-        state.kick_off(&mut on_live(ctx, &live), half);
+        state.kick_off(&mut on_live(ctx, &live), end, half);
         let start = if i == 0 {
             EventType::KickOff
         } else {
@@ -186,6 +191,7 @@ fn run(ctx: &mut MatchContext<'_>, rec: &mut Recorder<'_>) -> MatchResult {
 
     // --- Full-time ---
     state.emit_boundary(ctx, end, EventType::FullTime);
+    state.resolve_pending(ctx, end, crate::trace::ResolutionOutcome::Interrupted);
 
     // --- Penalties (Law 10): after the match has ended, when the
     // competition asks for a winner and the score is still level.
@@ -193,11 +199,74 @@ fn run(ctx: &mut MatchContext<'_>, rec: &mut Recorder<'_>) -> MatchResult {
         state.begin_half(Half::Shootout, end);
         let result = shootout(&mut state, (ctx, &mut live), end, rec);
         state.set_shootout(Some(result));
+        state.resolve_pending(ctx, end, crate::trace::ResolutionOutcome::Interrupted);
     }
+    debug_assert!(
+        state.pending.is_none(),
+        "no pending action may survive the final whistle"
+    );
     rec.close(ctx);
 
     let chain = std::mem::take(ctx.chain);
-    state.finish(chain)
+
+    // Compute trace digest before moving chain
+    let trace_digest = if ctx.trace.is_some() {
+        // Compute public state hash from final positions
+        let mut positions = BTreeMap::new();
+        // Get final positions from the live match
+        for team in [&live.home, &live.away] {
+            for p in &team.players {
+                if let Some(agent) = state.spatial.agent(p.id) {
+                    positions.insert(p.id, agent.position);
+                }
+            }
+        }
+        let ball = state.spatial.ball_3d();
+        let public_state_hash = hash_public_state(&positions, ball, chain.events());
+
+        // Compute event digest
+        let mut hasher = blake3::Hasher::new();
+        for e in chain.events() {
+            let s = serde_json::to_string(e).unwrap();
+            hasher.update(s.as_bytes());
+        }
+        let event_digest = hex::encode(hasher.finalize().as_bytes());
+
+        // Collect 24 metrics
+        let metrics = BTreeMap::new();
+        // Will be filled after result is created
+        Some((public_state_hash, event_digest, metrics))
+    } else {
+        None
+    };
+
+    let result = state.finish(chain);
+
+    // Emit trace digest at match end
+    if let Some(trace) = &ctx.trace {
+        if let Some((public_state_hash, event_digest, mut metrics)) = trace_digest {
+            metrics.insert(
+                "possession_home".to_string(),
+                f64::from(result.stats.possession.0),
+            );
+            metrics.insert(
+                "possession_away".to_string(),
+                f64::from(result.stats.possession.1),
+            );
+            metrics.insert("shots_home".to_string(), f64::from(result.stats.shots.0));
+            metrics.insert("shots_away".to_string(), f64::from(result.stats.shots.1));
+            metrics.insert("goals_home".to_string(), f64::from(result.stats.goals.0));
+            metrics.insert("goals_away".to_string(), f64::from(result.stats.goals.1));
+
+            trace.lock().unwrap().on_match_end(TraceDigest {
+                public_state_hash,
+                event_digest,
+                metrics,
+            });
+        }
+    }
+
+    result
 }
 
 /// The most ticks a kick of the shoot-out may take: thirty seconds, far
@@ -249,7 +318,7 @@ fn shootout(
                 return result(goals);
             };
             let before = state.tally();
-            state.place_shootout_kick(&mut on_live(ctx, live), home, kicker);
+            state.place_shootout_kick(&mut on_live(ctx, live), t, home, kicker);
             let mut struck = false;
             let told = ctx.chain.events().len();
             for _ in 0..KICK_TICKS {
