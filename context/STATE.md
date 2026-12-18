@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `3921097e` - "docs(bookmark): point the bookmark at 49c2b4b3 (repository separation)"
+**Last commit verified:** `2b64f79a` - "docs(bookmark): point the bookmark at 2b64f79a (merge main)"
 
 ## Active mandate (2026-11-16)
 
