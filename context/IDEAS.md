@@ -573,5 +573,17 @@
 - **Source:** conversation 2026-10-29 (user, then discarded)
 - **Why rejected:** legal risk (image rights include initials; a surname in context identifies a person) and doctrinal inconsistency (`00-foundations.md` §5: no invented real data, no bundling commercial data). The safe path is procedural, plausible names from `world_seed` + `player_id`. Real names only via an optional user-supplied pack, declared unofficial and never committed to the repo.
 
+### IDEA-DESK-001 — DEsk compositore skeuomorfo come ispirazione GUI
+- **Status:** sketch / reference — not an ADR, not implemented, just per il design maintainer
+- **Category:** GUI design (L0/L1), visual style e metafora scrivania fisica
+- **Source:** <https://github.com/fyzugx/DEsk> — fyzugx/DEsk, compositore Wayland skeuomorfo che trasforma il desktop Linux in una scrivania fisica. URL: https://github.com/fyzugx/DEsk. v0.2 (2026-10-21), v0.1.5 (2026-10-15 beta).
+- **Why it's a reference.** DEsk usa la metafora "scrivania": piano legno, finestre come fogli di carta che si piegano/accartocciano, dock come cassetta, notifiche come lettere nella cassetta postale, pannello di controllo sul retro con manopole fisiche. Scritto in C sopra wlroots, senza toolkit né browser engine nella shell. ~2 ms a frame (room traced), 0.5 ms in 2D fallback, ≤450 MB RAM. La stessa metafora "fisico, tangibile, niente chrome da browser" guida il design GUI di Calcio Vero: le finestre come fogli magnetici attaccati alla lavagna, il tablet come cornice della partita, le istruzioni come post-it. Stesso approccio "disegna il fisico, non il virtuale".
+- **What we adopt (visual style, not code).** La metafora "scrivania" (tavolo da gioco, lavagna come sfondo, finestre come fogli magnetici, tablet come cornice della partita) è il parallelo diretto — un approccio di design coerente, non una copia tecnica. Nessun codice DEsk viene importato; solo l'estetica della "scrivania fisica" come scelta di design deliberata.
+- **What we do NOT adopt.** Nessun codice, nessun compositore Wayland, nessun toolkit grafico X11/Wayland. L'ispirazione resta a livello di metafora visiva, non di implementazione. A5-bis: non si scelgono numeri guardando il risultato.
+- **Inspiration worth keeping.** La scelta deliberata di usare una metafora "scrivania fisica" invece di un'interfaccia chrome standard: finestre come fogli che si impilano/sovrappongono, tablet come cornice per la partita in 2.5D, lavagna come sfondo tattico con tre temi (Lavagna/Notte/Carta), controlli fisici impliciti invece di menu a tendina. Stesso paradigma: dati gretti leggibili a colpo d'occhio, niente rumore visivo.
+- **Open questions.** (a) Il tablet come finestra cornice della partita è sufficiente, o serve un'integrazione più profonda con il motore? (b) I temi Lavagna/Notte/Carta seguono lo stile DEsk o sono scelte indipendenti? (c) Come si mappa il concetto di "dock/cassetta" di DEsk alla colonna di icone di calciovero?
+- **Prerequisite / first commit.** Already in `context/plans/GUI-DESIGN.md` (line 5). Nessun codice richiesto: è una scelta di design documentata.
+- **References.** <https://github.com/fyzugx/DEsk>, `context/plans/GUI-DESIGN.md` §"La scrivania fisica", ADR-055 (egui come scelta di GUI), `context/IDEAS.md` §"Metafora scrivania".
+
 ---
 
