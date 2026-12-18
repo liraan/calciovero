@@ -6,6 +6,9 @@
 use ds_model::Match;
 use ds_orchestrator::GroundTruth;
 use ds_stats::EventChain;
+use std::sync::{Arc, Mutex};
+
+use crate::trace::TraceSink;
 
 /// The engine's clock: ten ticks a simulated second (ADR-069).
 ///
@@ -42,4 +45,8 @@ pub struct MatchContext<'a> {
     pub chain: &'a mut EventChain,
     /// The engine configuration.
     pub config: MatchConfig,
+    /// Optional trace sink for diagnostic recording (ADR-123).
+    /// When `Some`, called at each carrier decision with the decision context.
+    /// When `None`, no trace is recorded (zero overhead).
+    pub trace: Option<Arc<Mutex<Box<dyn TraceSink>>>>,
 }

@@ -100,6 +100,7 @@ fn simulate_once(match_: &Match, seed: u64, for_match: bool) -> MatchResult {
         hidden: &mut hidden,
         chain: &mut chain,
         config: MatchConfig::default(),
+        trace: None,
     };
     TextMatchEngine::new().simulate(ctx)
 }

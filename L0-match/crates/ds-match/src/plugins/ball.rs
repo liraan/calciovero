@@ -135,6 +135,7 @@ impl MatchState {
         }) else {
             return;
         };
+        let action_id = self.pending.as_ref().and_then(|p| p.action_id.clone());
         let pitch_length = i32::from(ctx.match_.pitch.length_m) * 100;
         let width = i32::from(ctx.match_.pitch.width_m) * 100;
 
@@ -176,7 +177,7 @@ impl MatchState {
             &self.obstacle_balance,
         ) {
             self.spatial.deflect_off_woodwork(impact, v);
-            self.pending = None;
+            self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::Woodwork);
             self.emit_event(
                 ctx,
                 tick,
@@ -191,6 +192,12 @@ impl MatchState {
         self.spatial.set_carrier(None);
 
         if !inside {
+            self.emit_resolved(
+                ctx,
+                tick,
+                action_id.as_deref(),
+                crate::trace::ResolutionOutcome::ShotMissed,
+            );
             // Wide or over: the shooter touched it last, so it is a goal
             // kick when it leaves the pitch (Law 16). Before `SIM_VERSION`
             // 55 the possession went to the defenders here, and the rule
@@ -211,7 +218,13 @@ impl MatchState {
             (plane_x, y_at, z_at),
             goal_center_y,
         ) {
-            self.possession = defending;
+            self.emit_resolved(
+                ctx,
+                tick,
+                action_id.as_deref(),
+                crate::trace::ResolutionOutcome::Saved,
+            );
+            self.claim_possession(defending);
             return;
         }
 
@@ -221,6 +234,12 @@ impl MatchState {
         // choice nor the keeper's save. A defender's touch ends the
         // indirect and creates another pending, so it never reaches here.
         if indirect && self.spatial.touches().deflected.is_none() {
+            self.emit_resolved(
+                ctx,
+                tick,
+                action_id.as_deref(),
+                crate::trace::ResolutionOutcome::OutOfPlay,
+            );
             // Law 12/10: the first kick of an indirect free kick is attributed
             // to the taker, not to the goal he happens to cross. A shot into
             // his own goal is a corner for the opponents (SIM 238, #7). The
@@ -241,6 +260,12 @@ impl MatchState {
             return;
         }
 
+        self.emit_resolved(
+            ctx,
+            tick,
+            action_id.as_deref(),
+            crate::trace::ResolutionOutcome::Goal,
+        );
         let fact = crate::fact::Fact::GoalLineCrossing {
             actor: Some(ActorId::Player(attacker)),
             point: (plane_x, y_at, z_at),
@@ -252,7 +277,7 @@ impl MatchState {
             Possession::Home => self.score.away += 1,
             Possession::Away => self.score.home += 1,
         }
-        self.possession = defending;
+        self.claim_possession(defending);
         // Law 8: after a goal, the side that conceded kicks off. Before, the
         // ball stayed in the net for the rest of the match (OI-97).
         let _ = self.call_restart(
@@ -351,7 +376,7 @@ impl MatchState {
             if let Some(restart) =
                 crate::rules::out_of_play((curr.0, y_at), side_of(self.possession), (length, width))
             {
-                self.pending = None;
+                self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::OutOfPlay);
                 self.spatial.set_carrier(None);
                 if let Some(taker) = self.call_restart(ctx, tick, restart, None) {
                     self.tell_restart(ctx, tick, &restart, taker);
@@ -375,18 +400,24 @@ impl MatchState {
                 false,
             )
         {
-            self.pending = None;
+            let outcome = match self.pending.as_ref().and_then(|p| p.passer) {
+                Some(by) if crate::perception::team_of(by) == crate::perception::team_of(gk) => {
+                    crate::trace::ResolutionOutcome::Received
+                }
+                _ => crate::trace::ResolutionOutcome::Intercepted,
+            };
+            self.resolve_pending(ctx, tick, outcome);
             // SIM 236: the keeper's handling may already have produced the
             // indirect restart (DD-102). That restart owns the ball; the
             // side that would defend this goal must not take it back.
             if self.restart_pass.is_none() {
-                self.possession = defending;
+                self.claim_possession(defending);
             }
             return;
         }
         let home = |p: PlayerId| ctx.match_.home.players.iter().any(|q| q.id == p);
         let own_goal = crate::rules::own_goal(last.map(&home), defending == Possession::Home);
-        self.pending = None;
+        self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::Goal);
         self.spatial.set_carrier(None);
         let fact = crate::fact::Fact::GoalLineCrossing {
             actor: last.map(ActorId::Player),
@@ -404,7 +435,7 @@ impl MatchState {
             Possession::Home => self.score.away += 1,
             Possession::Away => self.score.home += 1,
         }
-        self.possession = defending;
+        self.claim_possession(defending);
         let _ = self.call_restart(
             ctx,
             tick,
@@ -438,6 +469,7 @@ mod tests {
                 hidden: &mut hidden,
                 chain: &mut chain,
                 config: crate::context::MatchConfig::default(),
+                trace: None,
             };
             let mut s = MatchState::new(&m);
             let taker = m.home.players[3].id;
@@ -467,6 +499,7 @@ mod tests {
                 restart: true,
                 throw_in,
                 indirect,
+                action_id: None,
             });
             s.check_goal_line(&mut ctx, 100, (10400, 3400, 0), (10600, 3400, 0));
             (s.score, s.restart_pass)
@@ -513,6 +546,7 @@ mod tests {
                 hidden: &mut hidden,
                 chain: &mut chain,
                 config: crate::context::MatchConfig::default(),
+                trace: None,
             };
             let mut s = MatchState::new(&m);
             let taker = m.home.players[3].id;
@@ -539,6 +573,7 @@ mod tests {
                 restart: true,
                 throw_in: false,
                 indirect,
+                action_id: None,
             });
             s.check_shot_crossing(&mut ctx, 100, (10400, 3400, 0), (10600, 3400, 0));
             (s.score, s.restart_pass)
@@ -577,6 +612,7 @@ mod tests {
                 hidden: &mut hidden,
                 chain: &mut chain,
                 config: crate::context::MatchConfig::default(),
+                trace: None,
             };
             let mut s = MatchState::new(&m);
             s.spatial.set_position(keeper, (0, 100));
@@ -600,6 +636,7 @@ mod tests {
                 restart: true,
                 throw_in: false,
                 indirect: true,
+                action_id: None,
             });
             s.check_shot_crossing(&mut ctx, 100, (0, centre, 0), (-300, centre, 0));
             s.restart_pass
@@ -639,6 +676,7 @@ mod tests {
                 hidden: &mut hidden,
                 chain: &mut chain,
                 config: crate::context::MatchConfig::default(),
+                trace: None,
             };
             let mut s = MatchState::new(&m);
             // Both keepers are nowhere near the crossing, so neither saves it.
@@ -669,6 +707,7 @@ mod tests {
                 restart: true,
                 throw_in: false,
                 indirect,
+                action_id: None,
             });
             s.check_shot_crossing(&mut ctx, 100, (plane, centre, 0), (curr, centre, 0));
             let count = |kind| {

@@ -950,6 +950,7 @@ dependencies = [
 name = "ds-match"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "ds-calculator",
  "ds-core",
  "ds-fixtures",
@@ -958,6 +959,7 @@ dependencies = [
  "ds-narrative",
  "ds-orchestrator",
  "ds-stats",
+ "hex",
  "miniz_oxide 0.9.1",
  "serde",
  "serde_json",
@@ -1016,6 +1018,7 @@ dependencies = [
  "ds-calculator",
  "ds-core",
  "ds-db",
+ "ds-fixtures",
  "ds-model",
  "serde_json",
 ]
@@ -1036,6 +1039,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "uuid",
 ]
 
 [[package]]
@@ -3500,6 +3504,7 @@ version = "1.26.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ef6dac1e96601b4fb3acccccff2139741fcb757cb9a36089bf5be91cfb285ce"
 dependencies = [
+ "getrandom 0.4.3",
  "js-sys",
  "serde_core",
  "wasm-bindgen",

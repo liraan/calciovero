@@ -16,6 +16,7 @@ ds-db.workspace = true
 ds-calculator.workspace = true
 
 [dev-dependencies]
+ds-fixtures = { path = "../../../tools/ds-fixtures" }
 serde_json.workspace = true
 
 [lints]

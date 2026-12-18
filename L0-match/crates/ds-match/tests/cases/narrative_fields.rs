@@ -180,7 +180,7 @@ fn old_json_without_new_fields_deserializes() {
     // A save written by an earlier version still deserializes.
     let json = serde_json::json!({
         "minute": 7,
-        "event_id": { "slot": 1, "generation": 0 },
+        "event_id": "1:0",
         "text": "GOAL!",
         "importance": "Critical"
     });

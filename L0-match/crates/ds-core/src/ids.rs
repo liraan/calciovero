@@ -28,12 +28,35 @@ pub trait EntityTag:
 }
 
 /// A generational entity identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntityId<T: EntityTag> {
     slot: u32,
     generation: u32,
-    #[serde(skip)]
     _tag: PhantomData<T>,
+}
+
+impl<T: EntityTag> Serialize for EntityId<T> {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(&format!("{}:{}", self.slot, self.generation))
+    }
+}
+
+impl<'de, T: EntityTag> Deserialize<'de> for EntityId<T> {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s = String::deserialize(deserializer)?;
+        let (slot, generation) = s
+            .split_once(':')
+            .ok_or_else(|| serde::de::Error::custom("expected slot:generation"))?;
+        let slot = slot.parse().map_err(serde::de::Error::custom)?;
+        let generation = generation.parse().map_err(serde::de::Error::custom)?;
+        Ok(Self::new(slot, generation))
+    }
 }
 
 impl<T: EntityTag> EntityId<T> {

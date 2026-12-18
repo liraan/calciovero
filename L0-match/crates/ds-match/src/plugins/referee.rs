@@ -464,6 +464,7 @@ impl MatchState {
         offender_home: bool,
         (ball, played): ((i32, i32), Option<u64>),
     ) {
+        self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::Offside);
         self.offside_at_pass.clear();
         let spot = self.spatial.agent(offender).map_or(ball, |a| a.position);
         let side = if offender_home {
@@ -681,6 +682,7 @@ impl MatchState {
         } else {
             EventType::FreeKick
         };
+        self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::Foul);
         if let Some(taker) = self.call_restart(ctx, tick, restart, None) {
             self.emit_event(
                 ctx,
@@ -724,6 +726,7 @@ impl MatchState {
         let Some(restart) = crate::rules::out_of_play((x, y), last, pitch_cm(ctx)) else {
             return;
         };
+        self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::OutOfPlay);
         if let Some(taker) = self.call_restart(ctx, tick, restart, None) {
             self.tell_restart(ctx, tick, &restart, taker);
         }

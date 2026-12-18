@@ -64,12 +64,29 @@ impl Actor {
         hidden: &mut GroundTruth,
         tick: u64,
     ) -> (crate::ChoiceKind, std::collections::BTreeMap<PlayerId, i64>) {
+        let (chosen, _, freedoms) = self.decide_with_context(scene, hidden, tick);
+        (chosen, freedoms)
+    }
+
+    /// Like `decide`, but also returns the `ChoiceContext` with all
+    /// candidates (for trace diagnostic, ADR-123).
+    pub fn decide_with_context(
+        &self,
+        scene: &crate::read::PerceivedScene,
+        hidden: &mut GroundTruth,
+        tick: u64,
+    ) -> (
+        crate::ChoiceKind,
+        crate::ChoiceContext,
+        std::collections::BTreeMap<PlayerId, i64>,
+    ) {
         let _ = tick;
         let (scene, preferred_foot, risk_appetite, own_error) = self.own_scene(scene, hidden);
         let balance = hidden.shot_choice_balance();
         let (ctx, freedoms) =
             crate::read::build_choice(&scene, preferred_foot, risk_appetite, own_error, balance);
-        (hidden.resolve_choice(&ctx).chosen, freedoms)
+        let outcome = hidden.resolve_choice(&ctx);
+        (outcome.chosen, ctx, freedoms)
     }
 
     /// The scene as this player reads it, with what he knows of himself

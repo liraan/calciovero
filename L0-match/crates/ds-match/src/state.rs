@@ -188,6 +188,8 @@ pub(crate) struct Pending {
     /// Law 12: no goal directly from an indirect free kick until another
     /// player touches the ball.
     pub indirect: bool,
+    /// The stable `action_id` linking this pending resolution to its launch.
+    pub action_id: Option<String>,
 }
 /// A substitution ordered during the match: off, on (decision T).
 pub(crate) type Ordered = (PlayerId, PlayerId);
@@ -317,6 +319,15 @@ pub struct MatchState {
     /// change? No: the actor's pace is his own, persistent across possessions.
     /// A weak decider who wins the ball back carries his own delay with him.
     pub(crate) latencies: BTreeMap<PlayerId, u64>,
+    /// How many times the possessing side has changed (trace `possession_seq`).
+    pub(crate) possession_ticks_seq: u64,
+    /// The last decision made.
+    pub(crate) last_decision_id: Option<String>,
+    /// The last chosen option.
+    pub(crate) last_chosen_option_id: Option<String>,
+    /// Active offers made this possession, keyed by actor: the stable
+    /// `offer_id` of each offered zone and its target position.
+    pub(crate) active_offers: BTreeMap<PlayerId, (String, (i32, i32))>,
     /// The keeper holding the ball in his hands (plan L0-CLOSE 10d): he
     /// throws it, and nobody may challenge him for it (Law 12).
     pub(crate) in_hands: Option<PlayerId>,
@@ -970,9 +981,13 @@ impl MatchState {
                 }
                 m
             },
+            active_offers: BTreeMap::new(),
             coverage: BTreeSet::new(),
             coverage_possession: Possession::Home,
             latencies: BTreeMap::new(),
+            possession_ticks_seq: 0,
+            last_decision_id: None,
+            last_chosen_option_id: None,
             in_hands: None,
             ball_course: BallCourse::default(),
             clock_from_reception: None,
@@ -1152,7 +1167,7 @@ impl MatchState {
     /// away side the second. Before, nobody was on the ball and nobody saw
     /// it, so the match began only because the nearest player could kick a
     /// ball he was not touching (OI-97).
-    pub fn kick_off(&mut self, ctx: &mut MatchContext<'_>, half: Half) {
+    pub fn kick_off(&mut self, ctx: &mut MatchContext<'_>, tick: u64, half: Half) {
         if half == Half::Second {
             // The half-time rest (plan L0-CLOSE step 6).
             let f = ctx.hidden.fatigue_balance();
@@ -1171,6 +1186,7 @@ impl MatchState {
         // A new half starts from its lines: a restart left waiting at the
         // whistle is gone (SIM 150).
         self.waiting = None;
+        self.active_offers.clear();
         self.spatial.clear_sent();
         let restart = crate::rules::kick_off(side, pitch_cm(ctx));
         if half != Half::First {
@@ -1200,7 +1216,7 @@ impl MatchState {
                 }
             }
         }
-        let _ = self.apply_restart(ctx, restart);
+        let _ = self.apply_restart(ctx, tick, restart);
     }
 
     /// What the pitch looks like after `tick` (the tick record,
@@ -1360,8 +1376,57 @@ impl MatchState {
             Possession::Away => Possession::Home,
         }
     }
-    pub(crate) const fn flip_possession(&mut self) {
-        self.possession = Self::other(self.possession);
+    pub(crate) fn flip_possession(&mut self) {
+        self.claim_possession(Self::other(self.possession));
+    }
+
+    /// Emits a resolution record for a launched action, if the trace is on
+    /// and the action carries an `action_id`.
+    pub(crate) fn emit_resolved(
+        &self,
+        ctx: &MatchContext<'_>,
+        tick: u64,
+        action_id: Option<&str>,
+        outcome: crate::trace::ResolutionOutcome,
+    ) {
+        let (Some(trace), Some(action_id)) = (&ctx.trace, action_id) else {
+            return;
+        };
+        trace
+            .lock()
+            .unwrap()
+            .on_resolved(crate::trace::ResolvedRecord {
+                action_id: action_id.to_string(),
+                seed: ctx.match_.seed.raw(),
+                possession_seq: self.possession_ticks_seq,
+                tick,
+                outcome,
+            });
+    }
+
+    /// Takes the pending flight and emits its terminal resolution.
+    pub(crate) fn resolve_pending(
+        &mut self,
+        ctx: &MatchContext<'_>,
+        tick: u64,
+        outcome: crate::trace::ResolutionOutcome,
+    ) {
+        let action_id = self.pending.take().and_then(|p| p.action_id);
+        self.emit_resolved(ctx, tick, action_id.as_deref(), outcome);
+    }
+
+    /// Gives the ball to `side`. The possession sequence advances by one
+    /// only when the possessing side actually changes, so it identifies the
+    /// possession period deterministically (trace `possession_seq`).
+    pub(crate) fn claim_possession(&mut self, side: Possession) {
+        match (self.possession, side) {
+            (Possession::Home, Possession::Away) | (Possession::Away, Possession::Home) => {
+                self.possession = side;
+                self.possession_ticks_seq += 1;
+                self.active_offers.clear();
+            }
+            _ => {}
+        }
     }
 
     pub(crate) const fn squads<'a>(&self, ctx: &'a MatchContext<'_>) -> (&'a Squad, &'a Squad) {
@@ -1780,6 +1845,7 @@ mod control_tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let away = m.away.players[5].id;
@@ -1802,6 +1868,68 @@ mod control_tests {
         assert_eq!(s.spatial.carrier(), Some(away));
         assert_eq!(s.possession, Possession::Away);
     }
+
+    /// The foul path (`referee.rs`): a foul that stops play resolves the
+    /// flight it stopped. The pending action carries its `action_id`, the
+    /// resolution names it once, and no pending survives. A foul rarely
+    /// meets a flight, so the contract is tested where it is enforced
+    /// (`resolve_pending`), not by waiting for a seed to produce one.
+    #[test]
+    fn a_foul_resolves_the_pending_action_once() {
+        struct Capture(std::sync::Arc<std::sync::Mutex<Vec<crate::trace::ResolvedRecord>>>);
+        impl crate::trace::TraceSink for Capture {
+            fn on_decision(&mut self, _: crate::trace::DecisionRecord) {}
+            fn on_execution(&mut self, _: crate::trace::ExecutionRecordV2) {}
+            fn on_resolved(&mut self, record: crate::trace::ResolvedRecord) {
+                self.0.lock().expect("lock").push(record);
+            }
+            fn on_match_end(&mut self, _: crate::trace::TraceDigest) {}
+        }
+
+        let m = ds_fixtures::match_fixture(42).expect("fixture");
+        let mut hidden = GroundTruth::new(42, m.id);
+        let mut chain = EventChain::new();
+        let records = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink: std::sync::Arc<std::sync::Mutex<Box<dyn crate::trace::TraceSink>>> =
+            std::sync::Arc::new(std::sync::Mutex::new(Box::new(Capture(records.clone()))));
+        let ctx = MatchContext {
+            match_: &m,
+            hidden: &mut hidden,
+            chain: &mut chain,
+            trace: Some(sink),
+            config: crate::context::MatchConfig::default(),
+        };
+        let mut s = MatchState::new(&m);
+        s.pending = Some(Pending {
+            shot: None,
+            interceptor: None,
+            passer: None,
+            receiver: None,
+            closest_cm: None,
+            through: false,
+            launched: 0,
+            cross: false,
+            foot: None,
+            restart: false,
+            throw_in: false,
+            indirect: false,
+            action_id: Some("foul-action".to_string()),
+        });
+        assert!(s.pending.is_some(), "the flight is pending before the foul");
+
+        s.resolve_pending(&ctx, 7, crate::trace::ResolutionOutcome::Foul);
+
+        assert!(s.pending.is_none(), "no pending action survives the foul");
+        let captured = records.lock().expect("lock").clone();
+        assert_eq!(
+            captured.len(),
+            1,
+            "the foul resolves the flight exactly once"
+        );
+        assert_eq!(captured[0].action_id, "foul-action");
+        assert_eq!(captured[0].outcome, crate::trace::ResolutionOutcome::Foul);
+        assert_eq!(captured[0].tick, 7);
+    }
 }
 
 #[cfg(test)]
@@ -1822,6 +1950,7 @@ mod loose_reception_tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let away = m.away.players[5].id;
@@ -1860,6 +1989,7 @@ mod possession_is_movement_tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let radius = 100; // loose_control_radius_cm, declared in reception.json
@@ -1914,6 +2044,7 @@ mod possession_is_movement_tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let radius = 100; // loose_control_radius_cm, declared in reception.json
@@ -2291,6 +2422,7 @@ mod reaction_tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let passer = m.home.players[6].id;
@@ -2316,6 +2448,7 @@ mod reaction_tests {
                 restart: false,
                 throw_in: false,
                 indirect: false,
+                action_id: None,
             });
             s.spatial.set_ball_in_flight((at.0, at.1, 0), (20, 0, 0));
             s.ball_from = s.spatial.ball_3d();
@@ -2348,6 +2481,7 @@ mod body_block_tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let passer = m.home.players[6].id;
@@ -2373,6 +2507,7 @@ mod body_block_tests {
                 restart: false,
                 throw_in: false,
                 indirect: false,
+                action_id: None,
             });
             s.spatial
                 .set_ball_in_flight((at.0 - 60, at.1, 0), (120, 0, 0));

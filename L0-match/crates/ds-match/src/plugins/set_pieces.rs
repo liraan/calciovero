@@ -30,11 +30,12 @@ impl MatchState {
     pub(crate) fn apply_restart(
         &mut self,
         ctx: &mut MatchContext<'_>,
+        tick: u64,
         restart: crate::rules::Restart,
     ) -> Option<PlayerId> {
         let taker = self.restart_taker(ctx, &restart)?;
         self.spatial.set_position(taker, restart.spot);
-        self.stop_for_restart(&restart);
+        self.stop_for_restart(ctx, tick, &restart);
         self.spatial.set_carrier(Some(taker));
         self.clear_the_spot(ctx, &restart, (taker, false));
         if restart.kind == crate::rules::RestartKind::Penalty {
@@ -49,9 +50,14 @@ impl MatchState {
     /// the ball is placed at rest on the spot with nobody on it, and it
     /// belongs to the restarting side (one place for both kinds of restart;
     /// code audit D: the block was written in each).
-    fn stop_for_restart(&mut self, restart: &crate::rules::Restart) {
+    fn stop_for_restart(
+        &mut self,
+        ctx: &MatchContext<'_>,
+        tick: u64,
+        restart: &crate::rules::Restart,
+    ) {
         self.stoppage = true;
-        self.pending = None;
+        self.resolve_pending(ctx, tick, crate::trace::ResolutionOutcome::Interrupted);
         self.offside_at_pass.clear();
         self.restart_pass = Some(restart.kind);
         // Out of play nobody has it, even if it went out under his foot.
@@ -59,10 +65,10 @@ impl MatchState {
         self.spatial
             .set_ball_in_flight((restart.spot.0, restart.spot.1, 0), (0, 0, 0));
         self.spatial.advance_ball();
-        self.possession = match restart.side {
+        self.claim_possession(match restart.side {
             crate::rules::Side::Home => Possession::Home,
             crate::rules::Side::Away => Possession::Away,
-        };
+        });
     }
 
     /// Puts `id` at `place` for a restart, or, with `walk`, sends him there
@@ -90,7 +96,7 @@ impl MatchState {
         goal_party: Option<GoalParty>,
     ) -> Option<PlayerId> {
         let taker = self.restart_taker(ctx, &restart)?;
-        self.stop_for_restart(&restart);
+        self.stop_for_restart(ctx, tick, &restart);
         self.spatial.clear_sent();
         self.spatial.send(taker, restart.spot, true);
         self.clear_the_spot(ctx, &restart, (taker, true));
@@ -523,6 +529,7 @@ impl MatchState {
     pub(crate) fn place_shootout_kick(
         &mut self,
         ctx: &mut MatchContext<'_>,
+        tick: u64,
         home: bool,
         taker: PlayerId,
     ) {
@@ -536,7 +543,7 @@ impl MatchState {
         self.shootout_taker = Some(taker);
         self.waiting = None;
         self.spatial.clear_sent();
-        let _ = self.apply_restart(ctx, restart);
+        let _ = self.apply_restart(ctx, tick, restart);
         self.shootout_taker = None;
     }
 
@@ -720,6 +727,7 @@ mod tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let s = MatchState::new(&m);
@@ -736,11 +744,13 @@ mod tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let mut s = MatchState::new(&m);
         let _ = s.apply_restart(
             &mut ctx,
+            0,
             crate::rules::free_kick(crate::rules::Side::Home, spot),
         );
         s.wall
@@ -852,6 +862,7 @@ mod tests {
                 match_: &m,
                 hidden: &mut hidden,
                 chain: &mut chain,
+                trace: None,
                 config: crate::context::MatchConfig::default(),
             };
             let s = MatchState::new(&m);
@@ -890,6 +901,7 @@ mod tests {
             match_: &m,
             hidden: &mut hidden,
             chain: &mut chain,
+            trace: None,
             config: crate::context::MatchConfig::default(),
         };
         let mut s = MatchState::new(&m);

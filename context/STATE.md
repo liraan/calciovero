@@ -2,7 +2,7 @@
 
 **What it is.** The bookmark: where we are, what comes next, what remains open. It is not a diary: the history is in `git log` (including that of the old `process/SESSION-STATE.md`). The rules for updating it are in `RULES.md` §E.
 
-**Last commit verified:** `937c4e88` - "docs(review-queue): confirm SIM 263 (003b-1) and SIM 264 on main"
+**Last commit verified:** `2b64f79a` - "docs(bookmark): point the bookmark at 2b64f79a (merge main)"
 
 ## Active mandate (2026-11-16)
 
@@ -231,7 +231,7 @@ DD-93 and DD-94 are closed decisions, no longer reserved questions: after 80 the
 | Pr. | # | What | Depends on | First action |
 |---|---|---|---|---|
 | [next] | L1 | **The season** (`plans/L1.md`, ADR-113, ADR-114). Steps 1-4 done (contract, core, modifiable world, squads, calendar, Matchday, standings); 5 (coach) and 6 (body) at the first link. Order: the remaining links of 5 and 6, discipline (7), the week (8), SQLite behind `ds-db` (decision AD), the pyramid (9), the GUI and 0.1 (10). The detailed queue is in `context/HANDOFF.md` §4 B. | L0 virtually closed (maintainer, 2026-11-24) | The coach reads the freshness `ds-body` brings: condition and rotation (`L1-COACH.md`, "How he chooses, without dice"). |
-| [next-parallel] | L0-24 | **L0 at 24 of 24** (`CLAUDE.md`, maintainer 2026-11-30; every uncovered metric is a bug first). At SIM 249 on 42..101: 16 of the 20 comparable with the envelope, 12 with Mid/Normal; the four not comparable to be made comparable by definition. The causes are in `plans/L0-CALIBRATION.md`; opencode investigates in loops (`target/opencode-orders.md`, `target/opencode-log.md`). | — | **The playable preview (decision BN):** `ds-career` done; now the career GUI (maintainer's proposal: dockable windows, icon column, tactics board, match in the tablet; with tactics, market, scouting, a bit of economy), then Android. L0 to the operator; the coach's links restart from 4 (injury ADRs). |
+| [next-parallel] | L0-24 | **L0 at 24 of 24** (`context/STATE.md` and `context/RULES.md`, maintainer 2026-11-30; every uncovered metric is a bug first). At SIM 249 on 42..101: 16 of the 20 comparable with the envelope, 12 with Mid/Normal; the four not comparable to be made comparable by definition. The causes are in `plans/L0-CALIBRATION.md`; opencode investigates in loops (`target/opencode-orders.md`, `target/opencode-log.md`). | — | **The playable preview (decision BN):** `ds-career` done; now the career GUI (maintainer's proposal: dockable windows, icon column, tactics board, match in the tablet; with tactics, market, scouting, a bit of economy), then Android. L0 to the operator; the coach's links restart from 4 (injury ADRs). |
 | [done] | BENCH | The bench in matches (decision T) and the L0-CLOSE steps: done up to SIM 204; the rest of the history in `captures/STATE-ARCHIVE-2026-11-24.md` and in `git log`. | — | — |
 | [deferred] | 11 | **GitHub ruleset (phase 2).** Inactive; reactivated when there is a second reviewer, the project ships, or an agent receives a write token. | — | Reread `RULES.md` §C when one of the three conditions occurs. |
 
